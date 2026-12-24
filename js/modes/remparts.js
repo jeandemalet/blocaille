@@ -1,4 +1,4 @@
-import { T, COL, SLOT, rrect, text, shade } from '../core/theme.js';
+import { INK, T, COL, SLOT, rrect, text, shade } from '../core/theme.js';
 import { clamp, ease, lerp } from '../core/util.js';
 import { chord } from '../core/audio.js';
 
@@ -142,7 +142,7 @@ export function power(c, k, x, y, r, col = '#fff') {
   if (k === 'bouclier') { c.beginPath(); c.moveTo(0, -.78); c.lineTo(.64, -.5); c.bezierCurveTo(.66, .2, .4, .6, 0, .82); c.bezierCurveTo(-.4, .6, -.66, .2, -.64, -.5); c.closePath(); c.fill(); }
   c.restore();
 }
-const on3 = k => k === 3 || k === 4 ? '#16181D' : '#fff';
+const on3 = k => '#fff';
 
 class Walls {
   constructor(g) {
@@ -193,7 +193,7 @@ class Walls {
       if (e.out) { g.sfx('boom', { vol: mine ? 1 : .6 }); for (let i = -2; i < 3; i++) { const o = this.at(z.nx * z.d + z.tx * i * z.half * .4, z.ny * z.d + z.ty * i * z.half * .4); g.fx.burst(o.x, o.y, SLOT[e.id], 8, 300, 11); } g.fx.shake(mine ? 22 : 9); return false; }
       const left = this.wall[e.id][e.u] = Math.max(0, this.wall[e.id][e.u] - 1); g.fx.burst(p.x, p.y, SLOT[e.id], left ? 7 : 16, 280, R * .06); g.sfx(left ? 'hit' : 'crash', { vol: mine ? .9 : .4, rate: 1.15 }); if (mine) { g.buzz('heavy'); g.fx.shake(12); } return false;
     });
-    c.fillStyle = T.panel; c.beginPath(); for (const s of ar.side) { const p = this.at(s.nx * s.d - s.tx * s.half, s.ny * s.d - s.ty * s.half); c.lineTo(p.x, p.y); } c.fill();
+    const shape = d => { c.beginPath(); for (const s of ar.side) { const p = this.at(s.nx * s.d - s.tx * s.half, s.ny * s.d - s.ty * s.half); c.lineTo(p.x, p.y + d); } c.closePath(); }; c.lineJoin = 'round'; shape(7); c.fillStyle = c.strokeStyle = 'rgba(14,8,46,.26)'; c.lineWidth = THICK * R * 2 + 8; c.stroke(); c.fill(); shape(0); c.strokeStyle = INK; c.lineWidth = THICK * R * 2 + 9; c.stroke(); c.strokeStyle = T.cell; c.lineWidth = THICK * R * 2 + 3; c.stroke(); c.fillStyle = T.panel; c.fill();
     for (const z of ar.side) {
       const id = g.ids[z.p], on = id !== undefined && !g.outs.includes(id); c.save(); c.translate(this.cx, this.cy); c.rotate(z.a - Math.PI / 2 + this.rot);
       if (id === undefined) { c.fillStyle = T.cell; c.fillRect(-z.half * R, z.d * R - 1, 2 * z.half * R, .03 * R + 1); }
@@ -202,15 +202,15 @@ class Walls {
         const slow = fx.left(id, 'ralenti', now); if (slow > 0) { c.fillStyle = COL[5]; for (let i = 0; i < 4; i++) { const k = (i + (pn / 1400) % 1) / 4; c.globalAlpha = .2 * k * Math.min(1, slow * 6); c.fillRect(-z.in * R, (z.l - .5 + k * .5 - .06) * R, 2 * z.in * R, .06 * R); } c.globalAlpha = 1; }
         const w = 2 * z.half / ar.K * R; for (let u = 0; u < ar.K; u++) { const x = -z.half * R + u * w; if (!this.wall[id][u]) { c.fillStyle = T.cell; c.fillRect(x + 3, (z.d + THICK * .42) * R, w - 6, THICK * .16 * R); continue; } c.fillStyle = COL[SLOT[id]]; const m = this.made, k = m?.id === id && m.u === u ? ease.back(clamp((pn - m.t) / 260, 0, 1)) : 1; const thin = this.wall[id][u] < ar.hp ? .5 : 1; rrect(c, x + 1.2 + (w - 2.4) * (1 - k) / 2, (z.d + THICK * (1 - thin)) * R, (w - 2.4) * k, THICK * thin * R, 4); c.fill(); if (k > .9 && thin === 1) { c.fillStyle = shade(COL[SLOT[id]], -.15); c.fillRect(x + 6, (z.d + THICK * .62) * R, w - 12, THICK * .16 * R); } }
         if (fx.shield.has(id)) { c.strokeStyle = COL[4]; c.lineWidth = 4 + Math.sin(pn / 160) * 1.2; c.lineCap = 'round'; c.beginPath(); c.moveTo(-z.half * R + 6, z.d * R - 5); c.lineTo(z.half * R - 6, z.d * R - 5); c.stroke(); }
-        const p = this.pad[id], k = id === g.id && this.kick ? Math.max(0, 1 - (pn - this.kick) / 140) : 0, shock = fx.on(id, 'eclair', now), j = shock ? (Math.random() - .5) * 5 : 0, h = Math.max(8, .062 * R), py = z.l * R + 2 + k * 5; c.fillStyle = shock ? COL[8] : id === g.id ? T.ink : COL[SLOT[id]]; rrect(c, (p.x - p.w) * R + j, py, 2 * p.w * R, h, h / 2); c.fill();
+        const p = this.pad[id], k = id === g.id && this.kick ? Math.max(0, 1 - (pn - this.kick) / 140) : 0, shock = fx.on(id, 'eclair', now), j = shock ? (Math.random() - .5) * 5 : 0, h = Math.max(8, .062 * R), py = z.l * R + 2 + k * 5; c.fillStyle = INK; rrect(c, (p.x - p.w) * R + j - 2.5, py - 2.5, 2 * p.w * R + 5, h + 5, h / 2 + 2.5); c.fill(); c.fillStyle = shock ? COL[8] : COL[SLOT[id]]; rrect(c, (p.x - p.w) * R + j, py, 2 * p.w * R, h, h / 2); c.fill(); c.fillStyle = 'rgba(255,255,255,.45)'; rrect(c, (p.x - p.w * .8) * R + j, py + h * .62, p.w * .8 * R, h * .18, h * .09); c.fill();
         for (const [k, col] of [['large', 2], ['mini', 6]]) { const q = fx.left(id, k, now); if (q > 0) { c.fillStyle = COL[col]; rrect(c, (p.x - p.w * .6 * q) * R + j, py + h * .32, 2 * p.w * .6 * q * R, h * .36, 2); c.fill(); } }
         if (shock) { c.strokeStyle = COL[3]; c.lineWidth = 2.4; c.lineJoin = 'round'; for (let i = 0; i < 3; i++) this.arc(c, { x: (p.x - p.w * 1.2) * R, y: py + h / 2 + (Math.random() - .5) * 16 }, { x: (p.x + p.w * 1.2) * R, y: py + h / 2 + (Math.random() - .5) * 16 }, 26, 7); }
       }
-      c.restore(); if (id === undefined) continue; const q = this.at(z.nx, z.ny), flat = Math.abs(q.x - this.cx) < R * .3, p = flat ? this.at(z.nx * (z.d + THICK), z.ny * (z.d + THICK)) : this.at(z.nx * (z.l - .2), z.ny * (z.l - .2)); if (on && (flat || g.t() < 4)) text(c, id === g.id ? 'Toi' : g.name(id), p.x, p.y + (flat ? Math.sign(p.y - this.cy) * 13 : 0), 13, id === g.id ? T.ink : COL[SLOT[id]], { w: 700, max: 84 });
+      c.restore(); if (id === undefined) continue; const q = this.at(z.nx, z.ny), flat = Math.abs(q.x - this.cx) < R * .3, p = flat ? this.at(z.nx * (z.d + THICK), z.ny * (z.d + THICK)) : this.at(z.nx * (z.l - .2), z.ny * (z.l - .2)); if (on && (flat || g.t() < 4)) text(c, id === g.id ? 'Toi' : g.name(id), p.x, p.y + (flat ? Math.sign(p.y - this.cy) * 13 : 0), 17, '#fff', { w: 700, max: 90 });
     }
     for (const e of this.G.values()) {
       const p = this.at(e.x, e.y), age = pn - e.t, k = ease.back(clamp(age / 320, 0, 1)) * (1 + Math.sin(age / 240) * .05), r = .098 * R * k, last = age > 9000 && age / 160 % 2 < 1, col = POWER[e.k].col; if (r < 1) continue; c.globalAlpha = last ? .45 : 1;
-      c.fillStyle = shade(COL[col], -.28); rrect(c, p.x - r, p.y - r + r * .2, r * 2, r * 2, r * .5); c.fill(); c.fillStyle = COL[col]; rrect(c, p.x - r, p.y - r, r * 2, r * 2, r * .5); c.fill(); power(c, e.k, p.x, p.y, r * .66, on3(col)); c.globalAlpha = 1;
+      c.fillStyle = INK; rrect(c, p.x - r - 3, p.y - r - 3, r * 2 + 6, r * 2.2 + 6, r * .5 + 3); c.fill(); c.fillStyle = shade(COL[col], -.28); rrect(c, p.x - r, p.y - r + r * .2, r * 2, r * 2, r * .5); c.fill(); c.fillStyle = COL[col]; rrect(c, p.x - r, p.y - r, r * 2, r * 2, r * .5); c.fill(); power(c, e.k, p.x, p.y, r * .66, on3(col)); c.globalAlpha = 1;
     }
     for (const [id, z] of Object.entries(this.zap)) { const u = (pn - z.t) / 420; if (u >= 1) { delete this.zap[id]; continue; } const s = ar.of(g.ids.indexOf(+id)), a = this.at(z.x, z.y), b = this.at(s.nx * s.l + s.tx * this.pad[id].x, s.ny * s.l + s.ty * this.pad[id].x); c.strokeStyle = COL[3]; c.lineJoin = 'round'; for (const [w, o] of [[9, .28], [3.4, 1]]) { c.globalAlpha = o * (1 - u); c.lineWidth = w; this.arc(c, a, b, 34, 11); } c.globalAlpha = 1; }
     for (const [i, b] of this.B) {
@@ -218,7 +218,7 @@ class Walls {
       const col = b.hot ? COL[7] : COL[SLOT[b.w0]] ?? T.sub, n = l.length; for (let k = 1; k < n; k++) { c.globalAlpha = k / n * .55; c.strokeStyle = col; c.lineCap = 'round'; c.lineWidth = r * (b.hot ? 2.6 : 1.8) * k / n; c.beginPath(); c.moveTo(l[k - 1].x, l[k - 1].y); c.lineTo(l[k].x, l[k].y); c.stroke(); } c.globalAlpha = 1;
       if (w > 0 && b.path[1]) { const n = this.at(b.path[1][0], b.path[1][1]), a = Math.atan2(n.y - p.y, n.x - p.x), q = r * (2.4 + Math.sin(now / 90) * .3); c.fillStyle = COL[1]; c.beginPath(); c.moveTo(p.x + Math.cos(a) * (q + 12), p.y + Math.sin(a) * (q + 12)); c.lineTo(p.x + Math.cos(a + .5) * q, p.y + Math.sin(a + .5) * q); c.lineTo(p.x + Math.cos(a - .5) * q, p.y + Math.sin(a - .5) * q); c.fill(); }
       if (b.u) { const k = clamp((b.u - now) / POWER.triple.ms, 0, 1); c.strokeStyle = COL[1]; c.lineWidth = 2; c.beginPath(); c.arc(p.x, p.y, r + 3.5, -Math.PI / 2, -Math.PI / 2 + k * TAU); c.stroke(); }
-      c.fillStyle = col; c.beginPath(); c.arc(p.x, p.y, r + 1.6, 0, 7); c.fill(); c.fillStyle = T.ink; c.beginPath(); c.arc(p.x, p.y, r * (b.w0 === undefined ? 1 : .78), 0, 7); c.fill();
+      c.fillStyle = INK; c.beginPath(); c.arc(p.x, p.y, r + 2.6, 0, 7); c.fill(); c.fillStyle = b.w0 === undefined && !b.hot ? '#fff' : col; c.beginPath(); c.arc(p.x, p.y, r, 0, 7); c.fill(); c.fillStyle = 'rgba(255,255,255,.7)'; c.beginPath(); c.arc(p.x - r * .3, p.y - r * .35, r * .26, 0, 7); c.fill();
     }
   }
 }

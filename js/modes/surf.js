@@ -1,4 +1,4 @@
-import { T, COL, SLOT, rrect, text } from '../core/theme.js';
+import { T, COL, SLOT, rrect, text, board } from '../core/theme.js';
 import { Scene, rgb, tint, tilt } from '../core/gl.js';
 import { Swipe } from '../core/stage.js';
 import { rng, mix, clamp, lerp } from '../core/util.js';
@@ -146,8 +146,8 @@ class Surf {
     const tags = []; g.others.forEach((id, i) => { const G = this.gh[id]; if (!G?.l.length || G.dead) return; const at = now - .13 - i * .055, p = this.past(id, at), x = (p[1] - 1) * LW, z = s - run(at); guy(sc, x, p[2], z, PAL[SLOT[id]], f + i, { roll: p[3] && p[2] < .3, air: p[2] % TOP > .2 && !(p[4] & 2), board: p[4] & 1 ? PAL[5] : null, jet: !!(p[4] & 2) }); tags.push([id, x, p[2] + 2.3, z]); });
     if (!sc.render(c, this.q)) text(c, 'Ce téléphone n\'affiche pas la 3D', W / 2, H / 2, 18, T.ink, { max: W - 40 });
     const A = g.area, y = A.y - (g.land ? 8 : 12), e = g.land ? 18 : 34, gr = c.createLinearGradient(0, y, 0, y + e); gr.addColorStop(0, T.bg); gr.addColorStop(1, T.bg + '00'); c.fillStyle = T.bg; c.fillRect(-20, -20, W + 40, y + 20.5); c.fillStyle = gr; c.fillRect(-20, y, W + 40, e);
-    if (t > 0) for (const [id, x, h, z] of tags) { const q = sc.spot(x, h, z); c.lineWidth = 4; c.strokeStyle = T.bg; c.font = '700 13px Lexend, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round'; c.strokeText(g.name(id), q.x, q.y); text(c, g.name(id), q.x, q.y, 13, g.color(id), { w: 700 }); }
-    if (!m.dead) Object.keys(LAST).filter(k => m.has(k)).forEach((k, i) => { const x = g.sl + 16, y = A.y + A.h - 40 - i * 46; c.fillStyle = T.panel; rrect(c, x, y, 122, 38, 10); c.fill(); gift(c, k, x + 19, y + 19, 12); c.fillStyle = T.cell; rrect(c, x + 40, y + 16, 72, 6, 3); c.fill(); c.fillStyle = COL[TINT[k]]; rrect(c, x + 40, y + 16, 72 * clamp((m.on[k] - m.t) / LAST[k], 0, 1), 6, 3); c.fill(); });
+    if (t > 0) for (const [id, x, h, z] of tags) { const q = sc.spot(x, h, z); text(c, g.name(id), q.x, q.y, 15, '#fff', { w: 700 }); }
+    if (!m.dead) Object.keys(LAST).filter(k => m.has(k)).forEach((k, i) => { const x = g.sl + 16, y = A.y + A.h - 40 - i * 46; board(c, x, y, 122, 38, 10); gift(c, k, x + 19, y + 19, 12); c.fillStyle = T.cell; rrect(c, x + 40, y + 16, 72, 6, 3); c.fill(); c.fillStyle = COL[TINT[k]]; rrect(c, x + 40, y + 16, 72 * clamp((m.on[k] - m.t) / LAST[k], 0, 1), 6, 3); c.fill(); });
     if (g.plays) { const x = W - g.sr - 16, y = A.y + 20; c.fillStyle = COL[3]; c.beginPath(); c.arc(x - 9, y, 9, 0, 7); c.fill(); text(c, String(m.coins), x - 25, y + 1, 19, T.ink, { w: 800, al: 'right' }); }
     if (t > .2 && t < 3 && g.plays) text(c, 'Glisse pour bouger', W / 2, A.y + A.h * .88, 18, T.ink, { w: 700 });
   }
@@ -184,5 +184,5 @@ class Surf {
 }
 function gift(c, k, x, y, r) {
   c.fillStyle = COL[TINT[k]]; rrect(c, x - r, y - r, 2 * r, 2 * r, r * .4); c.fill(); c.strokeStyle = c.fillStyle = '#fff'; c.lineWidth = r * .28; c.lineCap = 'butt'; c.beginPath();
-  if (k === 'aimant') { c.moveTo(x - r * .5, y - r * .6); c.lineTo(x - r * .5, y); c.arc(x, y, r * .5, Math.PI, 0, true); c.lineTo(x + r * .5, y - r * .6); c.stroke(); } else if (k === 'fusee') { c.moveTo(x, y - r * .7); c.lineTo(x + r * .45, y + r * .35); c.lineTo(x - r * .45, y + r * .35); c.fill(); } else if (k === 'planche') { c.save(); c.translate(x, y); c.rotate(-.5); rrect(c, -r * .7, -r * .2, r * 1.4, r * .4, r * .2); c.fill(); c.restore(); } else text(c, '×2', x, y + 1, r * 1.05, '#16181D', { w: 800 });
+  if (k === 'aimant') { c.moveTo(x - r * .5, y - r * .6); c.lineTo(x - r * .5, y); c.arc(x, y, r * .5, Math.PI, 0, true); c.lineTo(x + r * .5, y - r * .6); c.stroke(); } else if (k === 'fusee') { c.moveTo(x, y - r * .7); c.lineTo(x + r * .45, y + r * .35); c.lineTo(x - r * .45, y + r * .35); c.fill(); } else if (k === 'planche') { c.save(); c.translate(x, y); c.rotate(-.5); rrect(c, -r * .7, -r * .2, r * 1.4, r * .4, r * .2); c.fill(); c.restore(); } else text(c, '×2', x, y + 1, r * 1.05, '#15102E', { w: 800 });
 }

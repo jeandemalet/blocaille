@@ -1,4 +1,4 @@
-import { T, COL, SLOT, block, heart, rrect, text, shade, onColor } from '../core/theme.js';
+import { T, COL, SLOT, block, heart, rrect, text, shade, board } from '../core/theme.js';
 import { clamp, lerp, mix, rng } from '../core/util.js';
 import { piano } from '../core/audio.js';
 
@@ -46,7 +46,7 @@ const run = t => t <= 0 ? -LEAD : V0 * t + UP * t * t / 2 - LEAD, speed = t => V
 
 /** Les vies et les touches à venir d'un autre. */
 function peek(c, m, x, y, s) {
-  c.fillStyle = T.panel; rrect(c, x, y, s, s, 5); c.fill(); const [n = LIVES, next = ''] = m ?? [], w = s / LANES, h = s * .24;
+  board(c, x, y, s, s, 5); const [n = LIVES, next = ''] = m ?? [], w = s / LANES, h = s * .24;
   for (let i = 0; i < next.length && i < 3; i++) { c.fillStyle = T.ink; rrect(c, x + +next[i] * w + 1, y + s * .72 - (i + 1) * h + 1, w - 2, h - 2, 2); c.fill(); }
   if (n < 0) return; const r = s * .085; for (let i = 0; i < LIVES; i++) { c.fillStyle = i < n ? COL[1] : T.cell; heart(c, x + s / 2 + (i - 1) * s * .28, y + s * .86, r); }
 }
@@ -129,7 +129,7 @@ class Piano {
     if (this.solo) { const e = s.at(this.i), u = this.held.get(this.i)?.at ?? 0, to = e.r + u * .8 - .45; this.S += (to - this.S) * Math.min(1, dt * 16); }
     else { this.S = run(Math.max(0, t)); if (g.live()) for (let e; (e = s.at(this.i)) && this.yAt(e.r + (e.kind === HOLD ? .9 : e.d)) > y1 + 2;) { this.miss.set(e.i, now); this.wrong(e.lane, e); this.walk(); if (!g.live()) break; } }
     for (const o of [...this.held.values()]) if (o.id !== null && g.live()) { const f = this.f.get(o.id); if (f) o.y = clamp(f.y, y0 + 20, y1); this.feed(o, dt); }
-    c.save(); c.beginPath(); c.rect(X - 2, y0, W + 4, H); c.clip(); c.fillStyle = T.panel; rrect(c, X, y0, W, H, 12); c.fill();
+    c.save(); c.beginPath(); c.rect(X - 2, y0, W + 4, H); c.clip(); board(c, X, y0, W, H, 12);
     for (let l = 0; l < LANES; l++) { const k = 1 - clamp((now - this.press[l]) / 160, 0, 1); if (k > 0 && this.press[l]) { c.globalAlpha = k * .5; c.fillStyle = T.cell; c.fillRect(X + l * lw, y0, lw, H); c.globalAlpha = 1; } }
     c.fillStyle = T.line; for (let l = 1; l < LANES; l++) c.fillRect(X + l * lw - .75, y0, 1.5, H);
     for (const f of this.flash) { const k = 1 - (now - f.t) / 420; if (k <= 0) continue; c.globalAlpha = k * .75; c.fillStyle = COL[1]; c.fillRect(X + f.l * lw, y0, lw, H); c.globalAlpha = 1; } this.flash = this.flash.filter(f => now - f.t < 420);
@@ -143,7 +143,7 @@ class Piano {
       if (hold && !bad) {
         const u = H ? this.part(H) : at !== undefined ? e.part ?? 0 : 0, cx = x + lw / 2, r = Math.min(lw, h) * .2, dot = yb - h * .5; c.fillStyle = T.sub; rrect(c, cx - 2.5, yt + r * 1.6, 5, dot - yt - r * 2.6, 2.5); c.fill(); c.beginPath(); c.arc(cx, yt + r * 1.3, 5, 0, 7); c.fill();
         c.strokeStyle = T.bg; c.lineWidth = 4; c.beginPath(); c.arc(cx, dot, r, 0, 7); c.stroke();
-        if (u > 0) { const y = yb - u * h; c.save(); rrect(c, x + m, yt + m, ww, e.d * h - 2 * m, 11); c.clip(); c.fillStyle = mine; c.fillRect(x, y, lw, yb - y); if (H) { c.fillStyle = onColor(g.id); c.globalAlpha = .85; rrect(c, x + lw * .18, y + 5, lw * .64, 5, 2.5); c.fill(); } c.restore(); }
+        if (u > 0) { const y = yb - u * h; c.save(); rrect(c, x + m, yt + m, ww, e.d * h - 2 * m, 11); c.clip(); c.fillStyle = mine; c.fillRect(x, y, lw, yb - y); if (H) { c.fillStyle = '#fff'; c.globalAlpha = .85; rrect(c, x + lw * .18, y + 5, lw * .64, 5, 2.5); c.fill(); } c.restore(); }
       }
       if (e.kind === SLIDE && !bad && (e.next || e.prev)) { const w = Math.sign(e.next ? e.next.lane - e.lane : e.lane - e.prev.lane), cx = x + lw / 2, cy = (yb + yt) / 2 - 3, r = Math.min(lw, h) * .15; c.strokeStyle = T.bg; c.lineWidth = r * .5; c.lineCap = c.lineJoin = 'round'; c.beginPath(); if (e.next) { c.moveTo(cx - w * r * .5, cy - r); c.lineTo(cx + w * r * .5, cy); c.lineTo(cx - w * r * .5, cy + r); } else c.arc(cx, cy, r * .7, 0, 7); c.stroke(); }
       c.globalAlpha = 1; if (e.air && !bad && !H) text(c, e.air, x + lw / 2, yb - h * .16, 12, T.bg, { w: 600, max: lw - 16 }); if (!k && t < 1.2 && !hold && !e.next) { c.fillStyle = T.bg; c.beginPath(); const cx = x + lw / 2, cy = yb - h * .56, r = 9 + Math.sin(now / 150) * 2; c.moveTo(cx - r, cy - r * .5); c.lineTo(cx + r, cy - r * .5); c.lineTo(cx, cy + r * .8); c.fill(); }

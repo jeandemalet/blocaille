@@ -1,4 +1,4 @@
-import { T, COL, SLOT, block, rrect, text } from '../core/theme.js';
+import { T, COL, SLOT, INK, tile, face, board, rrect, text } from '../core/theme.js';
 import { rng, mix, clamp, lerp, ease } from '../core/util.js';
 import { chord } from '../core/audio.js';
 import { TenSim, Ten, DW, DH } from './solo.js';
@@ -51,7 +51,7 @@ class Target extends Ten {
   up(p) { const s = this.sel, g = this.g; if (!s || s.id !== p.id) return; const r = this.rect(); this.sel = null; g.cast({ h: 0 }); if (s.n === this.goal) { g.send({ r, k: this.k }); g.sfx('place', { vol: .6 }); g.buzz('click'); } else if (s.a !== s.b) g.sfx('tap', { rate: .7, vol: .6 }); }
   cancel() { if (this.sel) this.g.cast({ h: 0 }); this.sel = null; }
   draw(c) {
-    const { q, sign: o } = this, now = performance.now(); if (this.k < 0) return; const k = ease.back(clamp((now - this.wt) / 280, 0, 1)), z = 54 * (.7 + .3 * k); c.fillStyle = T.ink; rrect(c, o.x - z * .75, o.y - z / 2, z * 1.5, z, 13); c.fill(); text(c, String(this.goal), o.x, o.y + 2, 34 * (.7 + .3 * k), T.bg, { w: 800 });
+    const { q, sign: o } = this, now = performance.now(); if (this.k < 0) return; const k = ease.back(clamp((now - this.wt) / 280, 0, 1)), z = 54 * (.7 + .3 * k); board(c, o.x - z * .75, o.y - z / 2, z * 1.5, z, 16, '#6A4BF6'); text(c, String(this.goal), o.x, o.y, 38 * (.7 + .3 * k), '#fff', { w: 800 });
     super.draw(c);
     for (const [id, h] of this.hands) { if (now - h.t > 4000) { this.hands.delete(id); continue; } const { x, y, w, h: e } = this.rc(h.r); c.fillStyle = COL[SLOT[id]]; c.globalAlpha = .2; rrect(c, x, y, w, e, q * .2); c.fill(); c.globalAlpha = 1; c.strokeStyle = COL[SLOT[id]]; c.lineWidth = 3.5; rrect(c, x, y, w, e, q * .2); c.stroke(); }
   }
@@ -84,7 +84,7 @@ class Scale {
   /** Où en est chacun : le bloc de chaque joueur avance sur sa piste. */
   race(c, dt) {
     const g = this.g, h = this.lane, best = Math.max(...g.ids.map(i => g.scores[i] ?? 0)), len = Math.max(20, best + 4), x0 = 16, w = g.W - 32; g.ids.forEach((id, i) => {
-      const y = this.top + i * h, v = this.run[id] = lerp(this.run[id] ?? 0, (g.scores[id] ?? 0) / len, Math.min(1, dt * 10)), z = h - 6, X = x0 + v * (w - z); c.fillStyle = T.cell; rrect(c, x0, y + h / 2 - 3, w, 6, 3); c.fill(); c.fillStyle = COL[SLOT[id]]; rrect(c, x0, y + h / 2 - 3, X - x0 + z / 2, 6, 3); c.fill(); block(c, X, y + 3, z, SLOT[id]);
+      const y = this.top + i * h, v = this.run[id] = lerp(this.run[id] ?? 0, (g.scores[id] ?? 0) / len, Math.min(1, dt * 10)), z = h - 6, X = x0 + v * (w - z); c.fillStyle = T.cell; rrect(c, x0, y + h / 2 - 3, w, 6, 3); c.fill(); c.fillStyle = COL[SLOT[id]]; rrect(c, x0, y + h / 2 - 3, X - x0 + z / 2, 6, 3); c.fill(); face(c, id, X, y + 3, z);
       if (g.t() < 3) text(c, id === g.id ? 'Toi' : g.name(id), X + z + 8, y + h / 2 + 1, 13, T.sub, { al: 'left' });
     });
   }
@@ -96,9 +96,9 @@ class Scale {
     for (const e of [0, 1]) {
       const k = e ? 1 : -1, X = cx + k * L * Math.cos(this.a), y0 = cy + k * L * Math.sin(this.a), w = s * .4, Y = y0 + b.h * .3, bad = now < this.stop && this.side === e, good = this.won && this.side === e; c.strokeStyle = ink; c.lineWidth = 3; c.lineJoin = 'round'; c.beginPath(); c.moveTo(X - w * .46, Y); c.lineTo(X, y0); c.lineTo(X + w * .46, Y); c.stroke(); c.fillStyle = bad ? COL[1] : good ? COL[2] : ink; rrect(c, X - w / 2, Y, w, 15, 7.5); c.fill();
       const l = this.q.l[e], z = Math.min(w / 2.12, b.h * .15, 66), top = l.length === 3; l.forEach((v, i) => {
-        const pair = Array.isArray(v), W = pair ? z * 1.9 : z, px = pair || l.length === 1 ? X - W / 2 : top && i === 2 ? X - z / 2 : X - z + i * z, Q = Y - z * (top && i === 2 ? 2 : 1) - (1 - inn) * 40; c.globalAlpha = inn; c.fillStyle = COL[[5, 7][e]]; rrect(c, px + 1.5, Q + 1.5, W - 3, z - 3, z * .18); c.fill(); text(c, pair ? v.join(' × ') : String(v), px + W / 2, Q + z * .53, z * (pair ? .46 : .56), '#fff', { w: 800 }); c.globalAlpha = 1;
+        const pair = Array.isArray(v), W = pair ? z * 1.9 : z, px = pair || l.length === 1 ? X - W / 2 : top && i === 2 ? X - z / 2 : X - z + i * z, Q = Y - z * (top && i === 2 ? 2 : 1) - (1 - inn) * 40; c.globalAlpha = inn; if (pair) board(c, px + 3, Q + 2, W - 6, z - 5, z * .2, COL[[5, 7][e]]); else tile(c, px, Q, z, [5, 7][e]); text(c, pair ? v.join(' × ') : String(v), px + W / 2, Q + z * .47, z * (pair ? .5 : .62), '#fff', { w: 800 }); c.globalAlpha = 1;
       });
-      if (show) text(c, String(this.q.v[e]), X, Y + 38, 24, e === this.q.heavy ? ink : T.sub, { w: 800 });
+      if (show) text(c, String(this.q.v[e]), X, Y + 40, 30, e === this.q.heavy ? COL[3] : '#fff', { w: 800, line: true });
     }
     if (now < this.stop) { const k = (this.stop - now) / STUN; c.fillStyle = COL[1]; rrect(c, cx - s * .3 * k, py + 26, s * .6 * k, 7, 3.5); c.fill(); }
   }

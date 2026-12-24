@@ -1,4 +1,4 @@
-import { T, COL, SLOT, rrect, text } from '../core/theme.js';
+import { INK, T, COL, SLOT, face, rrect, text, board } from '../core/theme.js';
 import { Swipe } from '../core/stage.js';
 import { clamp } from '../core/util.js';
 
@@ -86,17 +86,17 @@ class Trails {
   }
   draw(c) {
     const g = this.g, q = this.q, R = this.R; if (g.live()) this.walk();
-    c.fillStyle = T.panel; rrect(c, this.x - 4, this.y - 4, q * this.nx + 8, q * this.ny + 8, 10); c.fill(); if (!R) return; g.side = `${R.r + 1} sur ${ROUNDS}`; const now = g.now();
+    board(c, this.x - 4, this.y - 4, q * this.nx + 8, q * this.ny + 8, 10); if (!R) return; g.side = `${R.r + 1} sur ${ROUNDS}`; const now = g.now();
     for (const [id, p] of R.p) {
       const gone = p.dead ? clamp((performance.now() - p.dead) / 450, 0, 1) : 0; if (gone >= 1) continue; c.globalAlpha = 1 - gone; c.strokeStyle = COL[SLOT[id]]; c.lineCap = 'round'; c.lineJoin = 'round';
       const l = p.l, f = p.wall ? 1 : clamp((now - (R.t0 + (p.k - 1) * R.dt)) / R.dt, 0, 1), e = this.pos(l.at(-1)), b = this.pos(l.at(-2) ?? l[0]), hx = b.x + (e.x - b.x) * f, hy = b.y + (e.y - b.y) * f;
       // La queue glisse sans à-coup et s'affine sur ses dernières cases
-      const from = Math.min(tail(p.k - 1) + (tail(p.k) - tail(p.k - 1)) * f, l.length - 1), s0 = Math.floor(from), A0 = this.pos(l[s0]), A1 = this.pos(l[Math.min(s0 + 1, l.length - 1)]), u = from - s0, thin = from > 0 ? 7 : 0; let ox = A0.x + (A1.x - A0.x) * u, oy = A0.y + (A1.y - A0.y) * u, i = s0 + 1;
-      for (; i < l.length - 1 && i <= s0 + thin; i++) { const z = this.pos(l[i]); c.lineWidth = q * (.12 + .62 * clamp((i - s0 - u) / thin, 0, 1)); c.beginPath(); c.moveTo(ox, oy); c.lineTo(z.x, z.y); c.stroke(); ox = z.x; oy = z.y; }
-      c.lineWidth = q * .74; c.beginPath(); c.moveTo(ox, oy); for (; i < l.length - 1; i++) { const z = this.pos(l[i]); c.lineTo(z.x, z.y); } c.lineTo(hx + .01, hy); c.stroke();
-      c.fillStyle = T.ink; c.beginPath(); c.arc(hx, hy, q * .56, 0, 7); c.fill(); c.fillStyle = COL[SLOT[id]]; c.beginPath(); c.arc(hx, hy, q * .3, 0, 7); c.fill(); c.globalAlpha = 1;
-      const w = (R.t0 - now) / 1000; if (w > 0 && p.on) { text(c, id === g.id ? 'Toi' : g.name(id), hx, hy - q * 1.2 - 8, 14, COL[SLOT[id]], { w: 700 }); const s = this.pos(l[0]), z = q * (1.8 + Math.sin(now / 130) * .3), e = this.lie ? 3 - p.d : p.d; c.fillStyle = COL[SLOT[id]]; c.beginPath(); c.arc(s.x + DX[e] * z, s.y + DY[e] * z, q * .22, 0, 7); c.arc(s.x + DX[e] * z * 1.5, s.y + DY[e] * z * 1.5, q * .16, 0, 7); c.fill(); }
+      const from = Math.min(tail(p.k - 1) + (tail(p.k) - tail(p.k - 1)) * f, l.length - 1), s0 = Math.floor(from), A0 = this.pos(l[s0]), A1 = this.pos(l[Math.min(s0 + 1, l.length - 1)]), u = from - s0, thin = from > 0 ? 7 : 0; for (const pass of [2, 1]) { c.strokeStyle = pass > 1 ? INK : COL[SLOT[id]]; let ox = A0.x + (A1.x - A0.x) * u, oy = A0.y + (A1.y - A0.y) * u, i = s0 + 1;
+      for (; i < l.length - 1 && i <= s0 + thin; i++) { const z = this.pos(l[i]); if (pass) { c.lineWidth = q * (.12 + .62 * clamp((i - s0 - u) / thin, 0, 1)) + (pass > 1 ? q * .3 : 0); c.beginPath(); c.moveTo(ox, oy); c.lineTo(z.x, z.y); c.stroke(); } ox = z.x; oy = z.y; }
+      c.lineWidth = q * (pass > 1 ? 1.04 : .74); c.beginPath(); c.moveTo(ox, oy); for (; i < l.length - 1; i++) { const z = this.pos(l[i]); c.lineTo(z.x, z.y); } c.lineTo(hx + .01, hy); c.stroke(); }
+      const hs = Math.max(q * 1.9, 22); face(c, id, hx - hs / 2, hy - hs / 2, hs, 1 - gone); c.globalAlpha = 1;
+      const w = (R.t0 - now) / 1000; if (w > 0 && p.on) { text(c, id === g.id ? 'Toi' : g.name(id), hx, hy - hs / 2 - 12, 17, '#fff', { w: 700 }); const s = this.pos(l[0]), z = q * (1.8 + Math.sin(now / 130) * .3), e = this.lie ? 3 - p.d : p.d; c.fillStyle = COL[SLOT[id]]; c.beginPath(); c.arc(s.x + DX[e] * z, s.y + DY[e] * z, q * .22, 0, 7); c.arc(s.x + DX[e] * z * 1.5, s.y + DY[e] * z * 1.5, q * .16, 0, 7); c.fill(); }
     }
-    if (this.win != null) text(c, this.win === g.id ? 'Gagné' : g.name(this.win), g.W / 2, this.y + q * this.ny / 2, 38, COL[SLOT[this.win]], { w: 800 });
+    if (this.win != null) text(c, this.win === g.id ? 'Gagné' : g.name(this.win), g.W / 2, this.y + q * this.ny / 2, 46, COL[SLOT[this.win]], { w: 800, line: true });
   }
 }
