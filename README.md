@@ -6,7 +6,7 @@ Seize petits jeux de blocs à jouer à plusieurs, côte à côte, chacun sur son
 
 ## Installer
 
-**Android** : télécharge [Blocaille.apk](https://github.com/jeandemalet/blocaille/releases/latest/download/Blocaille.apk), ouvre-le et accepte l'installation. L'application se met ensuite à jour toute seule.
+**Android** : télécharge [Blocaille.apk](https://github.com/jeandemalet/blocaille/releases/latest/download/Blocaille.apk), ouvre-le et accepte l'installation. L'application propose ensuite ses nouvelles versions à l'ouverture.
 
 **iPhone** : ouvre [jeandemalet.github.io/blocaille](https://jeandemalet.github.io/blocaille/) dans Safari, touche Partager, puis « Sur l'écran d'accueil ». Le jeu s'ouvre ensuite en plein écran, même sans Internet pour jouer seul.
 
