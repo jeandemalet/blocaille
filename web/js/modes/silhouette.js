@@ -24,7 +24,7 @@ export function puzzle(seed, k) {
 }
 
 export const silhouette = {
-  id: 'silhouette', name: 'Silhouette', rule: 'Remplis la forme avec toutes les pièces. Le plus rapide prend le plus.', secs: 0, referee: true, rounds: true,
+  id: 'silhouette', name: 'Silhouette', rule: 'Remplis la forme avec toutes les pièces. Le plus rapide prend le plus.', secs: 0, referee: true, rounds: true, mini: [0, 0],
   server(s) {
     let k = -1, done = [], t0 = 0, open = false;
     const begin = () => { if (++k >= N) return s.end(.2); done = []; open = true; t0 = s.now() + (k ? 900 : Math.max(0, s.at - s.now())); s.all({ r: k, at: t0 }); };
@@ -36,26 +36,41 @@ export const silhouette = {
     };
   },
   client: g => new Puzzle(g),
-  bot(b) { let k = -1, when = 1e9; return { on(_, d) { if (d.r !== undefined) { k = d.r; when = (d.at - b.at) / 1000 + (9 + k * 4) * (1.7 - b.level) * (.7 + b.rng() * .7); } }, tick(t) { if (t > when && b.live()) { when = 1e9; b.send({ k }); } } }; },
+  bot(b) {
+    let k = -1, t0 = 0, when = 1e9, p = null, n = 0; const show = () => b.snap(fill(p.W, p.mask, p.ps.slice(0, n).map(e => ({ ...e, to: { r: e.sol[0], c: e.sol[1] } }))));
+    return { on(_, d) { if (d.r !== undefined) { k = d.r; p = puzzle(b.seed, k); n = 0; t0 = (d.at - b.at) / 1000; when = t0 + (9 + k * 4) * (1.7 - b.level) * (.7 + b.rng() * .7); show(); } }, tick(t) { if (!p || !b.live() || when > 1e8) return; const m = Math.floor(clamp((t - t0) / (when - t0), 0, 1) * p.ps.length); if (m > n) { n = m; show(); } if (t > when) { when = 1e9; b.send({ k }); } } };
+  },
 };
+/** Grille d'aperçu : gris où il manque une pièce. */
+const fill = (W, mask, ps) => { const a = [...mask].map(v => v ? 8 : 0); for (const p of ps) if (p.to) for (const [r, c] of SHAPES[p.s].cells) a[(p.to.r + r) * W + p.to.c + c] = p.col; return a.join(''); };
 
 class Puzzle {
   constructor(g) { this.g = g; this.k = -1; this.drag = null; }
-  load(k, at) { const p = puzzle(this.g.seed, k); Object.assign(this, { k, at, W: p.W, mask: p.mask, ps: p.ps.map(x => ({ ...x, to: null, bx: 0, by: 0, bt: 0 })), ok: false, shut: false, won: {}, okT: 0 }); this.drag = null; this.layout(); }
+  load(k, at) { const p = puzzle(this.g.seed, k); Object.assign(this, { k, at, W: p.W, mask: p.mask, ps: p.ps.map(x => ({ ...x, to: null, bx: 0, by: 0, bt: 0 })), ok: false, shut: false, won: {}, okT: 0 }); this.drag = null; this.layout(); this.show(); }
+  show() { this.g.snap(fill(this.W, this.mask, this.ps)); }
   layout() {
-    if (!this.ps) return; const A = this.g.area, rows = this.ps.length > 3 ? 2 : 1, th = clamp(A.h * (rows > 1 ? .37 : .24), 100, rows > 1 ? 240 : 140); this.rows = rows; this.per = Math.ceil(this.ps.length / rows);
-    this.q = Math.floor(Math.min((A.w - 40) / this.W, (A.h - th - 34) / this.W, 62)); this.x = (A.w - this.q * this.W) / 2; this.y = A.y + 6 + (A.h - th - 20 - this.q * this.W) * .4; this.ty = A.y + A.h - th; this.th = th; this.z = Math.min(this.q * .62, th / rows / 3.5, A.w / this.per / 3.7);
+    if (!this.ps) return; const A = this.g.area, n = this.ps.length, side = this.side = !!this.g.bar;
+    let l = 9, t = 9, r = 0, b = 0; for (let i = 0; i < this.mask.length; i++) if (this.mask[i]) { const x = i % this.W, y = i / this.W | 0; l = Math.min(l, x); r = Math.max(r, x + 1); t = Math.min(t, y); b = Math.max(b, y + 1); }
+    const nx = r - l, ny = b - t, set = (x, y, w, h) => { this.pan = { x, y, w, h }; this.x = x + (w - nx * this.q) / 2 - l * this.q; this.y = y + (h - ny * this.q) / 2 - t * this.q; };
+    if (side) { // en largeur : la forme à gauche, les pièces à droite
+      const cols = n > 3 ? 2 : 1, tw = Math.min(cols * 150, A.w * .46); this.cols = cols; this.rows = Math.ceil(n / cols); this.q = Math.floor(Math.min((A.w - tw - 70) / nx, (A.h - 44) / ny, 84)); const w = Math.max(nx * this.q + 36, Math.min(A.h - 12, A.w - tw - 40) * .8), h = A.h - 12, gap = Math.min(30, A.w - w - tw - 16), x = (A.w - w - tw - gap) / 2; set(x, A.y + 6, w, h);
+      this.tray = { x: x + w + gap, y: A.y, w: tw, h: A.h }; this.ty = A.y; this.th = A.h; this.z = Math.min(this.q * .62, A.h / this.rows / 3.7, tw / cols / 3.7); return;
+    }
+    const rows = n > 3 ? 2 : 1, th = clamp(A.h * (rows > 1 ? .37 : .24), 100, rows > 1 ? 240 : 140); this.rows = rows; this.cols = Math.ceil(n / rows);
+    const s = Math.min(A.w - 24, A.h - th - 14); this.q = Math.floor(Math.min((s - 34) / nx, (s - 34) / ny, 72)); set((A.w - s) / 2, A.y + (A.h - th - 14 - s) * .4, s, s); this.ty = A.y + A.h - th; this.th = th; this.tray = { x: 0, y: this.ty, w: A.w, h: th }; this.z = Math.min(this.q * .62, th / rows / 3.5, A.w / this.cols / 3.7);
   }
-  home(i) { const s = SHAPES[this.ps[i].s], c = i % this.per, r = i / this.per | 0, n = r ? this.ps.length - this.per : this.per, w = this.g.W / n; return { x: (c + .5) * w - s.w * this.z / 2, y: this.ty + (r + .5) * this.th / this.rows - s.h * this.z / 2 }; }
+  home(i) { const s = SHAPES[this.ps[i].s], e = this.tray, c = i % this.cols, r = i / this.cols | 0, n = Math.min(this.cols, this.ps.length - r * this.cols), w = e.w / n; return { x: e.x + (c + .5) * w - s.w * this.z / 2, y: e.y + (r + .5) * e.h / this.rows - s.h * this.z / 2 }; }
   board(but) { const b = new Board(this.W); this.ps.forEach((p, i) => { if (p.to && i !== but) b.put(SHAPES[p.s], p.to.r, p.to.c, 1); }); return b; }
   hit(p) {
     for (let i = 0; i < this.ps.length; i++) { const e = this.ps[i], s = SHAPES[e.s]; if (e.to) { const c = Math.floor((p.x - this.x) / this.q) - e.to.c, r = Math.floor((p.y - this.y) / this.q) - e.to.r; if (s.cells.some(([a, b]) => a === r && b === c)) return i; } }
-    if (p.y < this.ty - 12) return -1; let best = -1, top = 80; this.ps.forEach((e, i) => { if (e.to) return; const h = this.home(i), s = SHAPES[e.s], d = Math.hypot(p.x - h.x - s.w * this.z / 2, p.y - h.y - s.h * this.z / 2); if (d < top) { top = d; best = i; } }); return best;
+    if (this.side ? p.x < this.tray.x - 24 : p.y < this.ty - 12) return -1; let best = -1, top = 80; this.ps.forEach((e, i) => { if (e.to) return; const h = this.home(i), s = SHAPES[e.s], d = Math.hypot(p.x - h.x - s.w * this.z / 2, p.y - h.y - s.h * this.z / 2); if (d < top) { top = d; best = i; } }); return best;
   }
-  down(p) { if (this.drag || this.ok || this.shut || !this.ps || this.g.now() < this.at) return; const i = this.hit(p); if (i < 0) return; const was = this.ps[i].to; this.drag = { i, id: p.id, x: p.x, y: p.y, sy: p.y, t: performance.now(), was, q0: was ? this.q : this.z }; this.ps[i].to = null; this.g.sfx('pick', { vol: .6 }); this.g.buzz('tick'); this.aim(); }
-  held() { const d = this.drag, s = SHAPES[this.ps[d.i].s], k = ease.out(clamp((performance.now() - d.t) / 110, 0, 1)), q = lerp(d.q0, this.q, k); return { q, x: d.x - s.w * q / 2, y: d.y - s.h * q - lerp(-s.h * q / 2, 40, k) }; }
+  down(p) { if (this.drag || this.ok || this.shut || !this.ps || this.g.now() < this.at) return; const i = this.hit(p); if (i < 0) return; const was = this.ps[i].to; this.drag = { i, id: p.id, x: p.x, y: p.y, sy: p.y, t: performance.now(), was, q0: was ? this.q : this.z }; this.ps[i].to = null; if (was) this.show(); this.g.sfx('pick', { vol: .6 }); this.g.buzz('tick'); this.aim(); }
+  held() { const d = this.drag, s = SHAPES[this.ps[d.i].s], k = ease.out(clamp((performance.now() - d.t) / 110, 0, 1)), q = lerp(d.q0, this.q, k); return { q, x: d.x - s.w * q / 2, y: d.y - s.h * q - lerp(-s.h * q / 2, this.rise, k) }; }
+  /** Hauteur de la pièce au-dessus du doigt ; en largeur, elle le rejoint en bas de l'écran. */
+  get rise() { return this.side ? 40 * clamp((this.g.H - 8 - this.drag.y) / 80, 0, 1) : 40; }
   aim() {
-    const d = this.drag, s = SHAPES[this.ps[d.i].s], b = this.board(d.i), fr = (d.y - s.h * this.q - 40 - this.y) / this.q, fc = (d.x - s.w * this.q / 2 - this.x) / this.q; let best = null, top = .95;
+    const d = this.drag, s = SHAPES[this.ps[d.i].s], b = this.board(d.i), fr = (d.y - s.h * this.q - this.rise - this.y) / this.q, fc = (d.x - s.w * this.q / 2 - this.x) / this.q; let best = null, top = .95;
     for (let r = Math.floor(fr) - 1; r <= fr + 2; r++) for (let c = Math.floor(fc) - 1; c <= fc + 2; c++) { const q = Math.hypot(r - fr, c - fc); if (q < top && b.fits(s, r, c) && s.cells.every(([a, e]) => this.mask[(r + a) * this.W + c + e])) { top = q; best = { r, c }; } }
     if (best && (d.to?.r !== best.r || d.to?.c !== best.c)) this.g.buzz('tick'); d.to = best;
   }
@@ -63,17 +78,17 @@ class Puzzle {
   up(p) {
     const d = this.drag; if (!d || d.id !== p.id) return; this.move(p); const h = this.held(), e = this.ps[d.i]; this.drag = null;
     if (!d.to) { Object.assign(e, { bx: h.x, by: h.y, bq: h.q, bt: performance.now() }); return; }
-    e.to = d.to; e.pt = performance.now(); this.g.sfx('place'); this.g.buzz('click');
+    e.to = d.to; e.pt = performance.now(); this.show(); this.g.sfx('place'); this.g.buzz('click');
     if (this.ps.every(x => x.to)) { this.ok = true; this.okT = performance.now(); this.g.send({ k: this.k }); this.g.sfx('done'); this.g.buzz('heavy'); this.ps.forEach(x => SHAPES[x.s].cells.forEach(([a, c]) => this.g.fx.burst(this.x + (x.to.c + c + .5) * this.q, this.y + (x.to.r + a + .5) * this.q, x.col, 3, 200, 9))); }
   }
   cancel() { this.drag = null; }
   on(_, d) {
     const g = this.g; if (d.r !== undefined) return this.load(d.r, d.at); if (d.shut !== undefined) { this.shut = true; this.drag = null; }
-    if (d.won !== undefined) { this.won[d.won] = d.ms; if (d.won === g.id) g.gain(d.pts, g.W / 2, this.y + 30, { size: 46 }); else g.sfx('tap', { rate: .8 }); }
+    if (d.won !== undefined) { this.won[d.won] = d.ms; if (d.won === g.id) g.gain(d.pts, this.pan.x + this.pan.w / 2, this.pan.y + 40, { size: 46 }); else g.sfx('tap', { rate: .8 }); }
   }
   draw(c) {
-    const g = this.g, now = performance.now(); if (!this.ps) return; const { q, W, x: X, y: Y } = this, wait = g.now() < this.at; g.side = `${this.k + 1} sur ${N}`;
-    c.fillStyle = T.panel; rrect(c, X - 10, Y - 10, q * W + 20, q * W + 20, 14); c.fill();
+    const g = this.g, now = performance.now(); if (!this.ps) return; const { q, W, x: X, y: Y, pan: m } = this, wait = g.now() < this.at; g.side = `${this.k + 1} sur ${N}`;
+    c.fillStyle = T.panel; rrect(c, m.x, m.y, m.w, m.h, 16); c.fill();
     c.fillStyle = shadeCell(); for (let i = 0; i < W * W; i++) if (this.mask[i]) { c.fillRect(X + i % W * q, Y + (i / W | 0) * q, q + .5, q + .5); }
     const flash = this.ok ? clamp((now - this.okT) / 500, 0, 1) : 0;
     if (this.drag?.to) { const e = this.ps[this.drag.i]; for (const [a, b] of SHAPES[e.s].cells) block(c, X + (this.drag.to.c + b) * q, Y + (this.drag.to.r + a) * q, q, e.col, 1, .4); }
@@ -84,8 +99,8 @@ class Puzzle {
       for (const [a, b] of s.cells) block(c, x + b * z, y + a * z, z, e.col, k);
     });
     if (this.drag) { const h = this.held(), e = this.ps[this.drag.i]; for (const [a, b] of SHAPES[e.s].cells) block(c, h.x + b * h.q, h.y + a * h.q, h.q, e.col); }
-    const w = Object.entries(this.won); w.forEach(([id, ms], i) => { const y = this.ty + 16 + i * 30; if (this.ok || this.shut) { block(c, g.W / 2 - 86, y - 11, 22, SLOT[id]); text(c, g.name(+id), g.W / 2 - 56, y + 1, 16, T.ink, { al: 'left', max: 90 }); text(c, (ms / 1000).toFixed(1) + ' s', g.W / 2 + 88, y + 1, 16, T.sub, { al: 'right' }); } else block(c, 14 + i * 26, Y - 36 < g.area.y ? g.area.y : Y - 36, 20, SLOT[id]); });
-    if (this.shut && !this.ok && now % 1e9) text(c, 'Trop tard', g.W / 2, Y + q * W + 26 > this.ty ? Y - 14 : Y + q * W + 26, 18, COL[1], { w: 700 });
+    const w = Object.entries(this.won); w.forEach(([id, ms], i) => { const X0 = this.tray.x + this.tray.w / 2, y = this.side ? this.tray.h / 2 + this.tray.y + (i - (w.length - 1) / 2) * 32 : this.ty + 16 + i * 30; if (this.ok || this.shut) { block(c, X0 - 86, y - 11, 22, SLOT[id]); text(c, g.name(+id), X0 - 56, y + 1, 16, T.ink, { al: 'left', max: 90 }); text(c, (ms / 1000).toFixed(1) + ' s', X0 + 88, y + 1, 16, T.sub, { al: 'right' }); } else block(c, m.x + 9 + i * 25, m.y + 9, 20, SLOT[id]); });
+    if (this.shut && !this.ok && now % 1e9) text(c, 'Trop tard', m.x + m.w / 2, m.y + 22, 19, COL[1], { w: 700 });
   }
 }
 const shadeCell = () => T.dark ? '#4A505C' : '#AEB4BE';

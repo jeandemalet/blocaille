@@ -2,11 +2,14 @@ package com.demalet.blocaille
 
 import android.Manifest
 import android.annotation.SuppressLint
+import android.app.UiModeManager
 import android.bluetooth.BluetoothAdapter
 import android.bluetooth.BluetoothManager
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.content.res.Configuration
 import android.graphics.Rect
+import android.graphics.drawable.ColorDrawable
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -86,7 +89,7 @@ class MainActivity : ComponentActivity() {
         setContentView(web); web.requestFocus()
         ViewCompat.setOnApplyWindowInsetsListener(web) { v, i ->
             val c = i.getInsets(WindowInsetsCompat.Type.displayCutout()); val k = i.getInsets(WindowInsetsCompat.Type.ime()); v.setPadding(0, 0, 0, k.bottom); (v.layoutParams as? android.view.ViewGroup.MarginLayoutParams)?.let { if (it.bottomMargin != k.bottom) { it.bottomMargin = k.bottom; v.layoutParams = it } }
-            val d = resources.displayMetrics.density; inset = c.top / d to c.bottom / d; insets(); WindowInsetsCompat.CONSUMED
+            val d = resources.displayMetrics.density; inset = listOf(c.top / d, c.right / d, c.bottom / d, c.left / d); insets(); WindowInsetsCompat.CONSUMED
         }
         web.addOnLayoutChangeListener { v, _, _, _, _, _, _, _, _ -> if (Build.VERSION.SDK_INT >= 29) v.systemGestureExclusionRects = listOf(Rect(0, 0, v.width, v.height)) }
         bars()
@@ -94,8 +97,18 @@ class MainActivity : ComponentActivity() {
         WebViewCompat.addWebMessageListener(web, "Native", setOf("https://$HOST")) { _, m, _, top, reply -> if (top) { page = reply; m.data?.let(::heard) } }
         web.loadUrl("https://$HOST/index.html")
     }
-    private var inset = 0f to 0f
-    private fun insets() = emit(JSONObject().put("e", "insets").put("t", inset.first.toDouble()).put("b", inset.second.toDouble()))
+    private var inset = listOf(0f, 0f, 0f, 0f)
+    private fun insets() = emit(JSONObject().put("e", "insets").apply { listOf("t", "r", "b", "l").forEachIndexed { i, k -> put(k, inset[i].toDouble()) } })
+
+    // --- Clair ou sombre ---
+    private fun dark(c: Configuration = resources.configuration) = c.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
+    private fun night(c: Configuration = resources.configuration) = emit(JSONObject().put("e", "night").put("on", dark(c)))
+    /** Le choix fait dans le jeu vaut aussi pour l'écran de lancement (Android 12 et plus). */
+    private fun theme(k: String) { if (Build.VERSION.SDK_INT >= 31) getSystemService(UiModeManager::class.java)?.setApplicationNightMode(when (k) { "light" -> UiModeManager.MODE_NIGHT_NO; "dark" -> UiModeManager.MODE_NIGHT_YES; else -> UiModeManager.MODE_NIGHT_AUTO }) }
+    override fun onConfigurationChanged(c: Configuration) {
+        super.onConfigurationChanged(c); val fond = if (dark(c)) 0xFF131519.toInt() else 0xFFE6E8EB.toInt()
+        window.setBackgroundDrawable(ColorDrawable(fond)); web.setBackgroundColor(fond); night(c); bars()
+    }
     private fun bars() = WindowCompat.getInsetsController(window, window.decorView).run { systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE; hide(WindowInsetsCompat.Type.systemBars()) }
 
     // --- Messages vers la page ---
@@ -113,7 +126,8 @@ class MainActivity : ComponentActivity() {
         if (s.startsWith("M")) { val i = s.indexOf('|'); wires[s.substring(1, i).toIntOrNull() ?: return]?.send(s.substring(i + 1)); return }
         val o = JSONObject(s)
         when (o.getString("c")) {
-            "hello" -> { quiet(); emit(state("ready").put("version", BuildConfig.VERSION_NAME)); insets(); updater.last?.let(::emit); code?.let { emit(JSONObject().put("e", "link").put("code", it)); code = null } }
+            "hello" -> { quiet(); emit(state("ready").put("version", BuildConfig.VERSION_NAME)); insets(); night(); updater.last?.let(::emit); code?.let { emit(JSONObject().put("e", "link").put("code", it)); code = null } }
+            "theme" -> theme(o.optString("k"))
             "haptic" -> haptics.play(o.optString("k"))
             "host" -> host(o.getString("code"), o.optString("name"), o.optInt("n", 1))
             "unhost" -> unhost()

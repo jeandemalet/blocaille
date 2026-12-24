@@ -2,8 +2,15 @@
 const LIGHT = { bg: '#E6E8EB', panel: '#F7F8F9', cell: '#DADDE2', ink: '#16181D', sub: '#656B76', line: '#C9CDD3', dark: false };
 const DARK = { bg: '#131519', panel: '#1D2025', cell: '#2A2E36', ink: '#F0F1F3', sub: '#969DA9', line: '#363B44', dark: true };
 export const T = { ...LIGHT };
-const mq = matchMedia('(prefers-color-scheme: dark)');
-const apply = () => { Object.assign(T, mq.matches ? DARK : LIGHT); sprites.clear(); };
+const mq = matchMedia('(prefers-color-scheme: dark)'); let want = 'auto', night = null;
+const apply = () => {
+  const dark = want === 'auto' ? night ?? mq.matches : want === 'dark'; Object.assign(T, dark ? DARK : LIGHT); sprites.clear();
+  document.documentElement.dataset.theme = dark ? 'dark' : 'light'; for (const m of document.querySelectorAll('meta[name=theme-color]')) m.content = T.bg;
+};
+/** 'auto' suit le téléphone, 'light' et 'dark' l'emportent sur lui. */
+export function setTheme(v) { want = v; apply(); }
+/** L'application Android dit elle-même si le téléphone est en mode sombre. */
+export function setNight(on) { night = on; apply(); }
 
 export const COL = [null, '#C5402D', '#2C54A6', '#E4AF33', '#E39590', '#4B9AB3', '#6A5196', '#DE7B34', '#868C96', '#16181D'];
 export const STONE = 8, BOMB = 9;
@@ -18,7 +25,7 @@ export function shade(hex, k) {
   return `rgb(${f(n >> 16)},${f(n >> 8 & 255)},${f(n & 255)})`;
 }
 
-export function rrect(c, x, y, w, h, r) { c.beginPath(); c.roundRect(x, y, w, h, Math.min(r, w / 2, h / 2)); }
+export function rrect(c, x, y, w, h, r) { c.beginPath(); if (w > 0 && h > 0) c.roundRect(x, y, w, h, Math.max(0, Math.min(r, w / 2, h / 2))); }
 
 const sprites = new Map();
 mq.addEventListener('change', apply);
@@ -66,6 +73,7 @@ export function block(c, x, y, s, col, k = 1, a = 1) {
 
 export const FONT = 'Lexend, system-ui, sans-serif';
 export function text(c, str, x, y, size, color = T.ink, { w = 600, al = 'center', max } = {}) {
+  if (size < 1) return; // une taille quasi nulle serait ignorée, et la police précédente reprise
   c.font = `${w} ${size}px ${FONT}`; c.fillStyle = color; c.textAlign = al; c.textBaseline = 'middle';
   max ? c.fillText(str, x, y, max) : c.fillText(str, x, y);
 }

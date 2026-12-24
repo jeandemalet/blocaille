@@ -1,8 +1,8 @@
 # Blocaille
 
-Seize petits jeux de blocs à jouer à plusieurs, côte à côte, chacun sur son téléphone. Une manche dure une minute environ. De 1 à 6 joueurs, et des robots pour compléter.
+Vingt et un petits jeux de blocs à jouer à plusieurs, côte à côte, chacun sur son téléphone. Une manche dure une minute environ. De 1 à 6 joueurs, et des robots pour compléter.
 
-![Le salon, Mêlée, Peinture et Patate chaude](docs/apercu.png)
+![Le salon, Serpents, Territoire et Trou noir](docs/apercu.png)
 
 ## Installer
 
@@ -24,26 +24,52 @@ Apple n'ouvre pas le Bluetooth aux jeux du web : un iPhone passe donc toujours p
 
 ## Les jeux
 
+**Les arènes**, en relief, tous sur le même terrain. Chacune se joue en classique, en dernier debout (une vie, le terrain rétrécit) ou en turbo.
+
 | Jeu | Règle |
 | --- | --- |
-| Course | Mêmes pièces pour tous. Le plus de points gagne. |
-| Attaque | Tes lignes envoient des pierres aux autres. Le dernier debout gagne. |
-| Mêlée | Une seule grille pour tous, sans attendre. Qui finit la ligne la prend. |
-| Pioche | Quatre pièces pour tout le monde. Premier qui pose, premier servi. |
-| Bombes | Une ligne sur la bombe avant zéro : elle part chez un autre. |
-| Dans le noir | Les blocs posés disparaissent. Souviens-toi où ils sont. |
-| Silhouette | Remplis la forme avec toutes les pièces. |
-| Traînées | Glisse pour tourner. Ne touche ni les murs ni les traces. |
-| Peinture | Glisse pour rouler et couvrir la grille. |
+| Serpents | Mange, grandis, et fais buter les autres contre ton corps. |
+| Territoire | Fais une boucle et reviens chez toi : ce que tu entoures est à toi. Coupe la trace d'un autre et tu prends son terrain. |
+| Trou noir | Un trou dans une ville avale les plots, les voitures, les immeubles, puis les trous plus petits. |
+
+**À trois**, faits pour que chacun ait deux adversaires à surveiller.
+
+| Jeu | Règle |
+| --- | --- |
+| Remparts | Garde ton mur avec la raquette. Une balle passe par un trou : tu sors. |
+| Ronde | Attrape celui que tu poursuis, fuis celui qui te suit. Puis tout s'inverse. |
+| Ruche | Prends les cases voisines des tiennes. Un vide que tu enfermes est à toi. |
+| La corde | Touche en mesure pour tirer le bloc vers toi. |
+| Bluff | Choisis un nombre en secret. À deux dessus, personne ne l'a. |
+
+**Les familles**, un même geste et plusieurs façons de jouer.
+
+| Jeu | Variantes |
+| --- | --- |
+| Blocs | Course, Attaque, Bombes, Dans le noir |
+| Blocs partagés | Mêlée (une grille pour tous), Pioche (les pièces au milieu), Passe-passe (le reste de ta main part chez le voisin) |
+| Dix pile | Classique, Cible (une grille pour tous, un nombre à faire), Balance (quel plateau est le plus lourd ?) |
+| Fusion | Pierres, Sprint (le premier à 256), Sursis (ton temps fond, chaque fusion t'en rend) |
+
+**En vitesse**
+
+| Jeu | Règle |
+| --- | --- |
+| Traînées | Glisse pour tourner. Ni murs ni traces : elles s'effacent, mais s'allongent. |
 | La tour | Touche pour lâcher l'étage. Ce qui dépasse tombe. |
 | Éclats | Touche les groupes. Six ou plus : des pierres chez un autre. |
-| Dix pile | Entoure des chiffres qui font dix ensemble. |
+| Silhouette | Remplis la forme avec toutes les pièces. |
+| Au pif | Combien de blocs viennent de passer ? |
 | Réflexe | Touche la forme montrée en haut avant les autres. |
 | Mémoire | Retiens les cases allumées, puis retrouve-les toutes. |
 | Démineur | Un champ de mines pour tous. |
 | Patate chaude | Finis l'épreuve pour passer la bombe avant qu'elle saute. |
 
+Quand chacun a sa grille, celle des autres s'affiche en petit, en direct.
+
 La Coupe enchaîne 3, 5 ou 8 jeux tirés au sort et compte les points.
+
+Le jeu se tient en hauteur ou en largeur, même en pleine manche. Il suit le thème clair ou sombre du téléphone, ou celui que tu choisis sur l'accueil.
 
 ## La latence
 
@@ -55,9 +81,9 @@ Aucun compte, aucune mesure d'audience, aucun serveur à moi. Quand Internet est
 
 ## Le code
 
-- `web/` : tout le jeu, en modules JavaScript sans dépendance ni compilation. `js/net` relie les joueurs, `js/modes` contient les jeux, `js/core` le dessin, le son et les pièces.
+- `web/` : tout le jeu, en modules JavaScript sans dépendance ni compilation. `js/net` relie les joueurs, `js/modes` contient les jeux, `js/core` le dessin, le relief (WebGL 2), le son et les pièces.
 - `android/` : l'application, qui embarque `web/` et ajoute le Wi-Fi local, le Bluetooth (Nearby Connections), le vibreur et les mises à jour.
-- `tests/` : parties complètes contre les robots, à trois navigateurs, puis entre deux Android et un navigateur.
+- `tests/` : manches de robots en temps simulé (`node tests/robots.mjs`), parties contre les robots, à trois navigateurs, puis entre deux Android et un navigateur, téléphone tourné et thème changé en pleine manche (`python tests/orientation.py`), planches d'écrans et de vignettes.
 - `tools/release.py` : construit, signe et publie.
 
 Pour essayer sur un ordinateur : `python -m http.server -d web 8000`, puis `http://localhost:8000`.
