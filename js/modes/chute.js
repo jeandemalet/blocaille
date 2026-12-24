@@ -1,4 +1,4 @@
-import { T, COL, STONE, block, rrect, text, board } from '../core/theme.js';
+import { T, COL, STONE, block, rrect, text } from '../core/theme.js';
 import { rng, mix, clamp, ease } from '../core/util.js';
 import { chord } from '../core/audio.js';
 import { q } from '../core/art.js';
@@ -97,7 +97,7 @@ class Drop {
   draw(c, dt, t) {
     const g = this.g, w = this.w, q = this.q, now = performance.now(), X = this.x, Y = this.y;
     if (g.live() && !w.dead) { flood(w, t, Math.random); this.f += dt; const s = fallTime(t); if (this.ground) { this.lockAt ||= now + 480; if (now > this.lockAt) this.put(); } else { this.lockAt = 0; while (this.f > s) { this.f -= s; if (!w.down()) break; } } }
-    board(c, X - 5, Y - 5, q * W + 10, q * H + 10, 10); c.fillStyle = T.cell; c.globalAlpha = .55; for (let x = 1; x < W; x++) c.fillRect(X + x * q - .5, Y, 1, q * H); for (let y = 1; y < H; y++) c.fillRect(X, Y + y * q - .5, q * W, 1); c.globalAlpha = 1;
+    c.fillStyle = T.panel; rrect(c, X - 5, Y - 5, q * W + 10, q * H + 10, 10); c.fill(); c.fillStyle = T.cell; c.globalAlpha = .55; for (let x = 1; x < W; x++) c.fillRect(X + x * q - .5, Y, 1, q * H); for (let y = 1; y < H; y++) c.fillRect(X, Y + y * q - .5, q * W, 1); c.globalAlpha = 1;
     const e = this.gone.at(-1), k = e ? clamp((now - e.t) / 240, 0, 1) : 1, rise = this.lift ? (1 - ease.out(clamp((now - this.upT) / 200, 0, 1))) * this.lift * q : 0; c.save(); c.beginPath(); c.rect(X - 5, Y - 5, q * W + 10, q * H + 10); c.clip();
     for (let y = 0; y < H; y++) { let off = rise; if (k < 1) off -= e.y.filter(v => v >= y).length * q * (1 - ease.io(k)); for (let x = 0; x < W; x++) if (w.g[y][x]) block(c, X + x * q, Y + y * q + off, q, w.g[y][x]); }
     if (k < 1) e.y.forEach((y, i) => { for (let x = 0; x < W; x++) block(c, X + x * q, Y + y * q, q, e.rows[i][x], 1 - ease.out(clamp(k * 1.6 - Math.abs(x - 4.5) * .07, 0, 1))); });
@@ -106,6 +106,6 @@ class Drop {
     c.restore(); const due = w.due; if (due) { const soon = w.wait[0].at - t < 1.2; c.fillStyle = COL[1]; c.globalAlpha = soon && (now / 120 | 0) % 2 ? .5 : 1; const h = Math.min(H, due) * q; rrect(c, X - 12, Y + q * H - h, 5, h, 2.5); c.fill(); c.globalAlpha = 1; }
     // Pièces à venir, et la pièce gardée
     const sx = this.sx, z = 13, mini = (k, y, a = 1) => { const s = SHAPES[k][0], ox = sx + (58 - s.w * z) / 2, oy = y - s.h * z / 2; for (const [i, j] of s.c) block(c, ox + i * z, oy + j * z, z, HUE[k], 1, a); };
-    board(c, sx, Y - 5, 58, q * 8.4 + 5, 10); w.next.slice(0, 3).forEach((k, i) => mini(k, Y + q * (1.4 + i * 2.7), i ? .75 : 1)); board(c, sx, Y + q * 9.4, 58, q * 3.4, 10); w.keep ? mini(w.keep, Y + q * 11.1, w.kept ? .35 : 1) : text(c, 'Garder', sx + 29, Y + q * 11.1, 12, T.sub, { w: 600 });
+    c.fillStyle = T.panel; rrect(c, sx, Y - 5, 58, q * 8.4 + 5, 10); c.fill(); w.next.slice(0, 3).forEach((k, i) => mini(k, Y + q * (1.4 + i * 2.7), i ? .75 : 1)); c.fillStyle = T.panel; rrect(c, sx, Y + q * 9.4, 58, q * 3.4, 10); c.fill(); w.keep ? mini(w.keep, Y + q * 11.1, w.kept ? .35 : 1) : text(c, 'Garder', sx + 29, Y + q * 11.1, 12, T.sub, { w: 600 });
   }
 }

@@ -1,4 +1,4 @@
-import { INK, T, COL, SLOT, text, fontOf, board } from '../core/theme.js';
+import { T, COL, SLOT, block, rrect, text } from '../core/theme.js';
 import { Scene, rgb, tint, tilt } from '../core/gl.js';
 import { clamp, lerp } from '../core/util.js';
 
@@ -34,7 +34,7 @@ export class Thumb {
   draw(c, ready = true) {
     if (this.o) { const o = this.o; c.globalAlpha = .16; c.fillStyle = T.ink; c.beginPath(); c.arc(o.x, o.y, 52, 0, 7); c.fill(); c.globalAlpha = .4; c.beginPath(); c.arc(o.X, o.Y, 22, 0, 7); c.fill(); c.globalAlpha = 1; }
     if (this.a === null && !this.o && this.g.t() > .8 && this.g.live()) text(c, 'Glisse ton pouce pour bouger', this.g.W / 2, this.g.area.y + this.g.area.h * .8, 18, T.ink, { w: 700 });
-    if (!this.boost) return; const b = this.button(), s = 19; const d = this.fast ? 4 : 0, y0 = b.y + d; c.globalAlpha = ready ? 1 : .45; for (const [r, y, col] of [[b.r + 3, b.y + 3, INK], [b.r, b.y + 6, '#D14A00'], [b.r, y0, '#FFD894'], [b.r - 1, y0 + 2, '#FF961F']]) { c.fillStyle = col; c.beginPath(); c.arc(b.x, y, r, 0, 7); c.fill(); } c.beginPath(); for (const [x, y] of [[.25, -1], [-.7, .15], [-.05, .15], [-.25, 1], [.7, -.15], [.05, -.15]]) c.lineTo(b.x + x * s, y0 + y * s); c.closePath(); c.lineJoin = 'round'; c.lineWidth = 7; c.strokeStyle = INK; c.stroke(); c.fillStyle = '#fff'; c.fill(); c.globalAlpha = 1;
+    if (!this.boost) return; const b = this.button(), s = 15; c.globalAlpha = ready ? .95 : .4; c.fillStyle = this.fast ? COL[3] : T.panel; c.beginPath(); c.arc(b.x, b.y, b.r, 0, 7); c.fill(); c.fillStyle = this.fast ? '#16181D' : T.ink; c.beginPath(); for (const [x, y] of [[.25, -1], [-.7, .15], [-.05, .15], [-.25, 1], [.7, -.15], [.05, -.15]]) c.lineTo(b.x + x * s, b.y + y * s); c.fill(); c.globalAlpha = 1;
   }
 }
 
@@ -58,7 +58,7 @@ export class Arena {
   shoot(x, z, span, dt, pitch = 1.02) {
     this.lag = lerp(this.lag, dt, .03); if (this.lag > .0225 && this.q > 1.01) { this.q = Math.max(1, this.q - .3); this.lag = .016; } // image allégée si le téléphone peine
     const { W, H } = this.g, k = this.cam ? Math.min(1, dt * 7) : 1; this.cam ??= { x, z }; this.cam.x = lerp(this.cam.x, x, k); this.cam.z = lerp(this.cam.z, z, k); this.span = lerp(this.span, span, Math.min(1, dt * 2.5)); const d = Math.max(this.span / (W / H), this.span) / .753; this.sc.view(this.cam.x, 0, this.cam.z - d * .02, d, pitch, W, H); this.near = d * 1.05; this.sc.clear(); this.tag = [];
-    const G = this.sc.ground; G.R = this.R; G.a = rgb(T.dark ? '#453A9C' : '#F1F4FF'); G.b = rgb(T.dark ? '#5346B4' : '#CBD6FF'); this.sc.put('rim', 0, -2.4, 0, this.R * 2, 2.4, this.R * 2, rgb(T.dark ? '#2A2070' : '#8B7BFF'), { b: 0 });
+    const G = this.sc.ground; G.R = this.R; G.a = rgb(T.dark ? '#262A31' : '#F7F8F9'); G.b = rgb(T.dark ? '#333944' : '#CFD4DB'); this.sc.put('rim', 0, -2.4, 0, this.R * 2, 2.4, this.R * 2, rgb(T.dark ? '#1A1D22' : '#B4BAC4'), { b: 0 });
   }
   seen(x, z, m = 0) { return Math.hypot(x - this.cam.x, z - this.cam.z) < this.near + m; }
   name(id, x, y, z) { this.tag.push([id, x, y, z]); }
@@ -70,15 +70,15 @@ export class Arena {
   }
   finish(c) {
     const g = this.g, A = g.area; if (!this.sc.render(c, this.q)) { text(c, 'Ce téléphone n\'affiche pas la 3D', g.W / 2, A.y + A.h / 2, 18, T.ink, { max: g.W - 40 }); }
-    const best = g.ids.reduce((a, i) => (g.scores[i] ?? 0) > (g.scores[a] ?? 0) ? i : a, g.ids[0]); for (const [id, x, y, z] of this.tag) { const p = this.sc.spot(x, y, z), top = id === best && g.scores[id] > 0 && g.ids.length > 1; if (p.y < A.y || p.y > g.H) continue; const s = id !== g.id ? g.name(id) : g.t() < 4 ? 'Toi' : ''; if (!s && !top) continue; c.font = fontOf(700, 14); const w = c.measureText(s).width + (s ? 16 : 11) + (top ? 20 : 0); board(c, p.x - w / 2, p.y - 11, w, 22, 8, COL[SLOT[id]]); const ink = '#fff'; if (top) { const X = p.x - w / 2 + 8, Y = p.y - 6; c.fillStyle = ink; c.beginPath(); for (const [a, b] of [[0, 1], [4, 5], [7.5, 0], [11, 5], [15, 1], [13.500, 11], [1.500, 11]]) c.lineTo(X + a, Y + b); c.fill(); } text(c, s, p.x + (top ? 10 : 0), p.y + .5, 14, ink, { w: 700 }); }
+    const best = g.ids.reduce((a, i) => (g.scores[i] ?? 0) > (g.scores[a] ?? 0) ? i : a, g.ids[0]); for (const [id, x, y, z] of this.tag) { const p = this.sc.spot(x, y, z), top = id === best && g.scores[id] > 0 && g.ids.length > 1; if (p.y < A.y || p.y > g.H) continue; const s = id !== g.id ? g.name(id) : g.t() < 4 ? 'Toi' : ''; if (!s && !top) continue; c.font = '700 14px Lexend, sans-serif'; const w = c.measureText(s).width + (s ? 16 : 11) + (top ? 20 : 0); c.globalAlpha = .92; c.fillStyle = COL[SLOT[id]]; rrect(c, p.x - w / 2, p.y - 12, w, 23, 7); c.fill(); c.globalAlpha = 1; const ink = SLOT[id] === 3 || SLOT[id] === 4 ? '#16181D' : '#fff'; if (top) { const X = p.x - w / 2 + 8, Y = p.y - 6; c.fillStyle = ink; c.beginPath(); for (const [a, b] of [[0, 1], [4, 5], [7.5, 0], [11, 5], [15, 1], [13.500, 11], [1.500, 11]]) c.lineTo(X + a, Y + b); c.fill(); } text(c, s, p.x + (top ? 10 : 0), p.y + .5, 14, ink, { w: 700 }); }
     const y = A.y - (g.land ? 8 : 12), e = g.land ? 18 : 34, f = c.createLinearGradient(0, y, 0, y + e); f.addColorStop(0, T.bg); f.addColorStop(1, T.bg + '00'); c.fillStyle = T.bg; c.fillRect(-20, -20, g.W + 40, y + 20.5); c.fillStyle = f; c.fillRect(-20, y, g.W + 40, e);
   }
   /** Petite carte en bas à droite. */
   map(c, dots, under) {
-    const A = this.g.area, r = 40, x = this.g.W - this.g.sr - 14 - r, y = A.y + A.h - r - 6, k = r / this.R0; c.fillStyle = INK; c.beginPath(); c.arc(x, y, r + 7, 0, 7); c.fill(); c.fillStyle = T.panel; c.beginPath(); c.arc(x, y, r + 4, 0, 7); c.fill(); under?.(x, y, r); c.strokeStyle = T.line; c.lineWidth = 2; c.beginPath(); c.arc(x, y, this.R * k, 0, 7); c.stroke();
-    for (const [id, X, Z, s = 4] of dots) { c.fillStyle = INK; c.beginPath(); c.arc(x + X * k, y + Z * k, s + 1.8, 0, 7); c.fill(); c.fillStyle = COL[SLOT[id]]; c.beginPath(); c.arc(x + X * k, y + Z * k, s, 0, 7); c.fill(); }
+    const A = this.g.area, r = 40, x = this.g.W - this.g.sr - 14 - r, y = A.y + A.h - r - 6, k = r / this.R0; c.globalAlpha = .9; c.fillStyle = T.panel; c.beginPath(); c.arc(x, y, r + 4, 0, 7); c.fill(); c.globalAlpha = 1; under?.(x, y, r); c.strokeStyle = T.line; c.lineWidth = 2; c.beginPath(); c.arc(x, y, this.R * k, 0, 7); c.stroke();
+    for (const [id, X, Z, s = 4] of dots) { c.fillStyle = T.bg; c.beginPath(); c.arc(x + X * k, y + Z * k, s + 1.6, 0, 7); c.fill(); c.fillStyle = COL[SLOT[id]]; c.beginPath(); c.arc(x + X * k, y + Z * k, s, 0, 7); c.fill(); }
   }
   /** Bandeau d'attente après une chute. */
-  back(c, by, at) { const g = this.g, n = Math.ceil((at - g.now()) / 1000); if (!g.live() || n < 1 || n > 9) return; const s = by != null && by !== g.id ? `${g.name(by)} t'a eu` : 'Raté', y = g.area.y + g.area.h * .3; c.font = fontOf(800, 24); const w = Math.max(190, c.measureText(s).width + 48); board(c, (g.W - w) / 2, y, w, 84, 18, '#6A4BF6'); text(c, s, g.W / 2, y + 31, 26, '#fff', { w: 800, max: g.W - 60 }); text(c, `Retour dans ${n}`, g.W / 2, y + 61, 16, '#fff', { w: 600 }); }
+  back(c, by, at) { const g = this.g, n = Math.ceil((at - g.now()) / 1000); if (!g.live() || n < 1 || n > 9) return; const s = by != null && by !== g.id ? `${g.name(by)} t'a eu` : 'Raté', y = g.area.y + g.area.h * .3; c.font = '800 24px Lexend, sans-serif'; const w = Math.max(190, c.measureText(s).width + 48); c.fillStyle = T.ink; rrect(c, (g.W - w) / 2, y, w, 84, 16); c.fill(); text(c, s, g.W / 2, y + 30, 23, T.bg, { w: 800, max: g.W - 60 }); text(c, `Retour dans ${n}`, g.W / 2, y + 60, 15, T.bg, { w: 600 }); }
 }
 export { rgb, tint, tilt };

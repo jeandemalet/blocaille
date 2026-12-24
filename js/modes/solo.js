@@ -1,4 +1,4 @@
-import { T, COL, SLOT, INK, GOOD, BLANK, block, numTile, face, rrect, text, shade, board } from '../core/theme.js';
+import { T, COL, SLOT, block, rrect, text, shade } from '../core/theme.js';
 import { rng, mix, clamp, ease } from '../core/util.js';
 import { chord } from '../core/audio.js';
 
@@ -67,21 +67,20 @@ class Tower {
   key(e) { if (e.key === ' ') this.down(); }
   slab(c, x, w, y, col) {
     const X = this.sx(x - w / 2), L = w * this.span;
-    const H = this.H, r = Math.min(8, L * .3); c.fillStyle = INK; rrect(c, X - 1.5, y - 1.5, L + 3, H + 3, r + 1.5); c.fill(); c.fillStyle = shade(COL[col], -.3); rrect(c, X + 1.5, y + 1.5, L - 3, H - 3, r); c.fill(); c.fillStyle = COL[col]; rrect(c, X + 1.5, y + 1.5, L - 3, H - 9, r); c.fill();
-    if (L > 24) { c.fillStyle = 'rgba(255,255,255,.5)'; rrect(c, X + 7, y + 5, Math.min(18, L * .3), 4, 2); c.fill(); }
+    c.fillStyle = COL[col]; c.fillRect(X, y, L, this.H - 2); c.fillStyle = shade(COL[col], -.14); c.fillRect(X, y + this.H - 9, L, 7);
   }
   draw(c, dt, t) {
     const g = this.g, s = this.s, A = g.area; this.H = clamp(A.h / 17, 24, 38); this.cam += (Math.max(0, s.n - 3) - this.cam) * Math.min(1, dt * 7);
     c.save(); c.beginPath(); c.rect(0, A.y - 24, g.W, g.H); c.clip();
-    board(c, -20, this.sy(0) + this.H + 3, g.W + 40, g.H, 8);
+    c.fillStyle = T.panel; c.fillRect(0, this.sy(0) + this.H, g.W, g.H);
     const same = {}, tie = {}; for (const id of g.others) { const v = g.scores[id] ?? 0; same[v] = (same[v] ?? 0) + 1; }
     for (const id of g.others) { // hauteur des autres, côte à côte à égalité
       const v = g.scores[id] ?? 0, k = tie[v] = (tie[v] ?? -1) + 1, y = this.sy(g.scores[id] ?? 0); if (y < A.y - 10 || y > g.H) continue;
-      c.fillStyle = g.color(id); c.globalAlpha = .7; c.fillRect(0, y - 2, g.W, 4); c.globalAlpha = 1; face(c, id, 5 + k * 34, y - 16, 32); if (same[v] === 1) text(c, g.name(id), 43, y - 13, 15, '#fff', { w: 700, al: 'left' });
+      c.fillStyle = g.color(id); c.globalAlpha = .55; c.fillRect(0, y - 1, g.W, 3); c.globalAlpha = 1; block(c, 6 + k * 24, y - 10, 20, SLOT[id]); if (same[v] === 1) text(c, g.name(id), 31, y - 11, 12, T.sub, { al: 'left' });
     }
     for (let i = Math.max(0, Math.floor(this.cam) - 12); i <= s.n; i++) { const e = s.l[i]; this.slab(c, e.x, e.w, this.sy(i), this.col(i)); }
     const k = this.ring ? (performance.now() - this.ring) / 380 : 1;
-    if (k < 1) { const e = s.top, y = this.sy(s.n), X = this.sx(e.x - e.w / 2), L = e.w * this.span, m = 26 * ease.out(k); c.strokeStyle = '#fff'; c.globalAlpha = 1 - k; c.lineWidth = 5; rrect(c, X - m, y - m * .6, L + 2 * m, this.H + m * 1.2, 10); c.stroke(); c.globalAlpha = 1; }
+    if (k < 1) { const e = s.top, y = this.sy(s.n), X = this.sx(e.x - e.w / 2), L = e.w * this.span, m = 26 * ease.out(k); c.strokeStyle = T.ink; c.globalAlpha = 1 - k; c.lineWidth = 3; c.strokeRect(X - m, y - m * .6, L + 2 * m, this.H + m * 1.2); c.globalAlpha = 1; }
     if (t >= s.stop && !g.over) this.slab(c, t < 0 ? .1 : s.x(t), s.top.w, this.sy(s.n + 1), this.col(s.n + 1));
     for (const o of this.off) { o.vy += 1500 * dt; o.y += o.vy * dt; o.x += o.vx * dt / this.span; this.slab(c, o.x, o.w, o.y, o.c); }
     this.off = this.off.filter(o => o.y < g.H + 60); c.restore();
@@ -140,13 +139,14 @@ export class Ten {
   }
   cancel() { this.sel = null; }
   draw(c) {
-    const { q, x: X, y: Y, s } = this, now = performance.now(), r = this.sel && this.rect(), ten = this.sel?.n === this.goal, at = this.fresh; board(c, X - 6, Y - 6, q * this.nx + 12, q * this.ny + 12, 12);
+    const { q, x: X, y: Y, s } = this, now = performance.now(), r = this.sel && this.rect(), ten = this.sel?.n === this.goal, at = this.fresh; c.fillStyle = T.panel; rrect(c, X - 6, Y - 6, q * this.nx + 12, q * this.ny + 12, 12); c.fill();
     s.a.forEach((v, i) => {
       if (!v) return; const x = i % DW, y = i / DW | 0, k = ease.back(clamp((now - (at?.get(i) ?? this.born + (x + y) * 18)) / 260, 0, 1)), on = r && x >= r[0] && x <= r[2] && y >= r[1] && y <= r[3], z = q * k; if (z < 4) return;
-      const o = this.pt(x, y); numTile(c, o.x + .5, o.y + .5, q - 1, on ? (ten ? GOOD : BLANK) : 1 + v % 7, v, k, on && !ten ? INK : '#fff', .6);
+      c.fillStyle = on ? (ten ? COL[2] : T.ink) : T.cell; const o = this.pt(x, y); rrect(c, o.x + (q - z) / 2 + 1.5, o.y + (q - z) / 2 + 1.5, z - 3, z - 3, q * .16); c.fill();
+      text(c, String(v), o.x + q / 2, o.y + q * .53, q * .5 * k, on ? (ten ? '#fff' : T.bg) : T.ink, { w: 700 });
     });
-    if (!r) return; const { x, y, w, h } = this.rc(r), n = this.sel.n, col = ten ? COL[GOOD] : n > this.goal ? COL[1] : '#6A4BF6', bx = clamp(x + w / 2, 30, this.g.W - 30), by = y < 42 ? y + h + 24 : y - 24;
-    for (const [l, s] of [[9, INK], [4, '#fff']]) { c.strokeStyle = s; c.lineWidth = l; rrect(c, x, y, w, h, q * .2); c.stroke(); } board(c, bx - 28, by - 19, 56, 38, 13, col); text(c, String(n), bx, by, 27, '#fff', { w: 800 });
+    if (!r) return; const { x, y, w, h } = this.rc(r), n = this.sel.n, col = ten ? COL[2] : n > this.goal ? COL[1] : T.ink, bx = clamp(x + w / 2, 30, this.g.W - 30), by = y < 42 ? y + h + 24 : y - 24;
+    c.strokeStyle = ten ? COL[2] : T.ink; c.lineWidth = 3.5; rrect(c, x, y, w, h, q * .2); c.stroke(); c.fillStyle = col; rrect(c, bx - 26, by - 18, 52, 36, 10); c.fill(); text(c, String(n), bx, by + 1, 21, n >= this.goal ? '#fff' : T.bg, { w: 800 });
   }
 }
 
@@ -179,7 +179,7 @@ class Memory {
     if (!this.p) return; const now = performance.now(), show = 750 + this.p.k * 105;
     if (this.st === 'show' && now - this.t > show) { this.st = 'play'; this.t = now; }
     if ((this.st === 'won' && now - this.t > 420 || this.st === 'lost' && now - this.t > 1150) && this.g.live()) this.deal();
-    const b = this.box(), d = now - this.t, col = 1 + this.p.k % 7; board(c, b.x - 8, b.y - 8, b.s + 16, b.s + 16, 14);
+    const b = this.box(), d = now - this.t, col = 1 + this.p.k % 7; c.fillStyle = T.panel; rrect(c, b.x - 8, b.y - 8, b.s + 16, b.s + 16, 14); c.fill();
     for (let i = 0; i < this.p.w ** 2; i++) {
       const x = b.x + i % this.p.w * b.q, y = b.y + (i / this.p.w | 0) * b.q, on = this.p.on.has(i), h = this.hit.get(i); c.fillStyle = T.cell; rrect(c, x + 3, y + 3, b.q - 6, b.q - 6, b.q * .14); c.fill();
       if (this.st === 'show') { if (on) block(c, x, y, b.q, col, d < 160 ? ease.back(d / 160) : clamp((show - d) / 130, 0, 1)); }

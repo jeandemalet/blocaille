@@ -1,5 +1,5 @@
 // Ce que partagent les petits jeux : boutons, pistes, questions à son rythme ou au plus vite, fantômes, éliminations.
-import { INK, T, COL, SLOT, face, text, shade, fontOf, numTile, board } from './theme.js';
+import { T, COL, SLOT, block, text, shade } from './theme.js';
 import { rng, mix, clamp, lerp, ease, inRect } from './util.js';
 import { box, dot, line } from './mini.js';
 export { box, dot, line, inRect };
@@ -15,25 +15,24 @@ export const inset = (A, x, y = x) => ({ x: A.x + x, y: A.y + y, w: A.w - 2 * x,
 export const at = (g, p) => { const x = Math.floor((p.x - g.x) / g.q), y = Math.floor((p.y - g.y) / g.q); return { x, y }; };
 
 /** Touche en relief, qui s'enfonce. label : un texte, ou une fonction qui dessine autour de (0, 0). */
-export function key(c, b, label, { col = T.panel, ink = T.ink, size = Math.min(b.h * .46, b.w * .42), off = false, r = 14 } = {}) {
-  const d = 5 * since(b.t, 140), a = c.globalAlpha, y0 = b.y + 5 - d, h = b.h - 5 + d; c.globalAlpha = off ? a * .4 : a; box(c, b.x, y0, b.w, h, r, INK); box(c, b.x + 2.5, y0 + 2.5, b.w - 5, h - 5, r - 2.5, shade(col, col === T.panel && !T.dark ? -.18 : -.32)); box(c, b.x + 2.5, y0 + 2.5, b.w - 5, b.h - 10, r - 2.5, shade(col, .45)); box(c, b.x + 2.5, y0 + 4.5, b.w - 5, b.h - 12, r - 3, col);
-  const x = b.x + b.w / 2, y = y0 + b.h / 2 - 2.5; if (typeof label === 'function') { c.save(); c.translate(x, y); label(c, ink); c.restore(); } else text(c, label, x, y, size * 1.08, ink, { w: 800, max: b.w - 12 }); c.globalAlpha = a;
+export function key(c, b, label, { col = T.panel, ink = T.ink, size = Math.min(b.h * .46, b.w * .42), off = false, r = 12 } = {}) {
+  const d = 5 * since(b.t, 140), a = c.globalAlpha; c.globalAlpha = off ? a * .35 : a; box(c, b.x, b.y + 5, b.w, b.h - 5, r, T.dark && col === T.panel ? '#0C0E11' : shade(col, -.22)); box(c, b.x, b.y + 5 - d, b.w, b.h - 5, r, col);
+  const x = b.x + b.w / 2, y = b.y + (b.h - 5) / 2 + 5 - d; if (typeof label === 'function') { c.save(); c.translate(x, y); label(c, ink); c.restore(); } else text(c, label, x, y + size * .06, size, ink, { w: 800, max: b.w - 10 }); c.globalAlpha = a;
 }
-/** Case avec un chiffre ou un signe ; en couleur, elle prend du relief. */
-export const cell = (c, x, y, q, label, { col = T.cell, ink = T.ink, k = 1, size = .5, h = q } = {}) => { if (k <= .02) return; const w = (q - 3) * k, H = (h - 3) * k, X = x + (q - w) / 2, Y = y + (h - H) / 2, r = Math.min(q, h) * .2; if (col === T.cell || col[0] !== '#') box(c, X, Y, w, H, r, col); else { box(c, X - .5, Y - .5, w + 1, H + 1, r, INK); box(c, X + 1.5, Y + 1.5, w - 3, H - 3, r - 1.5, shade(col, -.3)); box(c, X + 1.5, Y + 1.5, w - 3, H - 3 - H * .09, r - 1.5, col); } if (label !== '' && label !== undefined) text(c, String(label), x + q / 2, y + h * .5, Math.min(q, h) * size * k, ink, { w: 700 }); };
-/** Chiffre blanc sur un bloc brillant. col : numéro de couleur. */
-export const gem = (c, x, y, q, v, col, { k = 1, ink = '#fff', size = .58 } = {}) => numTile(c, x + .5, y + .5, q - 1, col, v, k, ink, size);
-export const panel = (c, G, m = 7) => board(c, G.x - m, G.y - m, G.w + 2 * m, G.h + 2 * m, 13);
+/** Case plate avec un chiffre ou un signe. */
+export const cell = (c, x, y, q, label, { col = T.cell, ink = T.ink, k = 1, size = .5, h = q } = {}) => { if (k <= .02) return; box(c, x + (q - (q - 3) * k) / 2, y + (h - (h - 3) * k) / 2, (q - 3) * k, (h - 3) * k, Math.min(q, h) * .17, col); if (label !== '' && label !== undefined) text(c, String(label), x + q / 2, y + h * .53, Math.min(q, h) * size * k, ink, { w: 700 }); };
+export const panel = (c, G, m = 7) => box(c, G.x - m, G.y - m, G.w + 2 * m, G.h + 2 * m, 13, T.panel);
+export const inkOn = col => col === 3 || col === 4 ? '#16181D' : '#fff';
 /** Le premier bouton sous le doigt, enfoncé. */
 export const press = (l, p, m = 5) => { const b = l.find(b => inRect(p, b, m)); if (b) b.t = performance.now(); return b; };
 
 /** Où en est chacun : un bloc par joueur, sur sa piste. En largeur, la colonne de gauche le dit déjà. */
 export class Lanes {
   constructor(g, goal = 20) { this.g = g; this.goal = goal; this.run = {}; }
-  layout() { const A = this.g.area, n = this.g.ids.length; if (this.g.bar) { this.h = 0; return { x: 0, y: A.y, w: A.w, h: A.h }; } this.h = clamp(136 / n, 22, 34); this.y = A.y + 2; const y = this.y + n * this.h + 12; return { x: 0, y, w: A.w, h: A.y + A.h - y }; }
+  layout() { const A = this.g.area, n = this.g.ids.length; if (this.g.bar) { this.h = 0; return { x: 0, y: A.y, w: A.w, h: A.h }; } this.h = clamp(118 / n, 20, 30); this.y = A.y + 2; const y = this.y + n * this.h + 12; return { x: 0, y, w: A.w, h: A.y + A.h - y }; }
   draw(c, dt) {
     if (!this.h) return; const g = this.g, h = this.h, best = Math.max(...g.ids.map(i => g.scores[i] ?? 0)), len = Math.max(this.goal, best * 1.12), x0 = 16, w = g.W - 32, z = h - 5; g.ids.forEach((id, i) => {
-      const y = this.y + i * h, v = this.run[id] = lerp(this.run[id] ?? 0, clamp((g.scores[id] ?? 0) / len, 0, 1), Math.min(1, dt * 10)), X = x0 + v * (w - z); box(c, x0 - 2, y + h / 2 - 5, w + 4, 10, 5, INK); box(c, x0, y + h / 2 - 3, w, 6, 3, T.cell); box(c, x0, y + h / 2 - 3, X - x0 + z / 2, 6, 3, COL[SLOT[id]]); face(c, id, X, y + 1, z + 3); if (g.t() < 3) text(c, id === g.id ? 'Toi' : g.name(id), X + z + 8, y + h / 2 + 1, 13, T.sub, { al: 'left' });
+      const y = this.y + i * h, v = this.run[id] = lerp(this.run[id] ?? 0, clamp((g.scores[id] ?? 0) / len, 0, 1), Math.min(1, dt * 10)), X = x0 + v * (w - z); box(c, x0, y + h / 2 - 2.5, w, 5, 2.5, T.cell); box(c, x0, y + h / 2 - 2.5, X - x0 + z / 2, 5, 2.5, COL[SLOT[id]]); block(c, X, y + 2.5, z, SLOT[id]); if (g.t() < 3) text(c, id === g.id ? 'Toi' : g.name(id), X + z + 8, y + h / 2 + 1, 13, T.sub, { al: 'left' });
     });
   }
 }
@@ -85,7 +84,7 @@ export class Ghosts {
   each(f) { for (const id of this.g.others) if (!this.g.outs.includes(id)) { const s = this.at(id); if (s) f(id, s); } }
 }
 /** Étiquette d'un joueur, posée sur un point. */
-export const tag = (c, s, x, y, col, size = 13) => { c.font = fontOf(700, size); const w = c.measureText(s).width + 14; box(c, x - w / 2, y - size * .85, w, size * 1.7, size * .5, COL[col]); text(c, s, x, y + .5, size, '#fff', { w: 700 }); };
+export const tag = (c, s, x, y, col, size = 13) => { c.font = `700 ${size}px Lexend, sans-serif`; const w = c.measureText(s).width + 14; box(c, x - w / 2, y - size * .85, w, size * 1.7, size * .5, COL[col]); text(c, s, x, y + .5, size, inkOn(col), { w: 700 }); };
 /** Consigne des premières secondes. */
 export const hint = (c, g, s, t, y) => { if (t < 3.2 && g.live()) { const a = c.globalAlpha; c.globalAlpha = clamp((3.2 - t) * 2, 0, 1); text(c, s, g.W / 2, y, 17, T.sub, { w: 600, max: g.W - 24 }); c.globalAlpha = a; } };
 /** Annonce d'une élimination. */
