@@ -32,6 +32,9 @@ const ua = navigator.userAgent, isIOS = /iPhone|iPad|iPod/.test(ua) || (/Macinto
 const installed = !!native || matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 const WHY = { version: 'Vos versions sont différentes. Mettez le jeu à jour tous les deux.', plein: 'La partie est complète.', fini: 'La partie est fermée.', sorti: 'Tu as été retiré de la partie.', 'coupé': 'Connexion perdue.', introuvable: 'Aucune partie avec ce code.', injoignable: 'Impossible de rejoindre cette partie.', 'hors ligne': 'Pas de connexion Internet.' };
 
+/** Le score de ce jeu se compare-t-il d'une manche à l'autre ? */
+const md0 = m => m.secs > 0 && !m.last;
+
 class App {
   constructor() {
     this.stage = new Stage(document.getElementById('cv')); this.kind = {}; this.name = store.get('name', ''); this.pid = store.get('pid') ?? (() => { const p = Math.random().toString(36).slice(2) + Date.now().toString(36); store.set('pid', p); return p; })();
@@ -112,7 +115,7 @@ class App {
       h('div.bar', ico(UI.back, () => this.leaveAsk(), 'Quitter'), r.solo ? h('h2', 'Contre les robots') : [h('span.code', r.code), h('span', { style: 'flex:1' }), h('button.btn', { style: 'min-height:46px;flex:none', onclick: () => { sfx('tap'); this.invite(); } }, h('span', { html: UI.qr, style: 'width:22px;height:22px' }), 'Inviter')]),
       h('div.folk', folk), h('div.modes', { style: cup ? 'opacity:.35' : '', onscroll: e => { this.top = e.target.scrollTop; } }, tiles),
       !cup && sel.fam.at.length > 1 && h('div.kinds', sel.fam.at.map(m => h('button' + (m === sel ? '.on' : ''), { onclick: () => { sfx('tap'); buzz('tick'); pick(m); } }, m.label, marks(v => v === m)))),
-      h('div.rule', cup ? `${r.cupN} jeux tirés au sort, les points s'additionnent.` : [demo(sel.arena ? sel.fam.id : sel.id, 68), h('span', sel.rule + (sel.aim && r.players.length > 2 ? ' Touche la grille d\'un adversaire pour le viser.' : ''))]),
+      h('div.rule', cup ? `${r.cupN} jeux tirés au sort, les points s'additionnent.` : [demo(sel.arena ? sel.fam.id : sel.id, 68), h('span', sel.rule + (sel.aim && r.players.length > 2 ? ' Touche la grille d\'un adversaire pour le viser.' : ''), store.get('best.' + sel.id) ? h('small', `Ton record : ${say(sel, store.get('best.' + sel.id))}`) : null)]),
       H ? h('div.row', h('button.btn.cup' + (cup ? '.on' : ''), { onclick: () => { sfx('tap'); buzz('tick'); H.setCup({ 0: 3, 3: 5, 5: 8 }[r.cupN] ?? 0); } }, h('span', { html: icon('coupe'), style: 'width:26px;height:26px' }), cup ? String(r.cupN) : 'Coupe'), btn(solo && !r.solo ? 'Jouer seul' : 'Jouer', () => H.play(), '.ink'))
         : h('div.wait', `${host?.name ?? 'L\'hôte'} choisit. Touche un jeu pour le proposer.`)));
     if (top) ui.querySelector('.modes').scrollTop = top; const cur = ui.querySelector('.tile.on'), box = ui.querySelector('.modes'); if (cur && !top && cur.offsetTop + cur.offsetHeight > box.clientHeight) box.scrollTop = cur.offsetTop - box.clientHeight / 2;
@@ -130,14 +133,23 @@ class App {
   results(m) {
     this.last = m; this.sheetOff(); const r = this.client.room, me = this.client.id, H = this.host, name = i => r.players.find(p => p.id === i)?.name ?? '?', cup = r.cup, fin = cup && m.last;
     let l = m.rank; if (fin) { l = r.players.filter(p => p.on).map(p => ({ id: p.id, score: p.pts, place: 0 })).sort((a, b) => b.score - a.score); l.forEach((e, i) => { e.place = i && e.score === l[i - 1].score ? l[i - 1].place : i + 1; }); }
+    // Record personnel : seulement là où le score se compare d'une manche à l'autre
+    const mine = m.rank.find(e => e.id === me), key = 'best.' + (this.game?.start.mode ?? r.sel), was = store.get(key), better = !fin && mine && this.game && md0(this.game.mode) && mine.score > (was ?? 0); if (better) store.set(key, mine.score);
+    const shot = id => { const G = this.game; if (fin || !G?.mode.mini) return null; const m = id === me ? G.snapped : G.mini[id], s = 40, k = Math.min(3, devicePixelRatio || 1), cv = h('canvas.shot', { width: s * k, height: s * k }), c = cv.getContext('2d'); c.scale(k, k); try { G.grid(c, m, 0, 0, s); } catch { return null; } return cv; };
     const top = l.filter(e => e.place === 1), won = top.some(e => e.id === me), draw = top.length > 1 && l.length > 1; const md = byId(this.game?.start.mode ?? r.sel);
     const title = l.length === 1 ? 'Terminé' : draw ? 'Égalité' : won ? (fin ? 'La coupe est pour toi' : 'Gagné') : `${name(top[0].id)} gagne` + (fin ? ' la coupe' : '');
     setTimeout(() => { sfx(won || l.length === 1 ? 'win' : 'lose'); buzz(won ? 'heavy' : 'click'); }, 250);
     const el = h('main.screen.end', h('div', fin && h('div', { html: icon('coupe'), style: 'width:110px;height:110px;margin:0 auto 14px' }), h('h1', title), !fin && h('h3', full(md))),
-      h('div.rank', l.map((e, i) => h('div' + (e.place === 1 && !draw && l.length > 1 ? '.win' : ''), { style: `animation-delay:${i * 90}ms;` + (e.place === 1 && !draw && l.length > 1 ? `background:${colorOf(e.id)};color:${onColor(e.id)}` : '') }, h('span', { style: `background:${colorOf(e.id)};color:${onColor(e.id)}` }, String(e.place)), h('b', name(e.id)), h('i', fin ? `${e.score} pts` : md.last ? '' : say(md, e.score)), cup && !fin && h('small', '+' + e.pts)))),
+      h('div.rank', l.map((e, i) => h('div' + (e.place === 1 && !draw && l.length > 1 ? '.win' : ''), { style: `animation-delay:${i * 90}ms;` + (e.place === 1 && !draw && l.length > 1 ? `background:${colorOf(e.id)};color:${onColor(e.id)}` : '') }, h('span', { style: `background:${colorOf(e.id)};color:${onColor(e.id)}` }, String(e.place)), shot(e.id), h('b', name(e.id)), better && was && e.id === me && h('em', 'Record'), h('i', fin ? `${e.score} pts` : md.last ? '' : say(md, e.score)), cup && !fin && h('small', '+' + e.pts)))),
       cup && !fin && h('div.dots', Array.from({ length: cup.n }, (_, i) => h('u' + (i <= cup.i ? '.on' : '')))),
       H ? h('div.stack', cup ? btn(fin ? 'Retour au salon' : 'Jeu suivant', () => fin ? H.lobby() : H.next(), '.ink') : [btn('Rejouer', () => H.next(), '.ink'), btn('Autre jeu', () => H.lobby())]) : h('div.wait', cup && !fin ? 'La suite arrive' : 'À l\'hôte de choisir la suite'));
-    this.show('end', el);
+    this.show('end', el); if (won && !draw && l.length > 1) this.party(el, fin ? 64 : 26);
+  }
+
+  /** Pluie de formes pour le gagnant. */
+  party(el, n) {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return; const cols = ['--red', '--blue', '--yellow', '--teal', '--pink'];
+    el.append(h('div.party', { ariaHidden: 'true' }, Array.from({ length: n }, (_, i) => h('u.f' + i % 3, { style: `left:${(i + Math.random()) / n * 100}%;width:${10 + Math.random() * 14}px;background:var(${cols[i % 5]});animation-delay:${(Math.random() * (n > 40 ? 1.6 : .5)).toFixed(2)}s;animation-duration:${(1.5 + Math.random() * 1.3).toFixed(2)}s;--x:${(Math.random() * 120 - 60) | 0}px;--a:${(Math.random() * 900 - 450) | 0}deg` }))));
   }
 
   // --- Fenêtres ---
