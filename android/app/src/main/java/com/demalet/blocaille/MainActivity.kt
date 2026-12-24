@@ -113,7 +113,7 @@ class MainActivity : ComponentActivity() {
         if (s.startsWith("M")) { val i = s.indexOf('|'); wires[s.substring(1, i).toIntOrNull() ?: return]?.send(s.substring(i + 1)); return }
         val o = JSONObject(s)
         when (o.getString("c")) {
-            "hello" -> { quiet(); emit(state("ready").put("version", BuildConfig.VERSION_NAME)); insets(); code?.let { emit(JSONObject().put("e", "link").put("code", it)); code = null } }
+            "hello" -> { quiet(); emit(state("ready").put("version", BuildConfig.VERSION_NAME)); insets(); updater.last?.let(::emit); code?.let { emit(JSONObject().put("e", "link").put("code", it)); code = null } }
             "haptic" -> haptics.play(o.optString("k"))
             "host" -> host(o.getString("code"), o.optString("name"), o.optInt("n", 1))
             "unhost" -> unhost()

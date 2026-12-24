@@ -38,7 +38,7 @@ class App {
     for (const e of ['pointerdown', 'touchend', 'click', 'keydown']) addEventListener(e, unlock, { capture: true, passive: true });
     document.addEventListener('visibilitychange', () => { if (document.hidden) { if (!this.client) this.finder.stop(); } else { unlock(); this.awake(); if (this.screen === 'home') this.finder.start(); } });
     document.addEventListener('gesturestart', e => e.preventDefault()); document.addEventListener('contextmenu', e => e.preventDefault()); document.addEventListener('dblclick', e => e.preventDefault());
-    if (native) { native.on('back', () => this.back()); native.on('open', m => { if (m.host && this.host) this.host.attach(m.link); }); native.on('update', m => { this.update = m; if (this.screen === 'home') this.home(); }); native.on('net', () => { this.refreshInvite?.(); this.drawNear(); }); native.on('ready', () => this.drawNear()); native.on('insets', m => { const s = document.documentElement.style; s.setProperty('--t', m.t + 'px'); s.setProperty('--b', m.b + 'px'); this.stage.resize(); }); native.on('link', m => this.openCode(m.code)); }
+    if (native) { native.on('back', () => this.back()); native.on('open', m => { if (m.host && this.host) this.host.attach(m.link); }); native.on('update', m => { this.update = m; if (this.screen === 'home' && !this.veil) this.home(); }); native.on('net', () => { this.refreshInvite?.(); this.drawNear(); }); native.on('ready', () => this.drawNear()); native.on('insets', m => { const s = document.documentElement.style; s.setProperty('--t', m.t + 'px'); s.setProperty('--b', m.b + 'px'); this.stage.resize(); }); native.on('link', m => this.openCode(m.code)); }
     this.boot();
   }
   async boot() {

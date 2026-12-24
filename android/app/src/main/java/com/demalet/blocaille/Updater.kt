@@ -36,7 +36,9 @@ class Updater(private val ctx: Context, private val tell: (JSONObject) -> Unit) 
             if (o.getInt("versionCode") > BuildConfig.VERSION_CODE) { next = n; say("new") }
         } catch (e: Exception) { Log.i(LanHost.TAG, "maj : ${e.message}") }
     }
-    private fun say(state: String, part: Float = 0f, why: String = "") = tell(JSONObject().put("e", "update").put("state", state).put("version", next?.version ?: "").put("part", part.toDouble()).put("why", why))
+    /** Dernier état connu : la page qui s'ouvre après la réponse de GitHub le redemande. */
+    @Volatile var last: JSONObject? = null; private set
+    private fun say(state: String, part: Float = 0f, why: String = "") { last = JSONObject().put("e", "update").put("state", state).put("version", next?.version ?: "").put("part", part.toDouble()).put("why", why).also(tell) }
 
     fun install() {
         val n = next ?: return; if (busy) return
