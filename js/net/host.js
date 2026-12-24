@@ -24,7 +24,7 @@ export class Host extends Emitter {
     if (m.t === 'pi') return link.send(JSON.stringify({ t: 'po', a: m.a, b: this.now() }));
     if (m.t === 'hi') return this.hello(link, l, m);
     const p = this.players.find(p => p.id === l.id); if (!p || p.link !== link) return;
-    if (m.t === 'g') this.round?.recv(p.id, m);
+    if (m.t === 'g') { if (m.q !== undefined) { if (m.q <= p.q) return; p.q = m.q; } this.round?.recv(p.id, m); }
     else if (m.t === 'vote') { p.vote = byId(m.m)?.id ?? null; this.sync(); }
     else if (m.t === 'rtt') p.rtt = Math.round(+m.v) || 0;
     else if (m.t === 'bye') this.drop(p.id);
@@ -38,9 +38,9 @@ export class Host extends Emitter {
       if (id === undefined) { const b = this.phase === 'lobby' && this.players.findLast(p => p.bot); if (!b) return no('plein'); id = b.id; this.players = this.players.filter(x => x !== b); }
       p = { id, pid: m.pid, wins: 0, pts: 0 }; this.players.push(p); this.players.sort((a, b) => a.id - b.id);
     } else if (p.link && p.link !== link) { const old = p.link; this.links.delete(old); old.onclose = null; old.close(); }
-    p.name = clean(m.name); p.on = true; p.link = link; p.via = link.kind; l.id = p.id;
-    this.tell(p, { t: 'ok', id: p.id, code: this.code }); this.sync();
-    if (this.round) this.tell(p, this.round.start);
+    p.name = clean(m.name); p.on = true; p.link = link; p.via = link.kind; l.id = p.id; if (!((m.q ?? 0) >= p.q)) p.q = 0; // page rechargée : ses numéros repartent de zéro
+    this.tell(p, { t: 'ok', id: p.id, code: this.code, q: p.q }); this.sync();
+    if (this.round) { this.tell(p, this.round.start); this.round.replay(p, m.n === this.round.n ? m.k ?? 0 : 0); }
   }
   gone(link) {
     const l = this.links.get(link); this.links.delete(link); const p = this.players.find(p => p.link === link); if (!l || !p) return;
@@ -104,7 +104,7 @@ export class Host extends Emitter {
 class Round {
   constructor(host, mode, who, n) {
     this.h = host; this.mode = mode; this.n = n; this.seed = newSeed(); this.at = host.now() + LEAD; this.secs = mode.secs ?? 0; this.ids = who.map(p => p.id);
-    this.score = {}; this.outs = []; this.fin = new Set(); this.jobs = []; this.gone = new Set(); for (const i of this.ids) this.score[i] = 0;
+    this.score = {}; this.outs = []; this.fin = new Set(); this.jobs = []; this.gone = new Set(); this.k = 0; this.log = []; for (const i of this.ids) this.score[i] = 0;
     this.start = { t: 'start', n, mode: mode.id, seed: this.seed, at: this.at, secs: this.secs, who: this.ids };
     const s = this.s = {
       ids: this.ids, seed: this.seed, rng: rng(mix(this.seed, 77)), at: this.at, now: () => host.now(), t: () => (host.now() - this.at) / 1000,
@@ -124,9 +124,12 @@ class Round {
   /** from -1 : l'arbitre. to null : tout le monde. */
   post(from, to, d, but = -1) {
     const o = { t: 'g', f: from, d };
+    o.k = ++this.k; if (this.h.links.size > 1 || this.h.players.some(p => !p.bot && !p.link)) { this.log.push([o.k, to, but, o]); if (this.log.length > 24000) this.log.splice(0, 8000); }
     if (to === null) { this.h.all(o, but); for (const [id, b] of this.bots) if (id !== but) b.on?.(from, d); }
     else if (this.bots.has(to)) this.bots.get(to).on?.(from, d); else { const p = this.h.players.find(p => p.id === to); if (p) this.h.tell(p, o); }
   }
+  /** Ce qu'un joueur a manqué pendant une coupure, ou toute la manche s'il arrive en cours de route. */
+  replay(p, k) { for (const [n, to, but, o] of this.log) if (n > k && (to === null ? but !== p.id : to === p.id)) this.h.tell(p, o); this.h.tell(p, { t: 'sc', s: this.score, o: this.outs }); }
   recv(id, m) {
     if (this.dead || !this.ids.includes(id) || (m.n && m.n !== this.n)) return;
     if (m.s !== undefined && !this.outs.includes(id)) { this.score[id] = +m.s || 0; this.dirty = true; }
@@ -151,7 +154,7 @@ class Round {
     if (t < 0) return;
     this.logic.tick?.(t); for (const [id, b] of this.bots) if (!this.outs.includes(id)) b.tick?.(t);
     if (this.dirty && now - (this.sent ?? 0) > 90) this.flush();
-    if (this.secs && t >= this.secs) this.close(0);
+    if (this.secs && t >= this.secs) { this.logic.bell?.(); this.close(0); }
     else if (this.mode.last && this.s.alive().length <= (this.ids.length > 1 ? 1 : 0)) this.close(1.1);
   }
   finish() {

@@ -343,10 +343,12 @@ export const corde = {
     let x = 0, y = 0, hold = false, dirty = false; const last = {}, n = s.ids.length;
     return {
       on(id, d) {
-        const k = d.k; if (hold || !Number.isInteger(k) || last[id] >= k) return; last[id] = k; const f = .05 * clamp(+d.q || 0, 0, 5), u = pull(n, s.ids.indexOf(id)); if (!f) return; x += u[0] * f; y += u[1] * f; const r = Math.hypot(x, y); if (r > 1) { x /= r; y /= r; } dirty = true;
+        const k = d.k; if (hold || !Number.isInteger(k) || last[id] >= k) return; last[id] = k; const f = .075 * (1 + clamp(s.t(), 0, 60) / 45) * clamp(+d.q || 0, 0, 5), u = pull(n, s.ids.indexOf(id)); if (!f) return; x += u[0] * f; y += u[1] * f; const r = Math.hypot(x, y); if (r > 1) { x /= r; y /= r; } dirty = true;
         const w = s.ids.find((_, i) => { const v = pull(n, i); return x * v[0] + y * v[1] > .94; }); if (w === undefined) return; hold = true; dirty = false; s.add(w, 1); s.all({ won: w, p: [x, y] }); s.after(1.5, () => { x = y = 0; hold = false; s.all({ p: [0, 0], go: 1 }); });
       },
       tick() { if (dirty) { dirty = false; s.all({ p: [+x.toFixed(3), +y.toFixed(3)] }); } },
+      /** Au gong, le point va à celui dont le bloc est le plus près. */
+      bell() { if (hold || Math.hypot(x, y) < .08) return; const l = s.alive().map(i => { const v = pull(n, s.ids.indexOf(i)); return [x * v[0] + y * v[1], i]; }).sort((a, b) => b[0] - a[0]); if (l[0] && l[0][0] - (l[1]?.[0] ?? -1) > .04) { s.add(l[0][1], 1); s.all({ won: l[0][1], p: [x, y] }); } },
     };
   },
   client: g => new Rope(g),

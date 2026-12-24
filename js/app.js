@@ -48,6 +48,7 @@ class App {
     this.home();
     const code = location.hash.slice(1).toUpperCase(); if (/^[A-Z]{4}$/.test(code) && code !== this.lan?.code) { history.replaceState(null, '', location.pathname); this.openCode(code); } else if (this.lan) this.openLan();
     else if (!this.name) this.askName();
+    else { const l = store.get('last'); store.set('last', null); if (l && Date.now() - l.t < 60000) this.join(l.code); } // fermé en pleine partie : on y retourne
   }
   openCode(code) {
     if (this.client) return; const go = () => this.named(() => this.join(code));
@@ -174,6 +175,7 @@ class App {
   listen(c) {
     this.client = c;
     c.on('in', () => { ui.querySelector('.lost')?.remove(); });
+    clearInterval(this.mark); if (!this.host) this.mark = setInterval(() => c === this.client && c.code && store.set('last', { code: c.code, t: Date.now() }), 4000);
     c.on('room', r => { const n = r.players.filter(p => p.on).length; if (this.count !== undefined && n > this.count) { sfx('join', { vol: .8 }); buzz('click'); } else if (this.count !== undefined && n < this.count) sfx('leave', { vol: .5 }); this.count = n; if (r.phase !== 'lobby') { this.sig = null; return; } const sig = JSON.stringify([r.sel, r.cupN, r.players.map(p => [p.id, p.name, p.on, p.wins, p.vote, p.lv])]); if (sig !== this.sig || this.screen !== 'lobby') { this.sig = sig; this.lobby(); } else for (const p of r.players) { const s = ui.querySelector(`[data-ping="${p.id}"]`); if (s && p.rtt) s.textContent = p.rtt + ' ms'; } });
     c.on('start', m => { if (this.game?.start.n === m.n) return; this.startGame(m); });
     c.on('end', m => { this.results(m); });
@@ -199,7 +201,7 @@ class App {
     catch (e) { this.sheetOff(); this.toast(WHY[e.message] ?? WHY.injoignable); if (this.screen === 'home') this.finder.start(); }
   }
   quit(silent) {
-    const c = this.client, H = this.host; this.client = null; this.host = null; if (c && !silent) c.leave(); this.web?.close(); this.web = null;
+    clearInterval(this.mark); store.set('last', null); const c = this.client, H = this.host; this.client = null; this.host = null; if (c && !silent) c.leave(); this.web?.close(); this.web = null;
     if (H) { H.close(); native?.cmd({ c: 'unhost' }); } ui.querySelector('.lost')?.remove(); ui.querySelector('.card')?.remove(); native?.cmd({ c: 'keep', on: false }); this.wake?.release().catch(() => { }); this.wake = null; this.home();
   }
   async awake() { if (this.client && !native && navigator.wakeLock && !document.hidden) { try { this.wake = await navigator.wakeLock.request('screen'); } catch { } } }
