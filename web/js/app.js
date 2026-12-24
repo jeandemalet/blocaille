@@ -1,12 +1,12 @@
 import { VERSION, SITE, REPO } from './version.js';
 import { Stage } from './core/stage.js';
-import { colorOf, onColor, setTheme, setNight, COL, SKIN, blockURL } from './core/theme.js';
-import { sfx, unlock, setSound } from './core/audio.js';
+import { colorOf, setTheme, setNight, blockURL, cast } from './core/theme.js';
+import { sfx, piano, unlock, setSound } from './core/audio.js';
 import { buzz, setHaptic } from './core/haptic.js';
 import { qr } from './core/qr.js';
 import { plural } from './core/util.js';
 import { icon, UI } from './icons.js';
-import { GAMES, byId, full, say } from './modes/index.js';
+import { GAMES, CATS, byId, full, say } from './modes/index.js';
 import { how, demo } from './about.js';
 import { Game } from './game.js';
 import { Host } from './net/host.js';
@@ -25,6 +25,7 @@ function h(sel, props, ...kids) {
   e.append(...kids.flat().filter(x => x !== null && x !== undefined && x !== false)); return e;
 }
 const btn = (label, f, cls = '', ico) => h('button.btn' + cls, { onclick: () => { sfx('tap'); buzz('tick'); f(); } }, ico && h('span', { html: ico, style: 'width:24px;height:24px;flex:none' }), label);
+const face = id => h('span.face', { style: `--c:color-mix(in srgb, ${colorOf(id)} 38%, #fff);background-image:url(${cast(id, 'v')})` });
 const ico = (html, f, label, cls = '') => h('button.ico' + cls, { html, ariaLabel: label, onclick: () => { sfx('tap'); buzz('tick'); f(); } });
 
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('blocaille.' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('blocaille.' + k, JSON.stringify(v)); } catch { } } };
@@ -67,17 +68,18 @@ class App {
   home() {
     this.sheetOff(); this.game?.close(); this.game = null; if (!document.hidden && !this.lan) this.finder.start();
     this.near = h('div.near'); this.drawNear(); const old = this.screen === 'home' ? ui.querySelector('.home')?.scrollTop : 0;
-    const L = [...'BLOCAILLE'], col = [2, 1, 3, 5, 4, 6, 7, 2, 1], first = !this.seen; this.seen = true;
+    const first = !this.seen, still = first ? '' : 'animation:none', letter = (c, i) => h('b', { style: `background-image:url(${blockURL([2, 1, 3, 6, 7, 4, 5, 2, 1][i], 80)});transform:rotate(${[-4, 2, -2, 4, -3, 2, -2, 3, -4][i]}deg);` + (first ? `animation-delay:${i * 45}ms` : still) }, c); this.seen = true;
+    const hero = i => h('button', { ariaLabel: 'Personnage', style: first ? `animation-delay:${520 + [2, 0, 4, 1, 3, 5][i] * 75}ms` : still, onclick: e => { const b = e.currentTarget; b.style.animation = ''; b.classList.remove('hop'); void b.offsetWidth; b.classList.add('hop'); piano([0, 2, 4, 5, 7, 9][i], .8); buzz('click'); }, onanimationend: e => { if (e.target === e.currentTarget) { e.target.classList.remove('hop'); e.target.style.animation = 'none'; } } }, h('img', { src: cast(i), alt: '', draggable: false, style: `animation-delay:${-i * .37}s` }));
     const up = this.update;
     this.show('home', h('main.screen.home', h('section.hero',
-      h('div.logo', { role: 'img', ariaLabel: 'Blocaille' }, L.map((c, i) => h('b', { style: `background:${SKIN.block ? `url(${blockURL(col[i])}) center/104%` : COL[col[i]]};color:${col[i] === 3 || col[i] === 4 ? '#16181D' : '#fff'};` + (first ? `animation-delay:${(2 - (i / 3 | 0)) * 130 + i % 3 * 55}ms` : 'animation:none') }, c))),
+      h('div.title', h('div.crew', [3, 1, 0, 2, 4, 5].map(hero)), h('div.logo', { role: 'img', ariaLabel: 'Blocaille' }, h('div', [...'BLOC'].map(letter)), h('div', [...'AILLE'].map((c, i) => letter(c, i + 4))))),
       this.near,
       h('div.stack',
         up?.state === 'new' && btn(`Installer la version ${up.version}`, () => native.cmd({ c: 'update' }), '', UI.down), up?.state === 'load' && h('div.wait', { style: 'min-height:40px' }, `Téléchargement ${Math.round(up.part * 100)} %`), up?.state === 'fail' && btn(up.why + ', réessayer', () => native.cmd({ c: 'update' })),
         this.lan ? btn('Rejoindre la partie de ' + this.lan.name, () => this.openLan(), '.ink') : btn('Créer une partie', () => this.named(() => this.create()), '.ink'),
         !this.lan && h('div.row', btn('Entrer un code', () => this.named(() => this.askCode())), btn('Seul', () => this.named(() => this.create(true)))),
         !installed && !this.lan && btn(isAndroid ? 'Installer l\'application' : 'Installer sur le téléphone', () => this.install(), '', UI.down)),
-      h('div.foot', h('button.me', { onclick: () => this.askName() }, h('span'), this.name || 'Ton prénom'),
+      h('div.foot', h('button.me', { onclick: () => this.askName() }, face(0), this.name || 'Ton prénom'),
         ico(UI[this.theme], () => { this.theme = { auto: 'light', light: 'dark', dark: 'auto' }[this.theme]; store.set('theme', this.theme); setTheme(this.theme); native?.cmd({ c: 'theme', k: this.theme }); this.home(); this.toast({ auto: 'Couleurs du téléphone', light: 'Toujours clair', dark: 'Toujours sombre' }[this.theme]); }, { auto: 'Couleurs du téléphone', light: 'Toujours clair', dark: 'Toujours sombre' }[this.theme]),
         ico(this.vib ? UI.vib : UI.novib, () => { this.vib = !this.vib; store.set('vib', this.vib); setHaptic(this.vib); buzz('heavy'); this.home(); }, 'Vibrations'),
         ico(this.sound ? UI.sound : UI.mute, () => { this.sound = !this.sound; store.set('sound', this.sound); setSound(this.sound); sfx('done'); this.home(); }, 'Sons')),
@@ -89,13 +91,7 @@ class App {
     const go = m => () => { sfx('tap'); buzz('tick'); this.named(() => this.create(true, m)); }, fam = id => GAMES.find(f => f.id === id);
     const row = m => h('button.about', { ariaLabel: 'Essayer ' + full(m), onclick: go(m) }, demo(m.id, 104), h('div', h('h3', m.label), h('p', how(m.id))), h('span.try', { html: UI.play }));
     const land = f => h('div.land', h('button.about', { ariaLabel: 'Essayer ' + f.name, onclick: go(f.at[0]) }, demo(f.id, 104), h('div', h('h3', f.name), h('p', how(f.id))), h('span.try', { html: UI.play })), h('div.kinds', f.at.map(m => h('button', { ariaLabel: 'Essayer ' + full(m), onclick: go(m) }, m.label))));
-    const part = (title, say, rows) => [h('h2', title), h('p', say), h('div.list', rows)], kin = (id, say) => part(fam(id).name, say, fam(id).at.map(row)), solo = GAMES.filter(f => f.at.length < 2);
-    return h('section.games',
-      part('Les arènes', 'Tout le monde sur le même terrain. Trois façons d\'y jouer : classique, dernier debout avec une seule vie et un terrain qui rétrécit, ou turbo.', GAMES.filter(f => f.at[0].arena).map(land)),
-      part('À trois', 'Faits pour trois joueurs : chacun a deux adversaires à surveiller. Ils marchent aussi de deux à six.', solo.filter(f => f.trio).map(f => row(f.at[0]))),
-      kin('blocs', 'Pose des pièces, finis des lignes. Chacun sa grille, et celle des autres en petit à côté.'), kin('partage', 'Les mêmes pièces, mais il faut les partager.'),
-      kin('dix', 'Du calcul tout simple, mais il faut aller vite.'), kin('fusion', 'Deux blocs pareils n\'en font qu\'un, qui vaut le double.'),
-      part('En vitesse', 'Une manche dure une minute environ. Il manque du monde ? Des robots complètent.', solo.filter(f => !f.trio).map(f => row(f.at[0]))));
+    return h('section.games', CATS.flatMap(([id, name, say]) => [h('h2', name), h('p', say), h('div.list', GAMES.filter(f => f.cat === id).flatMap(f => f.at[0].arena ? land(f) : f.at.map(row)))]));
   }
   drawNear() {
     if (!this.near) return; const l = this.finder.list;
@@ -106,20 +102,23 @@ class App {
   lobby() {
     if (this.screen !== 'lobby') this.sheetOff('keep'); this.game?.close(); this.game = null; const r = this.client.room; // au salon, une fenêtre ouverte le reste quand quelqu'un arrive
     if (!r) return; const H = this.host, me = this.client.id;
-    const folk = r.players.map(p => h('button.chip' + (p.on ? '' : '.off'), { onclick: () => { if (p.id === me) { sfx('tap'); this.askName(); } else if (H) this.player(p); } }, h('span', { style: `background:${colorOf(p.id)};color:${onColor(p.id)}` }, p.bot ? 'R' : p.wins ? String(p.wins) : (p.name[0] ?? '').toUpperCase()), h('div', h('b', p.name), h('small', !p.bot && p.id !== me && p.on ? { 'data-ping': p.id } : null, p.bot ? ['Facile', 'Normal', 'Fort'][p.lv ?? 1] : p.id === me ? 'Toi' : !p.on ? 'Déconnecté' : p.rtt ? p.rtt + ' ms' : 'Hôte'))));
-    if (H && r.players.length < 6) folk.push(h('button.chip.add', { onclick: () => { sfx('join', { vol: .6 }); buzz('tick'); H.addBot(); } }, h('span', { html: UI.plus, style: 'width:18px;height:18px;color:inherit' }), 'Robot'));
+    const known = this.screen === 'lobby' ? this.known : null; this.known = new Set(r.players.map(p => p.id));
+    const folk = r.players.map(p => h('button.chip' + (p.on ? '' : '.off') + (known && !known.has(p.id) ? '.new' : ''), { onclick: () => { if (p.id === me) { sfx('tap'); this.askName(); } else if (H) this.player(p); } }, h('img', { src: cast(p.id), alt: '', draggable: false, style: `animation-delay:${-p.id * .37}s` }), p.wins ? h('i', { ariaLabel: plural(p.wins, 'victoire') }, String(p.wins)) : null, h('b', p.name), h('small', !p.bot && p.id !== me && p.on ? { 'data-ping': p.id } : null, p.bot ? ['Facile', 'Normal', 'Fort'][p.lv ?? 1] : p.id === me ? 'Toi' : !p.on ? 'Déconnecté' : p.rtt ? p.rtt + ' ms' : 'Hôte')));
+    if (H && r.players.length < 6) folk.push(h('button.chip.add', { ariaLabel: 'Ajouter un robot', onclick: () => { sfx('join', { vol: .6 }); buzz('tick'); H.addBot(); } }, h('span', { html: UI.plus }), h('b', 'Robot')));
     const cup = r.cupN > 0, sel = byId(r.sel), pick = m => { this.kind[m.fam.id] = m; if (H) H.select(m.id); else { this.vote = m.id; this.client.send({ t: 'vote', m: m.id }); } }, marks = ok => h('em', r.players.filter(p => p.vote && ok(byId(p.vote))).map(p => h('u', { style: `background:${colorOf(p.id)}` })));
-    const three = r.players.length === 3, tile = f => h('button.tile' + (!cup && f === sel.fam ? '.on' : ''), { html: icon(f.id), onclick: () => { sfx('tap'); buzz('tick'); pick(f === sel.fam ? sel : this.kind[f.id] ?? f.at[0]); } }, h('div', f.name), marks(m => m.fam === f));
-    const tiles = three ? [h('h4', 'À trois'), ...GAMES.filter(f => f.trio).map(tile), h('h4', 'Les autres'), ...GAMES.filter(f => !f.trio).map(tile)] : GAMES.map(tile), top = this.screen === 'lobby' ? ui.querySelector('.modes')?.scrollTop : this.top ?? 0;
+    const tile = f => h('button.tile.c-' + f.cat + (!cup && f === sel.fam ? '.on' : ''), { html: icon(f.id), onclick: () => { sfx('tap'); buzz('tick'); pick(f === sel.fam ? sel : this.kind[f.id] ?? f.at[0]); } }, h('div', f.name), marks(m => m.fam === f)), top = this.screen === 'lobby' ? ui.querySelector('.modes')?.scrollTop : this.top ?? 0;
+    const last = store.get('played', []).map(id => GAMES.find(f => f.id === id)).filter(Boolean).slice(0, 4), shelf = (id, name, l) => l.length ? [h('h4', { id: 's-' + id }, name), ...l.map(tile)] : [], trio = r.players.length === 3 ? GAMES.filter(f => f.trio) : [];
+    const tiles = [...shelf('joues', 'Joués récemment', last), ...shelf('trio', 'Faits pour trois', trio), ...CATS.flatMap(([id, name]) => shelf(id, name, GAMES.filter(f => f.cat === id && !trio.includes(f))))];
+    const cats = h('div.cats', H && h('button.c-vite', { onclick: () => { sfx('pick'); buzz('click'); const l = GAMES.filter(f => f !== sel.fam); pick(l[Math.random() * l.length | 0].at[0]); this.seek = true; } }, 'Au hasard'), CATS.map(([id, name]) => h('button.c-' + id, { onclick: () => { sfx('tap'); const m = ui.querySelector('.modes'); m.scrollTo({ top: m.querySelector('#s-' + id).offsetTop - 8, behavior: 'smooth' }); } }, name)));
     const host = r.players.find(p => p.via === 'local'), solo = r.players.length < 2;
     this.show('lobby', h('main.screen.lobby',
       h('div.bar', ico(UI.back, () => this.leaveAsk(), 'Quitter'), r.solo ? h('h2', 'Contre les robots') : [h('span.code', r.code), h('span', { style: 'flex:1' }), h('button.btn', { style: 'min-height:46px;flex:none', onclick: () => { sfx('tap'); this.invite(); } }, h('span', { html: UI.qr, style: 'width:22px;height:22px' }), 'Inviter')]),
-      h('div.folk', folk), h('div.modes', { style: cup ? 'opacity:.35' : '', onscroll: e => { this.top = e.target.scrollTop; } }, tiles),
+      h('div.folk', folk), cats, h('div.modes', { style: cup ? 'opacity:.35' : '', onscroll: e => { this.top = e.target.scrollTop; } }, tiles),
       !cup && sel.fam.at.length > 1 && h('div.kinds', sel.fam.at.map(m => h('button' + (m === sel ? '.on' : ''), { onclick: () => { sfx('tap'); buzz('tick'); pick(m); } }, m.label, marks(v => v === m)))),
-      h('div.rule', cup ? `${r.cupN} jeux tirés au sort, les points s'additionnent.` : [demo(sel.arena ? sel.fam.id : sel.id, 68), h('span', sel.rule + (sel.aim && r.players.length > 2 ? ' Touche la grille d\'un adversaire pour le viser.' : ''), store.get('best.' + sel.id) ? h('small', `Ton record : ${say(sel, store.get('best.' + sel.id))}`) : null)]),
+      h('div.rule', cup ? `${r.cupN} jeux tirés au sort, les points s'additionnent.` : [demo(sel.arena ? sel.fam.id : sel.id, 72), h('span', sel.rule + (sel.aim && r.players.length > 2 ? ' Touche la grille d\'un adversaire pour le viser.' : ''), store.get('best.' + sel.id) ? h('small', `Ton record : ${say(sel, store.get('best.' + sel.id))}`) : null)]),
       H ? h('div.row', h('button.btn.cup' + (cup ? '.on' : ''), { onclick: () => { sfx('tap'); buzz('tick'); H.setCup({ 0: 3, 3: 5, 5: 8 }[r.cupN] ?? 0); } }, h('span', { html: icon('coupe'), style: 'width:26px;height:26px' }), cup ? String(r.cupN) : 'Coupe'), btn(solo && !r.solo ? 'Jouer seul' : 'Jouer', () => H.play(), '.ink'))
         : h('div.wait', `${host?.name ?? 'L\'hôte'} choisit. Touche un jeu pour le proposer.`)));
-    if (top) ui.querySelector('.modes').scrollTop = top; const cur = ui.querySelector('.tile.on'), box = ui.querySelector('.modes'); if (cur && !top && cur.offsetTop + cur.offsetHeight > box.clientHeight) box.scrollTop = cur.offsetTop - box.clientHeight / 2;
+    if (top) ui.querySelector('.modes').scrollTop = top; const cur = ui.querySelector('.tile.on'), box = ui.querySelector('.modes'); if (cur && (this.seek || !top) && (cur.offsetTop < box.scrollTop || cur.offsetTop + cur.offsetHeight > box.scrollTop + box.clientHeight)) box.scrollTop = cur.offsetTop - box.clientHeight / 2; this.seek = false;
   }
   player(p) {
     const H = this.host, x = H.players.find(q => q.id === p.id); if (!x) return;
@@ -127,7 +126,7 @@ class App {
   }
   startGame(m) {
     this.sheetOff(); this.finder.stop(); this.game?.close(); this.show('game', null); this.game = new Game(this, m); this.awake(); ui.querySelector('.card')?.remove();
-    const r = this.client.room, md = byId(m.mode), lead = m.at - this.client.now(); if (lead < 600) return;
+    const r = this.client.room, md = byId(m.mode), lead = m.at - this.client.now(); store.set('played', [md.fam.id, ...store.get('played', []).filter(i => i !== md.fam.id)].slice(0, 8)); if (lead < 600) return;
     const card = h('div.card', h('div', r?.cup && h('small', `Jeu ${r.cup.i + 1} sur ${r.cup.n}`), h('span', { html: icon(m.mode, md.fam.id) }), h('h2', md.name), md.label !== md.name && md.fam.at.length > 1 && h('h3', md.label), h('p', md.rule))); ui.append(card); sfx('swish', { vol: .6 });
     setTimeout(() => { card.classList.add('bye'); setTimeout(() => card.remove(), 220); }, Math.max(0, lead - 3150));
   }
@@ -140,8 +139,8 @@ class App {
     const top = l.filter(e => e.place === 1), won = top.some(e => e.id === me), draw = top.length > 1 && l.length > 1; const md = byId(this.game?.start.mode ?? r.sel);
     const title = l.length === 1 ? 'Terminé' : draw ? 'Égalité' : won ? (fin ? 'La coupe est pour toi' : 'Gagné') : `${name(top[0].id)} gagne` + (fin ? ' la coupe' : '');
     setTimeout(() => { sfx(won || l.length === 1 ? 'win' : 'lose'); buzz(won ? 'heavy' : 'click'); }, 250);
-    const el = h('main.screen.end', h('div', fin && h('div', { html: icon('coupe'), style: 'width:110px;height:110px;margin:0 auto 14px' }), h('h1', title), !fin && h('h3', full(md))),
-      h('div.rank', l.map((e, i) => h('div' + (e.place === 1 && !draw && l.length > 1 ? '.win' : ''), { style: `animation-delay:${i * 90}ms;` + (e.place === 1 && !draw && l.length > 1 ? `background:${colorOf(e.id)};color:${onColor(e.id)}` : '') }, h('span', { style: `background:${colorOf(e.id)};color:${onColor(e.id)}` }, String(e.place)), shot(e.id), h('b', name(e.id)), better && was && e.id === me && h('em', 'Record'), h('i', fin ? `${e.score} pts` : md.last ? '' : say(md, e.score)), cup && !fin && h('small', '+' + e.pts)))),
+    const el = h('main.screen.end', { style: `--n:${l.length}` }, h('div', h('div.star', h('img', { src: cast(won || l.length === 1 ? me : top[0].id, 'g'), alt: '' })), h('h1', title), !fin && h('h3', full(md))),
+      h('div.rank', l.map((e, i) => h('div' + (e.place === 1 && !draw && l.length > 1 ? '.win' : ''), { style: `animation-delay:${i * 90}ms` }, h('u', String(e.place)), face(e.id), shot(e.id), h('b', name(e.id)), better && was && e.id === me && h('em', 'Record'), h('i', fin ? `${e.score} pts` : md.last ? '' : say(md, e.score)), cup && !fin && h('small', '+' + e.pts)))),
       cup && !fin && h('div.dots', Array.from({ length: cup.n }, (_, i) => h('u' + (i <= cup.i ? '.on' : '')))),
       H ? h('div.stack', cup ? btn(fin ? 'Retour au salon' : 'Jeu suivant', () => fin ? H.lobby() : H.next(), '.ink') : [btn('Rejouer', () => H.next(), '.ink'), btn('Autre jeu', () => H.lobby())]) : h('div.wait', cup && !fin ? 'La suite arrive' : 'À l\'hôte de choisir la suite'));
     this.show('end', el); if (won && !draw && l.length > 1) this.party(el, fin ? 64 : 26);
@@ -171,7 +170,7 @@ class App {
   invite() {
     const code = this.client.code, lan = () => (this.host && native?.info.lan) || []; let tab = lan().length && !navigator.onLine ? 1 : 0; const box = h('div.stack.invite', { style: 'gap:16px' });
     const draw = () => {
-      const url = tab && lan().length ? lan()[0] : SITE + '#' + code, g = qr(url), n = g.length, cv = h('canvas', { width: n, height: n }), c = cv.getContext('2d'); c.fillStyle = '#fff'; c.fillRect(0, 0, n, n); c.fillStyle = '#16181D'; g.forEach((r, y) => r.forEach((v, x) => v && c.fillRect(x, y, 1, 1)));
+      const url = tab && lan().length ? lan()[0] : SITE + '#' + code, g = qr(url), n = g.length, cv = h('canvas', { width: n, height: n }), c = cv.getContext('2d'); c.fillStyle = '#fff'; c.fillRect(0, 0, n, n); c.fillStyle = '#15102E'; g.forEach((r, y) => r.forEach((v, x) => v && c.fillRect(x, y, 1, 1)));
       box.replaceChildren(...[lan().length && h('div.tabs', ['Avec Internet', 'Sans Internet'].map((s, i) => h('button' + (tab === i ? '.on' : ''), { onclick: () => { tab = i; sfx('tap'); draw(); } }, s))), h('div.qr', cv), tab ? h('p', { style: 'text-align:center' }, url.replace(/^http:\/\/|\/$/g, '')) : h('div.big', code),
         h('p', { style: 'text-align:center' }, tab ? 'Même Wi-Fi, ou partage de connexion de ce téléphone. À scanner avec l\'appareil photo.' : 'À scanner avec l\'appareil photo. Si le jeu est déjà ouvert à côté, la partie s\'y affiche toute seule.'),
         !tab && (navigator.share || native) && btn('Envoyer le lien', () => { const text = 'Rejoins ma partie de Blocaille : ' + SITE + '#' + code; native ? native.cmd({ c: 'share', text }) : navigator.share({ text }).catch(() => { }); }, '', UI.share), btn('Fermer', () => this.sheetOff())].filter(Boolean));

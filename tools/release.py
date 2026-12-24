@@ -122,7 +122,7 @@ def get(url):
 def check(name, manifest):
     """Relecture publique, par les mêmes adresses que les joueurs."""
     base = f'https://github.com/{REPO}/releases/latest/download/'
-    for i in range(12):
+    for i in range(60):  # GitHub peut servir l'ancienne redirection plusieurs minutes
         try:
             if json.loads(get(base + 'latest.json')) == manifest and hashlib.sha256(get(base + 'Blocaille.apk')).hexdigest() == manifest['sha256']:
                 break

@@ -1,17 +1,18 @@
-import { T, COL, SLOT, block, rrect, text } from '../core/theme.js';
+import { T, COL, SLOT, INK, GOOD, BLANK, shade, board, rrect, text, fontOf } from '../core/theme.js';
 import { rng, mix, clamp, lerp, ease } from '../core/util.js';
 import { chord } from '../core/audio.js';
 import { C, q as Q, o as O, l as L, p as P } from '../core/art.js';
 import { k01, io, pop, slot, tip, along } from '../core/mini.js';
-import { Quiz, paced, key, cell, panel, press, row, fit, inset, at, box, dot, line, now, since, born, inkOn, hint } from '../core/kit.js';
+import { Quiz, paced, key, cell, gem, panel, press, row, fit, inset, at, box, dot, line, now, since, born, hint } from '../core/kit.js';
 
 const num = (c, x, y, q, v, col = T.cell, ink = T.ink, k = 1) => cell(c, x, y, q, v, { col, ink, k });
-export const big = (x, y, s, c, z = 11) => `<text x="${x}" y="${y}" font-family="Lexend" font-weight="800" font-size="${z}" text-anchor="middle" fill="${C[c] ?? c}">${s}</text>`;
+export const big = (x, y, s, c, z = 11) => `<text x="${x}" y="${y}" font-family="Lilita" font-weight="800" font-size="${z}" text-anchor="middle" fill="${C[c] ?? c}">${s}</text>`;
 /** Pictogrammes des boutons : revenir, passer. */
 export const back = (c, ink) => { c.strokeStyle = c.fillStyle = ink; c.lineWidth = 3.4; c.lineCap = 'round'; c.beginPath(); c.arc(1, 1, 8, -2.2, 1.9); c.stroke(); c.beginPath(); c.moveTo(-10, -5); c.lineTo(-1.5, -11.5); c.lineTo(-.5, -1.5); c.fill(); };
 export const skip = (c, ink) => { c.fillStyle = ink; for (const x of [-8, 2]) { c.beginPath(); c.moveTo(x, -8); c.lineTo(x + 9, 0); c.lineTo(x, 8); c.fill(); } };
+const VIO = '#6A4BF6', OUI = COL[GOOD];
 /** Grand panneau : le nombre à atteindre. */
-export const sign = (c, x, y, s, t, k = 1, h = 62) => { const z = h * (.75 + .25 * k); c.font = `800 ${z * .62}px Lexend, sans-serif`; const w = Math.max(z * 1.5, c.measureText(s).width + z * .7); box(c, x - w / 2, y - z / 2, w, z, 14, T.ink); text(c, s, x, y + 2, z * .62, T.bg, { w: 800 }); };
+export const sign = (c, x, y, s, t, k = 1, h = 62) => { const z = h * (.75 + .25 * k); c.font = fontOf(800, z * .62); const w = Math.max(z * 1.5, c.measureText(s).width + z * .7); board(c, x - w / 2, y - z / 2, w, z, 16, VIO); text(c, s, x, y, z * .68, '#fff', { w: 800 }); };
 
 /* ---------- Compte rond ----------
  * Trois ou quatre nombres, quatre signes, une cible. */
@@ -40,8 +41,8 @@ class Compte extends Quiz {
     this.old.push(this.l); this.l = this.l.filter(x => x !== e && x !== this.sel); const m = { v, i: e.i, t: now(), hot: 1 }, b = this.pos[e.i]; this.l.push(m); this.sel = m; this.op = null; g.sfx('place'); g.buzz('click'); g.fx.burst(b.x + b.w / 2, b.y + b.h / 2, 7, 8, 200, 9); if (v === this.q.w) { m.ok = 1; chord(3, 4, .7); this.right(); }
   }
   paint(c, b, dt, n, k) {
-    sign(c, this.aim.x, this.aim.y, String(this.q.w), 0, k, this.aim.h); for (const e of this.l) { const p = this.pos[e.i], z = born(e.t), on = this.sel === e; c.save(); c.translate(p.x + p.w / 2, p.y + p.h / 2); c.scale(z, z); key(c, { x: -p.w / 2, y: -p.h / 2, w: p.w, h: p.h }, String(e.v), { col: e.ok ? COL[1] : on ? T.ink : e.hot ? COL[7] : COL[2], ink: on && !e.ok ? T.bg : '#fff', size: p.h * .42, r: 16 }); c.restore(); }
-    this.ops.forEach((o, i) => key(c, o, OPS[i], { col: this.op === i ? T.ink : T.panel, ink: this.op === i ? T.bg : T.ink, size: 32, off: this.sel === null })); key(c, this.but[0], back, { off: !this.old.length }); key(c, this.but[1], skip);
+    sign(c, this.aim.x, this.aim.y, String(this.q.w), 0, k, this.aim.h); for (const e of this.l) { const p = this.pos[e.i], z = born(e.t), on = this.sel === e; c.save(); c.translate(p.x + p.w / 2, p.y + p.h / 2); c.scale(z, z); key(c, { x: -p.w / 2, y: -p.h / 2, w: p.w, h: p.h }, String(e.v), { col: e.ok ? OUI : on ? COL[3] : e.hot ? COL[7] : COL[2], ink: '#fff', size: p.h * .46, r: 18 }); c.restore(); }
+    this.ops.forEach((o, i) => key(c, o, OPS[i], { col: this.op === i ? COL[3] : VIO, ink: '#fff', size: 34, off: this.sel === null })); key(c, this.but[0], back, { off: !this.old.length, col: VIO, ink: '#fff' }); key(c, this.but[1], skip, { col: VIO, ink: '#fff' });
   }
 }
 
@@ -79,8 +80,8 @@ class Path {
   cancel() { this.l = null; }
   draw(c, dt, t) {
     const { G, s, l } = this, q = G.q, n = l ? s.sum(l) : 0, ok = n === s.want, over = n > s.want, k = since(this.t, 300); panel(c, G); sign(c, this.o.x, this.o.y, String(s.want), 0, born(this.wt), 60);
-    s.a.forEach((v, i) => { const x = i % SW, y = i / SW | 0, on = l?.includes(i), d = this.fall ? this.fall[i] * q * (1 - ease.out(k)) : 0; if (y * q - d < -q * .6) return; num(c, G.x + x * q, G.y + y * q - d, q, v, on ? (ok ? COL[2] : over ? COL[1] : T.ink) : T.cell, on ? (ok || over ? '#fff' : T.bg) : T.ink); });
-    if (l) { const P = l.map(i => [G.x + (i % SW + .5) * q, G.y + ((i / SW | 0) + .5) * q]); c.globalAlpha = .35; if (P.length > 1) line(c, ok || over ? '#fff' : T.bg, q * .1, ...P); c.globalAlpha = 1; const [x, y] = P.at(-1), by = y - q * .95; box(c, x - 27, by - 19, 54, 38, 11, ok ? COL[2] : over ? COL[1] : T.ink); text(c, String(n), x, by + 1, 22, ok || over ? '#fff' : T.bg, { w: 800 }); }
+    s.a.forEach((v, i) => { const x = i % SW, y = i / SW | 0, on = l?.includes(i), d = this.fall ? this.fall[i] * q * (1 - ease.out(k)) : 0; if (y * q - d < -q * .6) return; gem(c, G.x + x * q, G.y + y * q - d, q, v, on ? (ok ? GOOD : over ? 1 : BLANK) : 1 + v % 7, { ink: on && !ok && !over ? INK : '#fff' }); });
+    if (l) { const P = l.map(i => [G.x + (i % SW + .5) * q, G.y + ((i / SW | 0) + .5) * q]); c.globalAlpha = .35; if (P.length > 1) line(c, ok || over ? '#fff' : VIO, q * .14, ...P); c.globalAlpha = 1; const [x, y] = P.at(-1), by = y - q * .95; board(c, x - 28, by - 19, 56, 38, 13, ok ? OUI : over ? COL[1] : VIO); text(c, String(n), x, by, 27, '#fff', { w: 800 }); }
   }
 }
 
@@ -104,8 +105,8 @@ class Signe extends Quiz {
   put(i) { const k = this.a.length; if (this.q.o[k] !== i) { this.bad = [k, i]; this.wrong(); return; } this.a.push(i); this.at = now(); if (this.a.length === this.q.o.length) this.right(); else { this.g.sfx('place', { vol: .6 }); this.g.buzz('click'); } }
   paint(c, b, dt, n, k) {
     const { q } = this, m = q.o.length, cx = b.x + b.w / 2, cy = (b.y + this.but[0].y) / 2, s = Math.min(b.w / (m * 2 + 4.2), 84, b.h * .3), w = s * (m * 2 + 3), stuck = n < this.stop; let x = cx - w / 2 + s / 2; c.globalAlpha = k; const Y = cy + (1 - k) * 30;
-    q.n.forEach((v, i) => { text(c, String(v), x, Y, s * .78, T.ink, { w: 800, max: s }); x += s; if (i < m) { const done = i < this.a.length, bad = stuck && this.bad[0] === i, now = i === this.a.length; box(c, x - s * .42, Y - s * .42, s * .84, s * .84, s * .18, done ? COL[2] : bad ? COL[1] : T.cell); if (now && !bad) { c.strokeStyle = T.sub; c.lineWidth = 2.5; rrect(c, x - s * .42, Y - s * .42, s * .84, s * .84, s * .18); c.stroke(); } if (done || bad) text(c, OPS[done ? this.a[i] : this.bad[1]], x, Y + 1, s * .6, '#fff', { w: 800 }); x += s; } });
-    text(c, '=', x, Y, s * .7, T.sub, { w: 800 }); text(c, String(q.v), x + s, Y, s * .78, this.won ? COL[2] : T.ink, { w: 800, max: s * 1.1 }); c.globalAlpha = 1; this.but.forEach((o, i) => key(c, o, OPS[i], { col: COL[[2, 1, 3, 5][i]], ink: inkOn([2, 1, 3, 5][i]), size: o.h * .5 }));
+    q.n.forEach((v, i) => { text(c, String(v), x, Y, s * .82, '#fff', { w: 800, max: s }); x += s; if (i < m) { const done = i < this.a.length, bad = stuck && this.bad[0] === i, now = i === this.a.length; box(c, x - s * .42, Y - s * .42, s * .84, s * .84, s * .18, done ? OUI : bad ? COL[1] : T.panel); if (!done || bad) { c.strokeStyle = now ? COL[3] : INK; c.lineWidth = 4; rrect(c, x - s * .42, Y - s * .42, s * .84, s * .84, s * .18); c.stroke(); } if (done || bad) text(c, OPS[done ? this.a[i] : this.bad[1]], x, Y + 1, s * .6, '#fff', { w: 800 }); x += s; } });
+    text(c, '=', x, Y, s * .7, '#fff', { w: 800 }); text(c, String(q.v), x + s, Y, s * .82, this.won ? OUI : '#fff', { w: 800, max: s * 1.1, line: true }); c.globalAlpha = 1; this.but.forEach((o, i) => key(c, o, OPS[i], { col: COL[[2, 1, 3, 5][i]], ink: '#fff', size: o.h * .5 }));
   }
 }
 
@@ -115,7 +116,7 @@ export const vrai = {
   id: 'vrai', name: 'Vrai ou faux', rule: 'Le compte est juste ? À droite. Il est faux ? À gauche.', secs: 45,
   how: 'Des opérations déjà faites, dont la moitié sont fausses. Lance la carte à droite quand le compte est juste, à gauche quand il est faux. Une erreur te bloque une seconde.',
   art: Q(2, 5, 9, 'R', 2) + Q(13, 10, 9, 'B', 2) + L('M4.500 7.500L8.500 11.500M8.500 7.500L4.500 11.500M15 15L17 17L20.300 12.800', '#fff', 1.8).replace('undefined', '#fff'),
-  demo: [3.2, (c, t) => { const L = [['7 + 5', 12, 1], ['4 × 6', 26, -1]], i = t < 1.6 ? 0 : 1, u = t - i * 1.6, [s, w, d] = L[i], k = ease.io(k01(u, .8, 1.2)); box(c, 5, 40, 14, 26, 5, COL[1]); box(c, 81, 40, 14, 26, 5, COL[2]); c.save(); c.translate(50 + d * k * 46, 50); c.rotate(d * k * .3); c.globalAlpha = 1 - k * .8; const z = pop(u, 0); box(c, -28 * z, -32 * z, 56 * z, 64 * z, 8, T.panel); text(c, s, 0, -11, 17 * z, T.ink, { w: 800 }); text(c, '= ' + w, 0, 13, 17 * z, T.ink, { w: 800 }); c.restore(); }],
+  demo: [3.2, (c, t) => { const L = [['7 + 5', 12, 1], ['4 × 6', 26, -1]], i = t < 1.6 ? 0 : 1, u = t - i * 1.6, [s, w, d] = L[i], k = ease.io(k01(u, .8, 1.2)); box(c, 5, 40, 14, 26, 5, COL[1]); box(c, 81, 40, 14, 26, 5, COL[10]); c.save(); c.translate(50 + d * k * 46, 50); c.rotate(d * k * .3); c.globalAlpha = 1 - k * .8; const z = pop(u, 0); box(c, -28 * z, -32 * z, 56 * z, 64 * z, 8, T.panel); text(c, s, 0, -11, 17 * z, T.ink, { w: 800 }); text(c, '= ' + w, 0, 13, 17 * z, T.ink, { w: 800 }); c.restore(); }],
   client: g => new Vrai(g), bot: paced(1.2, 2.6, 1),
 };
 class Vrai extends Quiz {
@@ -128,10 +129,10 @@ class Vrai extends Quiz {
   cancel() { this.p = null; this.dx = 0; }
   key(e) { if (this.busy) return; if (e.key === 'ArrowRight') this.go(true); if (e.key === 'ArrowLeft') this.go(false); }
   go(y) { const d = y ? 1 : -1, ok = y === this.q.ok; this.p = null; if (ok) { this.gone.push({ q: this.q, d, t: now(), x: this.dx }); this.right(); this.g.sfx('swish', { vol: .5, rate: 1.3 }); } else { this.wrong(); this.dx = 0; } }
-  one(c, q, x, y, a, rot, stain, k = 1) { const { w, h } = this.card; c.save(); c.globalAlpha = a; c.translate(x, y); c.rotate(rot); c.scale(k, k); box(c, -w / 2, -h / 2 + 5, w, h, 22, T.dark ? '#0C0E11' : '#C3C8CF'); box(c, -w / 2, -h / 2, w, h, 22, stain ?? T.panel); const ink = stain ? '#fff' : T.ink, s = Math.min(w * .22, h * .24); text(c, q.s, 0, -h * .13, s, ink, { w: 800, max: w - 24 }); text(c, '= ' + q.w, 0, h * .16, s, ink, { w: 800, max: w - 24 }); c.restore(); c.globalAlpha = 1; }
+  one(c, q, x, y, a, rot, stain, k = 1) { const { w, h } = this.card; c.save(); c.globalAlpha = a; c.translate(x, y); c.rotate(rot); c.scale(k, k); board(c, -w / 2, -h / 2, w, h, 24, shade(stain ?? T.panel, -.2)); box(c, -w / 2, -h / 2, w, h - 9, 24, stain ?? T.panel); const ink = stain ? '#fff' : T.ink, s = Math.min(w * .22, h * .24); text(c, q.s, 0, -h * .13, s, ink, { w: 800, max: w - 24 }); text(c, '= ' + q.w, 0, h * .16, s, ink, { w: 800, max: w - 24 }); c.restore(); c.globalAlpha = 1; }
   paint(c, b, dt, n, k) {
-    const { x, y } = this.card, bad = n < this.stop; if (!this.won) this.one(c, this.q, x + this.dx, y, 1, this.dx / 900, bad ? COL[1] : null, .86 + .14 * k); this.gone = this.gone.filter(e => n - e.t < 260); for (const e of this.gone) { const u = (n - e.t) / 260; this.one(c, e.q, x + e.x + e.d * ease.out(u) * this.g.W * .7, y, 1 - u, e.d * u * .5, COL[e.d > 0 ? 2 : 1]); }
-    key(c, this.but[0], c => { line(c, '#fff', 6, [-11, -11], [11, 11]); line(c, '#fff', 6, [11, -11], [-11, 11]); }, { col: COL[1] }); key(c, this.but[1], c => line(c, '#fff', 6, [-13, 1], [-4, 10], [14, -10]), { col: COL[2] });
+    const { x, y } = this.card, bad = n < this.stop; if (!this.won) this.one(c, this.q, x + this.dx, y, 1, this.dx / 900, bad ? COL[1] : null, .86 + .14 * k); this.gone = this.gone.filter(e => n - e.t < 260); for (const e of this.gone) { const u = (n - e.t) / 260; this.one(c, e.q, x + e.x + e.d * ease.out(u) * this.g.W * .7, y, 1 - u, e.d * u * .5, e.d > 0 ? OUI : COL[1]); }
+    key(c, this.but[0], c => { line(c, '#fff', 6, [-11, -11], [11, 11]); line(c, '#fff', 6, [11, -11], [-11, 11]); }, { col: COL[1] }); key(c, this.but[1], c => line(c, '#fff', 6, [-13, 1], [-4, 10], [14, -10]), { col: OUI });
   }
 }
 
@@ -154,20 +155,20 @@ class Ordre {
   on(f, d) { const g = this.g; if (d.g !== undefined) { this.set(d.g); g.sfx('swish'); return; } if (d.w === undefined || d.k !== this.k) return; this.by[d.i] = { id: d.w, t: now() }; this.i++; this.wt = now(); const q = this.b.q, x = this.b.x + (d.i % OW + .5) * q, y = this.b.y + ((d.i / OW | 0) + .5) * q; g.fx.burst(x, y, SLOT[d.w], 7, 210, q * .16); if (d.w === g.id) { this.run = (this.run ?? 0) + 1; g.note(Math.min(12, this.run)); g.buzz('click'); } else { this.run = 0; g.sfx('steal', { vol: .35 }); } }
   down(p) { const { x, y } = at(this.b, p), i = y * OW + x, g = this.g; if (x < 0 || y < 0 || x >= OW || y >= OW || this.by[i] || now() < this.stop) return; if (this.G.n[i] === nth(this.G, this.i)) g.send({ i, k: this.k }); else { this.stop = now() + 700; this.no = i; g.sfx('bad', { vol: .7 }); g.buzz('twice'); g.fx.shake(6); } }
   draw(c, dt, t) {
-    const { b, G, g } = this, q = b.q, n = now(); panel(c, b); G.n.forEach((v, i) => { const x = b.x + i % OW * q, y = b.y + (i / OW | 0) * q, e = this.by[i], k = born(this.t + (i % OW + (i / OW | 0)) * 25), no = n < this.stop && this.no === i; cell(c, x, y, q, v * G.x, { col: no ? COL[1] : e ? COL[SLOT[e.id]] : T.cell, ink: no ? '#fff' : e ? inkOn(SLOT[e.id]) : T.ink, k: e ? .8 + .2 * born(e.t, 220) : k, size: .42 }); });
-    if (this.i < OW * OW) { sign(c, this.o.x, this.o.y, String(nth(G, this.i) * G.x), 0, born(this.wt ?? this.t, 200), 64); const lie = !!g.bar, X = this.o.x + (lie ? 0 : 74), Y = this.o.y + (lie ? 60 : 0), d = G.up ? -1 : 1; line(c, T.sub, 4, [X, Y - 10 * d], [X, Y + 10 * d]); line(c, T.sub, 4, [X - 7, Y + 3 * d], [X, Y + 10 * d], [X + 7, Y + 3 * d]); }
+    const { b, G, g } = this, q = b.q, n = now(); panel(c, b); G.n.forEach((v, i) => { const x = b.x + i % OW * q, y = b.y + (i / OW | 0) * q, e = this.by[i], k = born(this.t + (i % OW + (i / OW | 0)) * 25), no = n < this.stop && this.no === i; gem(c, x, y, q, v * G.x, no ? 1 : e ? SLOT[e.id] : BLANK, { ink: no || e ? '#fff' : INK, k: e ? .8 + .2 * born(e.t, 220) : k, size: .5 }); });
+    if (this.i < OW * OW) { sign(c, this.o.x, this.o.y, String(nth(G, this.i) * G.x), 0, born(this.wt ?? this.t, 200), 64); const lie = !!g.bar, X = this.o.x + (lie ? 0 : 74), Y = this.o.y + (lie ? 60 : 0), d = G.up ? -1 : 1; for (const [w, s] of [[12, INK], [6, '#fff']]) { line(c, s, w, [X, Y - 12 * d], [X, Y + 12 * d]); line(c, s, w, [X - 9, Y + 3 * d], [X, Y + 12 * d], [X + 9, Y + 3 * d]); } }
   }
 }
 
 /* ---------- La monnaie ---------- */
 const COINS = [200, 100, 50, 20, 10, 5], euro = v => (v / 100).toFixed(2).replace('.', ',') + ' €';
-export const coin = (c, x, y, r, v) => { const G = '#D9A93A', S = '#B9BEC6', K = '#B8693F'; dot(c, x, y + r * .09, r, v === 5 ? '#8C4C2B' : v === 200 ? '#8D939C' : '#A97F22'); dot(c, x, y, r, v === 200 ? S : v === 5 ? K : G); if (v >= 100) dot(c, x, y, r * .7, v === 200 ? G : S); text(c, v >= 100 ? v / 100 + '€' : String(v), x, y + r * .05, r * .82, '#2B2416', { w: 800 }); };
+export const coin = (c, x, y, r, v) => { const G = '#FFC91F', S = '#DDE2F7', K = '#EE8D52'; const e = Math.max(1.4, r * .07); dot(c, x, y + r * .05, r * 1.08 + e * .4, INK); dot(c, x, y + r * .08, r, v === 5 ? '#A24A1E' : v === 200 ? '#8890B8' : '#D98A00'); dot(c, x, y, r, v === 200 ? S : v === 5 ? K : G); dot(c, x, y, r * .8, v === 200 ? '#C3CAEA' : v === 5 ? '#D9763E' : '#F2AE12'); if (v >= 100) dot(c, x, y, r * .7, v === 200 ? G : S); text(c, v >= 100 ? v / 100 + '€' : String(v), x, y, r * .92, '#fff', { w: 800 }); };
 const monnaieQ = (r, i) => { const s = i < 3 ? 50 : i < 8 ? 10 : 5; return { w: s * (2 + r.int((i < 3 ? 500 : 780) / s - 2)) + (i < 3 ? 50 : 0) }; };
 export const monnaie = {
   id: 'monnaie', name: 'La monnaie', rule: 'Fais l\'appoint, au centime près.', secs: 60,
   how: 'Un prix s\'affiche, tu paies avec des pièces. Touche-les pour les poser, touche le plateau pour en reprendre une. L\'appoint exact fait venir le client suivant.',
   art: O(8.5, 10, 7, 'Y') + O(8.5, 10, 4, 'G') + O(17, 16.500, 5.5, 'O'),
-  demo: [3.6, (c, t) => { box(c, 18, 6, 64, 22, 7, T.ink); text(c, '2,70 €', 50, 18, 14, T.bg, { w: 800 }); const V = [200, 50, 20]; box(c, 8, 34, 84, 26, 7, T.panel); V.forEach((v, i) => { const k = io(t, .5 + i * .7, .85 + i * .7), X = 26 + i * 24, x = 20 + i * 30; coin(c, x, 80, 11, v); if (k > 0) coin(c, lerp(x, X, k), lerp(80, 47, k), 11, v); }); if (t > 2.5) { c.globalAlpha = k01(t, 2.5, 2.7); line(c, COL[2], 5, [40, 46], [48, 54], [64, 36]); c.globalAlpha = 1; } }],
+  demo: [3.6, (c, t) => { sign(c, 50, 17, '2,70 €', 0, 1, 24); const V = [200, 50, 20]; box(c, 8, 34, 84, 26, 7, T.panel); V.forEach((v, i) => { const k = io(t, .5 + i * .7, .85 + i * .7), X = 26 + i * 24, x = 20 + i * 30; coin(c, x, 80, 11, v); if (k > 0) coin(c, lerp(x, X, k), lerp(80, 47, k), 11, v); }); if (t > 2.5) { c.globalAlpha = k01(t, 2.5, 2.7); line(c, COL[2], 5, [40, 46], [48, 54], [64, 36]); c.globalAlpha = 1; } }],
   client: g => new Monnaie(g), bot: paced(3, 7, 2.8, { miss: .08 }),
 };
 class Monnaie extends Quiz {
@@ -180,7 +181,7 @@ class Monnaie extends Quiz {
     if (this.busy) return; const g = this.g, i = this.pos.findIndex(e => Math.hypot(e.x - p.x, e.y - p.y) < this.R * 1.12); if (i >= 0) { if (this.l.length > 23) return; const e = { v: COINS[i], t: now(), from: this.pos[i] }; this.pos[i].t = now(); this.l.push(e); const s = this.sum; g.note(6 - i, { vol: .6 }); g.sfx('tap', { rate: 1.5, vol: .5 }); g.buzz('click'); if (s === this.q.w) { chord(4, 3, .6); this.right(); } else if (s > this.q.w) { g.sfx('bad', { vol: .4 }); } return; }
     for (let j = this.l.length - 1; j >= 0; j--) { const e = this.spotOf(j); if (Math.hypot(e.x - p.x, e.y - p.y) < e.r * 1.1) { this.l.splice(j, 1); g.sfx('pick', { vol: .6 }); g.buzz('tick'); if (this.sum === this.q.w) this.right(); return; } }
   }
-  paint(c, b, dt, n, k) { const s = this.sum, over = s > this.q.w, P = this.tray; sign(c, this.aim.x, this.aim.y, euro(this.q.w), 0, k, 58); box(c, P.x, P.y, P.w, P.h, 16, this.won ? COL[2] : T.panel); text(c, euro(s), P.x + P.w - 12, P.y + P.h - 15, 17, this.won ? '#fff' : over ? COL[1] : T.sub, { w: 700, al: 'right' }); this.l.forEach((e, i) => { const q = this.spotOf(i), u = ease.out(since(e.t, 190)); coin(c, lerp(e.from.x, q.x, u), lerp(e.from.y, q.y, u), lerp(this.R, q.r, u), e.v); }); this.pos.forEach((e, i) => coin(c, e.x, e.y + 4 * (1 - since(e.t, 140)), this.R * (i > 3 ? .84 : i > 1 ? .95 : 1), COINS[i])); }
+  paint(c, b, dt, n, k) { const s = this.sum, over = s > this.q.w, P = this.tray; sign(c, this.aim.x, this.aim.y, euro(this.q.w), 0, k, 58); board(c, P.x, P.y, P.w, P.h, 18, this.won ? OUI : T.panel); text(c, euro(s), P.x + P.w - 14, P.y + P.h - 17, 20, this.won ? '#fff' : over ? COL[1] : T.sub, { w: 700, al: 'right' }); this.l.forEach((e, i) => { const q = this.spotOf(i), u = ease.out(since(e.t, 190)); coin(c, lerp(e.from.x, q.x, u), lerp(e.from.y, q.y, u), lerp(this.R, q.r, u), e.v); }); this.pos.forEach((e, i) => coin(c, e.x, e.y + 4 * (1 - since(e.t, 140)), this.R * (i > 3 ? .84 : i > 1 ? .95 : 1), COINS[i])); }
 }
 
 /* ---------- Ratures ---------- */
@@ -198,5 +199,5 @@ class Ratures extends Quiz {
   tick() { const { n, a, R, K } = this.q, S = f => Array.from({ length: n }, (_, k) => a.reduce((s, v, j) => s + (f(j) === k && !this.x[j] ? v : 0), 0)); this.r = S(j => j / n | 0).map((v, i) => v === R[i]); this.k = S(j => j % n).map((v, i) => v === K[i]); }
   place() { const n = this.q.n; this.G = fit(inset(this.box, 12, 4), n + 1, n + 1, 86, .4); this.G.x += 0; this.pass = { x: this.G.x + 4, y: this.G.y + 4, w: this.G.q - 10, h: this.G.q - 8 }; }
   down(p) { if (this.busy) return; const g = this.g, n = this.q.n; if (press([this.pass], p, 0)) { this.wrong(2500); this.next(); return; } const { x, y } = at(this.G, p); if (x < 1 || y < 1 || x > n || y > n) return; const i = (y - 1) * n + x - 1; this.x[i] = this.x[i] ? 0 : now(); const was = this.r.concat(this.k).filter(v => v).length; this.tick(); const is = this.r.concat(this.k).filter(v => v).length; g.sfx(this.x[i] ? 'slice' : 'pick', { vol: .5 }); g.buzz('click'); if (is > was) g.note(is, { vol: .5 }); if (is === 2 * n) { chord(3, 5, .7); this.right(this.G.x + this.G.w / 2, this.G.y + this.G.h / 2, this.q.v); } }
-  paint(c, b, dt, m, k) { const { G, q } = this, z = G.q, n = q.n; panel(c, { x: G.x + z, y: G.y + z, w: n * z, h: n * z }, 5); for (let j = 0; j < n; j++) for (const e of [0, 1]) { const ok = (e ? this.r : this.k)[j], x = G.x + (e ? 0 : j + 1) * z, y = G.y + (e ? j + 1 : 0) * z; if (ok) box(c, x + z * .12, y + z * .2, z * .76, z * .6, z * .16, COL[2]); text(c, String((e ? q.R : q.K)[j]), x + z / 2, y + z * .52, z * .38, ok ? '#fff' : T.ink, { w: 800 }); } key(c, this.pass, skip, { r: 10 }); q.a.forEach((v, i) => { const x = G.x + (1 + i % n) * z, y = G.y + (1 + (i / n | 0)) * z, off = this.x[i]; num(c, x, y, z, v, this.won ? COL[2] : off ? T.panel : T.cell, this.won ? '#fff' : off ? T.sub : T.ink, k); if (off) { const u = ease.out(since(off, 150)), a = z * .22, d = z * .56 * u; line(c, COL[1], z * .07, [x + a, y + z - a], [x + a + d, y + z - a - d]); } }); }
+  paint(c, b, dt, m, k) { const { G, q } = this, z = G.q, n = q.n; panel(c, { x: G.x + z, y: G.y + z, w: n * z, h: n * z }, 5); for (let j = 0; j < n; j++) for (const e of [0, 1]) { const ok = (e ? this.r : this.k)[j], x = G.x + (e ? 0 : j + 1) * z, y = G.y + (e ? j + 1 : 0) * z; if (ok) board(c, x + z * .12, y + z * .2, z * .76, z * .56, z * .16, OUI); text(c, String((e ? q.R : q.K)[j]), x + z / 2, y + z * .48, z * .42, '#fff', { w: 800 }); } key(c, this.pass, skip, { r: 14, col: VIO, ink: '#fff' }); q.a.forEach((v, i) => { const x = G.x + (1 + i % n) * z, y = G.y + (1 + (i / n | 0)) * z, off = this.x[i]; off && !this.won ? num(c, x, y, z, v, T.cell, T.sub, k) : gem(c, x, y, z, v, this.won ? GOOD : 1 + v % 7, { k }); if (off) { const u = ease.out(since(off, 150)), a = z * .22, d = z * .56 * u; line(c, COL[1], z * .07, [x + a, y + z - a], [x + a + d, y + z - a - d]); } }); }
 }

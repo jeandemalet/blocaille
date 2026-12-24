@@ -1,6 +1,6 @@
 // Manches jouées par des robots seuls, en temps simulé : durée, équilibre et erreurs de chaque jeu, de deux à six.
 //   node tests/robots.mjs [manches] [mode...]
-globalThis.matchMedia = () => ({ matches: false, addEventListener() { } }); globalThis.document = { documentElement: { dataset: {} }, querySelectorAll: () => [] }; let now = 0; Object.defineProperty(performance, 'now', { value: () => now }); globalThis.setInterval = () => 0; const real = globalThis.setTimeout; globalThis.setTimeout = () => 0; globalThis.clearTimeout = () => { };
+globalThis.Image = class { }; globalThis.matchMedia = () => ({ matches: false, addEventListener() { } }); globalThis.document = { documentElement: { dataset: {} }, querySelectorAll: () => [] }; let now = 0; Object.defineProperty(performance, 'now', { value: () => now }); globalThis.setInterval = () => 0; const real = globalThis.setTimeout; globalThis.setTimeout = () => 0; globalThis.clearTimeout = () => { };
 const { Host } = await import('../web/js/net/host.js'), { MODES } = await import('../web/js/modes/index.js');
 const [N = '4', ...only] = process.argv.slice(2), flush = () => new Promise(r => real(r, 0)); let bad = 0;
 for (const m of MODES) {

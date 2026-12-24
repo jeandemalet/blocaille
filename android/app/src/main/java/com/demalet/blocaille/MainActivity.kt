@@ -106,7 +106,7 @@ class MainActivity : ComponentActivity() {
     /** Le choix fait dans le jeu vaut aussi pour l'écran de lancement (Android 12 et plus). */
     private fun theme(k: String) { if (Build.VERSION.SDK_INT >= 31) getSystemService(UiModeManager::class.java)?.setApplicationNightMode(when (k) { "light" -> UiModeManager.MODE_NIGHT_NO; "dark" -> UiModeManager.MODE_NIGHT_YES; else -> UiModeManager.MODE_NIGHT_AUTO }) }
     override fun onConfigurationChanged(c: Configuration) {
-        super.onConfigurationChanged(c); val fond = if (dark(c)) 0xFF131519.toInt() else 0xFFE6E8EB.toInt()
+        super.onConfigurationChanged(c); val fond = if (dark(c)) 0xFF171040.toInt() else 0xFF2496FF.toInt()
         window.setBackgroundDrawable(ColorDrawable(fond)); web.setBackgroundColor(fond); night(c); bars()
     }
     private fun bars() = WindowCompat.getInsetsController(window, window.decorView).run { systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE; hide(WindowInsetsCompat.Type.systemBars()) }

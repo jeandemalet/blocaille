@@ -1,4 +1,4 @@
-import { T, SKIN } from './theme.js';
+import { back } from './theme.js';
 
 /** Toile plein écran : taille, densité, marges de l'encoche, doigts, boucle d'images. */
 export class Stage {
@@ -20,7 +20,7 @@ export class Stage {
       const now = performance.now(), dt = Math.min(.05, (now - old) / 1000); old = now;
       const s = this.scene ?? this.idle; if (!s) return;
       const c = this.c; c.setTransform(this.k, 0, 0, this.k, 0, 0); c.globalAlpha = 1;
-      c.fillStyle = T.bg; c.fillRect(0, 0, this.W, this.H); SKIN.back?.(c, this.W, this.H);
+      back(c, this.W, this.H);
       s.frame(c, dt, now);
     };
     requestAnimationFrame(loop);
