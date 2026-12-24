@@ -2,7 +2,7 @@ import { T, COL, SLOT, block, rrect, text } from '../core/theme.js';
 import { SHAPES, Board, anyShape } from '../core/pieces.js';
 import { rng, mix, clamp, lerp, ease } from '../core/util.js';
 
-const N = 5, COUNT = [3, 4, 4, 5, 6], SIZE = [5, 5, 6, 6, 7], LIMIT = 45;
+const N = 4, COUNT = [3, 4, 5, 6], SIZE = [5, 5, 6, 7], LIMIT = 40;
 /** Silhouette tirée au sort à partir de pièces emboîtées : toujours faisable. */
 export function puzzle(seed, k) {
   const r = rng(mix(seed, 900 + k)), m = COUNT[k], W = SIZE[k];
@@ -31,7 +31,7 @@ export const silhouette = {
     const shut = () => { if (!open) return; open = false; s.all({ shut: k }); s.after(1.7, begin); };
     return {
       init: begin, lost: () => open && done.length >= s.alive().length && shut(),
-      on(id, d) { if (d.k !== k || !open || done.includes(id)) return; const pts = Math.max(1, s.ids.length - done.length); done.push(id); s.add(id, pts); s.all({ won: id, k, pts, ms: s.now() - t0 }); if (done.length >= s.alive().length) shut(); else if (done.length === 1) s.after(12, () => d.k === k && shut()); },
+      on(id, d) { if (d.k !== k || !open || done.includes(id)) return; const pts = Math.max(1, s.ids.length - done.length); done.push(id); s.add(id, pts); s.all({ won: id, k, pts, ms: s.now() - t0 }); if (done.length >= s.alive().length) shut(); else if (done.length === 1) s.after(8, () => d.k === k && shut()); },
       tick() { if (open && s.now() > t0 + LIMIT * 1000) shut(); },
     };
   },

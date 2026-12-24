@@ -200,10 +200,12 @@ class Hive {
 }
 
 /* ---------- Ronde ---------- */
-const RW = 11, RH = 15, TURN = 12, DX = [0, 1, 0, -1], DY = [-1, 0, 1, 0];
+const RW = 11, RH = 15, TURN = 10, DX = [0, 1, 0, -1], DY = [-1, 0, 1, 0];
 const go = (c, d) => { if (d < 0) return -1; const x = c % RW + DX[d], y = (c / RW | 0) + DY[d]; return x < 0 || y < 0 || x >= RW || y >= RH || (x % 2 && y % 2) ? -1 : y * RW + x; };
 const far = (a, b) => Math.abs(a % RW - b % RW) + Math.abs((a / RW | 0) - (b / RW | 0));
-/** Qui je poursuis, qui me poursuit. Le sens s'inverse toutes les douze secondes ; à deux, on échange les rôles. */
+/** Pas d'un poursuivant : il accélère quand sa proie est toute proche, sinon personne n'attrape personne. */
+const PACE = 140, HOT = 114, close = (c, p) => p !== undefined && far(c, p) <= 5;
+/** Qui je poursuis, qui me poursuit. Le sens s'inverse toutes les dix secondes ; à deux, on échange les rôles. */
 export function roles(ids, id, t) {
   const n = ids.length, i = ids.indexOf(id), k = Math.max(0, Math.floor(t / TURN)); if (n < 2 || i < 0) return { prey: null, wolf: null }; if (n === 2) return k % 2 === i ? { prey: ids[1 - i], wolf: null } : { prey: null, wolf: ids[1 - i] };
   const d = k % 2 ? n - 1 : 1; return { prey: ids[(i + d) % n], wolf: ids[(i + n - d) % n] };
@@ -222,7 +224,7 @@ export const ronde = {
         }
         const c = d.c; if (!Number.isInteger(c) || c < 0 || c >= RW * RH) return; pos.set(id, c); s.all({ c, w: id }); const i = gifts.indexOf(c); if (i >= 0) { gifts.splice(i, 1); if (s.ids.length < 2) s.add(id, 1); s.all({ z: id }); say(); }
       },
-      tick(t) { if (t > next && gifts.length < 2) { next = t + 4; let c; do c = s.rng.int(RW * RH); while ((c % RW) % 2 && (c / RW | 0) % 2 || gifts.includes(c)); gifts.push(c); say(); } },
+      tick(t) { if (t > next && gifts.length < (s.ids.length > 3 ? 3 : 2)) { next = t + 3; let c; do c = s.rng.int(RW * RH); while ((c % RW) % 2 && (c / RW | 0) % 2 || gifts.includes(c)); gifts.push(c); say(); } },
     };
   },
   client: g => new Chase(g),
@@ -236,7 +238,7 @@ export const ronde = {
         while (t >= at) {
           const P = prey !== null ? map(pos.get(prey)) : null, V = wolf !== null ? map(pos.get(wolf)) : null, G = gifts.length ? map(gifts[0]) : null; let best = -1, top = -1e9;
           for (let k = 0; k < 4; k++) { const n = go(c, k); if (n < 0) continue; const v = (P ? -P[n] * 1.2 : 0) + (V && V[n] < 7 ? V[n] * 2.2 : 0) - (G && G[n] < 8 ? G[n] * .6 : 0) + (k === d ? .5 : 0) - (k === (d + 2) % 4 && d >= 0 ? .8 : 0) + b.rng() * (3.4 - b.level * 3); if (v > top) { top = v; best = k; } }
-          at += (now < fast ? .1 : .148) * (1.25 - b.level * .25); if (best < 0) continue; d = best; c = go(c, d); pos.set(b.id, c); b.send({ c });
+          at += (now < fast ? .1 : prey !== null && close(c, pos.get(prey)) ? .122 : .148) * (1.25 - b.level * .25); if (best < 0) continue; d = best; c = go(c, d); pos.set(b.id, c); b.send({ c });
         }
       },
     };
@@ -258,7 +260,7 @@ class Chase {
   on(_, d) {
     const g = this.g, now = performance.now();
     if (d.b) { if (d.b.length > this.b.length) g.sfx('pop', { rate: 1.3, vol: .4 }); this.b = d.b; } if (d.z !== undefined) { const p = this.p.get(d.z); p.fast = now + 2600; if (d.z === g.id) { g.sfx('done', { rate: 1.3, vol: .7 }); g.buzz('heavy'); } }
-    if (d.c !== undefined && d.w !== g.id) { const p = this.p.get(d.w); if (p) { p.a = p.c; p.c = d.c; p.t = now; p.ms = now < (p.fast ?? 0) ? 100 : 148; } }
+    if (d.c !== undefined && d.w !== g.id) { const p = this.p.get(d.w); if (p) { p.a = p.c; p.c = d.c; p.ms = clamp(p.t ? now - p.t : 148, 90, 160); p.t = now; } }
     if (d.k !== undefined) {
       const p = this.p.get(d.x), o = this.spot(p, now); g.fx.burst(o.x, o.y, SLOT[d.x], 24, 320, 11); g.fx.ring(o.x, o.y, this.q * 3, SLOT[d.k]); Object.assign(p, { a: d.at, c: d.at, t: 0, safe: d.safe }); if (d.x === g.id) { this.want = this.d = -1; this.wait = now + 500; g.sfx('crash'); g.buzz('fall'); g.fx.shake(16); }
       else if (d.k === g.id) { chord(4, 4, .9); g.buzz('heavy'); g.gain(3, o.x, o.y - 10, { size: 36 }); } else g.sfx('hit', { vol: .4 });
@@ -266,19 +268,20 @@ class Chase {
   }
   walk(now) {
     const g = this.g, me = this.p.get(g.id); if (!me || now < (this.wait ?? 0)) return; let n = 0;
-    while (now >= me.t + me.ms && n++ < 6) { let d = this.want, c = go(me.c, d); if (c < 0) { d = this.d; c = go(me.c, d); } if (c < 0) { me.a = me.c; return; } this.d = d; const late = me.t && now - me.t - me.ms < 40 ? me.t + me.ms : now; me.a = me.c; me.c = c; me.ms = now < (me.fast ?? 0) ? 96 : 140; me.t = late; g.send({ c }); }
+    while (now >= me.t + me.ms && n++ < 6) { let d = this.want, c = go(me.c, d); if (c < 0) { d = this.d; c = go(me.c, d); } if (c < 0) { me.a = me.c; return; } this.d = d; const late = me.t && now - me.t - me.ms < 40 ? me.t + me.ms : now; me.a = me.c; me.c = c; const { prey } = this.who(); this.hot = prey !== null && g.now() > this.p.get(prey).safe && close(c, this.p.get(prey).c); me.ms = now < (me.fast ?? 0) ? 96 : this.hot ? HOT : PACE; me.t = late; g.send({ c }); }
   }
   draw(c) {
     const g = this.g, q = this.q, now = performance.now(), t = g.t(), { prey, wolf } = this.who(), k = Math.max(0, Math.floor(t / TURN)); if (g.live()) {
       this.walk(now); const a = this.p.get(g.id), b = prey !== null && this.p.get(prey); if (b && g.now() > b.safe && now > (this.ask ?? 0)) { const m = this.spot(a, now), o = this.spot(b, now); if (Math.hypot(m.x - o.x, m.y - o.y) < q * .8) { this.ask = now + 220; g.send({ x: prey }); } }
       if (k !== this.k) { this.k = k; g.sfx('warn'); g.buzz('heavy'); g.fx.text(this.x + q * this.nx / 2, this.y + q * this.ny * .4, g.ids.length === 2 ? (prey !== null ? 'Attrape' : 'Fuis') : 'Demi-tour', { size: 42, dur: 1.2 }); }
     }
-    const soon = g.live() && TURN - t % TURN < 2 && t < 48 && t * 5 % 1 < .5, chip = (x, w, s, id, y = this.y - 40) => { c.fillStyle = soon ? COL[3] : T.panel; rrect(c, x, y, w, 32, 9); c.fill(); block(c, x + 5, y + 5, 22, SLOT[id]); text(c, `${s} ${g.name(id)}`, x + 34, y + 17, 15, soon ? '#16181D' : T.ink, { w: 700, al: 'left', max: w - 42 }); };
+    const soon = g.live() && TURN - t % TURN < 2 && t < 60 - TURN && t * 5 % 1 < .5, chip = (x, w, s, id, y = this.y - 40) => { c.fillStyle = soon ? COL[3] : T.panel; rrect(c, x, y, w, 32, 9); c.fill(); block(c, x + 5, y + 5, 22, SLOT[id]); text(c, `${s} ${g.name(id)}`, x + 34, y + 17, 15, soon ? '#16181D' : T.ink, { w: 700, al: 'left', max: w - 42 }); };
     if (this.lie) { const x = this.x + q * RH + 14, m = this.y + q * RW / 2; if (prey !== null) chip(x, 130, 'Attrape', prey, wolf === null ? m - 16 : m - 38); if (wolf !== null) chip(x, 130, 'Fuis', wolf, prey === null ? m - 16 : m + 6); } else if (prey !== null || wolf !== null) { const w = (q * RW - 8) / 2; if (prey !== null) chip(this.x, wolf === null ? w * 2 + 8 : w, 'Attrape', prey); if (wolf !== null) chip(prey === null ? this.x : this.x + w + 8, prey === null ? w * 2 + 8 : w, 'Fuis', wolf); }
     c.fillStyle = T.panel; rrect(c, this.x - 4, this.y - 4, q * this.nx + 8, q * this.ny + 8, 10); c.fill(); c.fillStyle = T.line; for (let y = 1; y < RH; y += 2) for (let x = 1; x < RW; x += 2) { const p = this.pt(x, y); rrect(c, p.x - q / 2 + 1, p.y - q / 2 + 1, q - 2, q - 2, q * .18); c.fill(); }
     for (const b of this.b) { const { x, y } = this.pt(b % RW, b / RW | 0), s = q * (.36 + Math.sin(now / 150) * .03); c.fillStyle = COL[3]; c.beginPath(); c.moveTo(x + s * .25, y - s); c.lineTo(x - s * .7, y + s * .15); c.lineTo(x - s * .05, y + s * .15); c.lineTo(x - s * .25, y + s); c.lineTo(x + s * .7, y - s * .15); c.lineTo(x + s * .05, y - s * .15); c.fill(); }
     for (const [id, p] of [...this.p].sort(([a]) => a === g.id ? 1 : -1)) {
-      if (g.outs.includes(id)) continue; const o = this.spot(p, now), sf = g.now() < p.safe; c.globalAlpha = sf && now / 110 % 2 < 1 ? .35 : 1;
+      if (g.outs.includes(id)) continue; const o = this.spot(p, now), sf = g.now() < p.safe; if (p.t && p.ms < 128 && now - p.t < 260) { const a = this.pt(p.a % RW, p.a / RW | 0), b = this.pt(p.c % RW, p.c / RW | 0), dx = o.x - (b.x - a.x) * .9, dy = o.y - (b.y - a.y) * .9; c.globalAlpha = .4; c.strokeStyle = COL[SLOT[id]]; c.lineCap = 'round'; c.lineWidth = q * .62; c.beginPath(); c.moveTo(dx, dy); c.lineTo(o.x, o.y); c.stroke(); } // élan
+      c.globalAlpha = sf && now / 110 % 2 < 1 ? .35 : 1;
       if (id === wolf) { c.fillStyle = COL[1]; c.beginPath(); for (let i = 0; i < 18; i++) { const a = i * TAU / 18 + now / 500, r = q * (i % 2 ? .52 : .74); c.lineTo(o.x + Math.cos(a) * r, o.y + Math.sin(a) * r); } c.fill(); }
       if (id === prey) { c.strokeStyle = T.ink; c.lineWidth = q * .09; const r = q * (.7 + Math.sin(now / 120) * .06); for (let i = 0; i < 4; i++) { c.beginPath(); c.arc(o.x, o.y, r, i * TAU / 4 + .3 + now / 700, (i + 1) * TAU / 4 - .3 + now / 700); c.stroke(); } }
       c.fillStyle = T.ink; c.beginPath(); c.arc(o.x, o.y, q * .5, 0, 7); c.fill(); c.fillStyle = COL[SLOT[id]]; c.beginPath(); c.arc(o.x, o.y, q * .39, 0, 7); c.fill(); if (now < (p.fast ?? 0)) { c.strokeStyle = COL[3]; c.lineWidth = q * .1; c.beginPath(); c.arc(o.x, o.y, q * .5, 0, 7); c.stroke(); }
