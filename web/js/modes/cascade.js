@@ -1,4 +1,4 @@
-import { INK, T, COL, SLOT, rrect, text, shade, board } from '../core/theme.js';
+import { T, COL, SLOT, rrect, text, shade } from '../core/theme.js';
 import { clamp, ease, mix, rng } from '../core/util.js';
 import { chord } from '../core/audio.js';
 
@@ -124,13 +124,12 @@ function sprite(col, kind, q) {
 }
 /** Dessine une forme de côté px autour de l'origine. */
 export function sweet(c, px, col, kind = 0) {
-  const r = px * .39, d = px * .055, e = Math.max(1.2, px * .1); c.save(); c.translate(0, -d * .5); c.lineJoin = 'round'; c.strokeStyle = c.fillStyle = INK; c.lineWidth = e; if (!col) kind = STAR;
-  if (kind === STAR) { c.beginPath(); c.arc(0, d * .6, r + e * .6, 0, 7); c.fill(); HUES.forEach((h, i) => { c.fillStyle = COL[h]; c.beginPath(); c.moveTo(0, 0); c.arc(0, 0, r, i * TAU / 6 - Math.PI / 2, (i + 1) * TAU / 6 - Math.PI / 2); c.fill(); }); c.fillStyle = INK; c.beginPath(); c.arc(0, 0, r * .46, 0, 7); c.fill(); c.fillStyle = '#fff'; c.beginPath(); c.arc(0, 0, r * .3, 0, 7); c.fill(); }
+  const r = px * .4, d = px * .055; c.save(); c.translate(0, -d * .4); if (!col) kind = STAR;
+  if (kind === STAR) { c.save(); c.translate(0, d * 1.6); c.fillStyle = shade(T.ink, T.dark ? -.4 : .25); c.beginPath(); c.arc(0, 0, r, 0, 7); c.fill(); c.restore(); HUES.forEach((h, i) => { c.fillStyle = COL[h]; c.beginPath(); c.moveTo(0, 0); c.arc(0, 0, r, i * TAU / 6 - Math.PI / 2, (i + 1) * TAU / 6 - Math.PI / 2); c.fill(); }); c.fillStyle = T.panel; c.beginPath(); c.arc(0, 0, r * .4, 0, 7); c.fill(); c.fillStyle = T.ink; c.beginPath(); c.arc(0, 0, r * .2, 0, 7); c.fill(); }
   else {
-    const f = COL[col], ink = '#fff'; for (const y of [d * 1.5, 0]) { c.save(); c.translate(0, y); path(c, col, r); c.stroke(); c.restore(); } c.save(); c.translate(0, d * 1.5); c.fillStyle = shade(f, -.32); path(c, col, r); c.fill(); c.restore(); c.fillStyle = f; path(c, col, r); c.fill(); c.save(); path(c, col, r); c.clip();
+    const f = COL[col], ink = col === 3 || col === 4 ? '#16181D' : '#fff'; c.save(); c.translate(0, d * 1.6); c.fillStyle = shade(f, -.32); path(c, col, r); c.fill(); c.restore(); c.fillStyle = f; path(c, col, r); c.fill(); c.save(); path(c, col, r); c.clip();
     if (kind === LINE || kind === COLUMN) { c.fillStyle = ink; if (kind === COLUMN) c.rotate(Math.PI / 2); for (const y of [-.44, 0, .44]) c.fillRect(-r * 1.2, y * r - r * .085, r * 2.4, r * .17); }
     else if (col === STONE) { c.strokeStyle = shade(f, -.2); c.lineWidth = r * .22; c.lineCap = 'round'; c.beginPath(); c.moveTo(-r * .36, -r * .36); c.lineTo(r * .36, r * .36); c.moveTo(r * .36, -r * .36); c.lineTo(-r * .36, r * .36); c.stroke(); }
-    if (!kind && col !== STONE) { c.fillStyle = 'rgba(255,255,255,.55)'; c.beginPath(); c.ellipse(-r * .3, -r * (col === 3 ? .42 : .52), r * .26, r * .13, -.5, 0, 7); c.fill(); }
     c.restore(); if (kind === BOMB) { c.strokeStyle = ink; c.lineWidth = r * .15; c.beginPath(); c.arc(0, col === 3 ? r * .14 : 0, r * .42, 0, 7); c.stroke(); c.fillStyle = ink; c.beginPath(); c.arc(0, col === 3 ? r * .14 : 0, r * .17, 0, 7); c.fill(); }
   }
   c.restore();
@@ -167,7 +166,7 @@ class Cascade {
   draw(c, dt, t) {
     const { g, s, q, x: X, y: Y } = this, now = performance.now(), was = s.score;
     if (g.live()) { let ch = false; this.landed = false; for (const e of s.step(dt)) { this.play(e); ch = ch || e.t !== 'land'; } if (this.landed) g.sfx('place', { vol: .22, rate: 1.3 }); if (s.score !== was) g.score(s.score); if (ch) g.snap(s.str()); if (this.fury && now > this.when) this.throw(); if (s.still) { this.idle += dt; if (this.idle > 5 && !this.tip) { const l = s.moves(); this.tip = l.length ? l.reduce((a, m) => m[4] > a[4] ? m : a) : null; } } if (!s.still || this.idle < 5) this.tip = null; }
-    board(c, X - 6, Y - 6, q * CW + 12, q * CH + 12, 14); c.fillStyle = T.cell; c.globalAlpha = .5; for (let x = 0; x < CW; x++) for (let y = 0; y < CH; y++) if ((x + y) % 2) { rrect(c, X + x * q + 1, Y + y * q + 1, q - 2, q - 2, q * .14); c.fill(); } c.globalAlpha = 1;
+    c.fillStyle = T.panel; rrect(c, X - 6, Y - 6, q * CW + 12, q * CH + 12, 14); c.fill(); c.fillStyle = T.cell; c.globalAlpha = .5; for (let x = 0; x < CW; x++) for (let y = 0; y < CH; y++) if ((x + y) % 2) { rrect(c, X + x * q + 1, Y + y * q + 1, q - 2, q - 2, q * .14); c.fill(); } c.globalAlpha = 1;
     if (this.pick && s.rest(s.at(...this.pick), this.pick[1])) { const p = this.mid(...this.pick); c.strokeStyle = T.ink; c.lineWidth = 3; rrect(c, p.x - q / 2 + 2, p.y - q / 2 + 2, q - 4, q - 4, q * .2); c.stroke(); } else if (this.pick) this.pick = null;
     c.save(); c.beginPath(); c.rect(X - 6, Y - 6, q * CW + 12, q * CH + 12); c.clip();
     for (let x = 0; x < CW; x++) s.a[x].forEach((e, y) => {

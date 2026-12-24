@@ -1,5 +1,4 @@
-import { INK, T, COL, SLOT, colorOf, block, face, board, text, rrect, heart, shade, fontOf } from './core/theme.js';
-import { box, line } from './core/mini.js';
+import { T, COL, SLOT, colorOf, block, text, rrect, heart } from './core/theme.js';
 import { Fx } from './core/fx.js';
 import { sfx, note } from './core/audio.js';
 import { buzz } from './core/haptic.js';
@@ -81,7 +80,7 @@ export class Game {
       const k = Math.ceil(-t); if (k <= 3) {
         if (k !== this.count) { this.count = k; sfx('count', { rate: 1 }); buzz('click'); }
         const f = 1 - (-t - (k - 1)), z = ease.back(Math.min(1, f * 4)); c.globalAlpha = f > .75 ? (1 - f) * 4 : 1;
-        const s = 118 * z, x = W / 2, y = A.y + A.h * .42; block(c, x - s / 2, y - s / 2, s, [0, 1, 3, 2][k]); text(c, String(k), x, y + 4 * z, 66 * z, k === 2 ? '#15102E' : '#fff', { w: 800 }); c.globalAlpha = 1;
+        const s = 118 * z, x = W / 2, y = A.y + A.h * .42; block(c, x - s / 2, y - s / 2, s, [0, 1, 3, 2][k]); text(c, String(k), x, y + 4 * z, 66 * z, k === 2 ? '#16181D' : '#fff', { w: 800 }); c.globalAlpha = 1;
       }
     } else if (this.count !== 0) { this.count = 0; sfx('go'); buzz('heavy'); this.view.begin?.(); }
     if (this.secs && t > this.secs - 10.02 && t < this.secs && !this.over) { const k = Math.ceil(this.secs - t); if (k !== this.beep) { this.beep = k; sfx('tick', { rate: k < 4 ? 1.5 : 1.1, vol: k < 4 ? 1 : .6 }); if (k < 4) buzz('click'); } }
@@ -90,12 +89,12 @@ export class Game {
     else if (!this.plays) this.banner(c, 'Tu joues à la prochaine', A.y + 16);
     c.restore();
   }
-  banner(c, s, y) { c.font = fontOf(800, 27); const w = c.measureText(s).width + 48; board(c, (this.W - w) / 2, y, w, 52, 16, '#6A4BF6'); text(c, s, this.W / 2, y + 26, 27, '#fff', { w: 800 }); }
+  banner(c, s, y) { c.font = '800 24px Lexend, sans-serif'; const w = c.measureText(s).width + 44; c.fillStyle = T.ink; rrect(c, (this.W - w) / 2, y, w, 48, 12); c.fill(); text(c, s, this.W / 2, y + 25, 24, T.bg, { w: 800 }); }
   /** Petite grille d'un joueur. */
   grid(c, m, x, y, s) {
     if (this.mode.peek) return this.mode.peek(c, m, x, y, s); let [w, h] = this.mode.mini; if (!w) w = h = Math.sqrt(m?.length || 9); const q = s / Math.max(w, h), ox = x + (s - q * w) / 2, oy = y + (s - q * h) / 2;
-    box(c, ox - 4, oy - 4, q * w + 8, q * h + 8, 6, INK); box(c, ox - 1.5, oy - 1.5, q * w + 3, q * h + 3, 4, T.cell); if (!m) return;
-    for (let i = 0; i < m.length; i++) { const v = +m[i]; if (v) { c.fillStyle = COL[v]; c.fillRect(ox + i % w * q + .4, oy + (i / w | 0) * q + .4, q - .8, q - .8); } else if (this.mode.cells) { c.fillStyle = T.panel; c.fillRect(ox + i % w * q + .8, oy + (i / w | 0) * q + .8, q - 1.6, q - 1.6); } }
+    c.fillStyle = T.cell; rrect(c, ox - 1.5, oy - 1.5, q * w + 3, q * h + 3, 4); c.fill(); if (!m) return;
+    for (let i = 0; i < m.length; i++) { const v = +m[i]; if (v) { c.fillStyle = v === 9 ? T.ink : COL[v]; c.fillRect(ox + i % w * q + .4, oy + (i / w | 0) * q + .4, q - .8, q - .8); } else if (this.mode.cells) { c.fillStyle = T.panel; c.fillRect(ox + i % w * q + .8, oy + (i / w | 0) * q + .8, q - 1.6, q - 1.6); } }
   }
   watch(c) {
     const l = this.others, A = this.area; let cols = 1, s = 0; for (let k = 1; k <= l.length; k++) { const z = Math.min((A.w - 24 - 16 * (k - 1)) / k, (A.h - 90) / Math.ceil(l.length / k) - 34); if (z > s) { s = z; cols = k; } }
@@ -103,31 +102,31 @@ export class Game {
   }
   hud(c, dt, t) {
     const { FW, top, others, hudH, bar } = this, q = this.quit, end = bar ? bar.x + bar.w : FW - this.sr - 14, one = this.land && !bar;
-    const qx = q.x + 20, qy = top + 18; board(c, qx - 16, qy - 17, 32, 32, 11, '#7A66FF'); for (const [w, col] of [[7, INK], [3.4, '#fff']]) line(c, col, w, [qx - 5.5, qy - 6.5], [qx + 5.5, qy + 4.5]), line(c, col, w, [qx + 5.5, qy - 6.5], [qx - 5.5, qy + 4.5]);
-    if (this.secs) { const left = clamp(Math.ceil(this.secs - Math.max(0, t)), 0, 999), hot = left <= 10; text(c, `${left / 60 | 0}:${String(left % 60).padStart(2, '0')}`, end, top + 19, hot ? 28 : 25, hot ? '#FF5C6C' : '#fff', { w: 700, al: 'right', line: true }); }
+    c.strokeStyle = T.sub; c.lineWidth = 2.6; c.lineCap = 'round'; c.beginPath(); const qx = q.x + 20, qy = top + 18; c.moveTo(qx - 6, qy - 6); c.lineTo(qx + 6, qy + 6); c.moveTo(qx + 6, qy - 6); c.lineTo(qx - 6, qy + 6); c.stroke();
+    if (this.secs) { const left = clamp(Math.ceil(this.secs - Math.max(0, t)), 0, 999), hot = left <= 10; text(c, `${left / 60 | 0}:${String(left % 60).padStart(2, '0')}`, end, top + 19, 22, hot ? COL[1] : T.ink, { w: 700, al: 'right' }); }
     const n = others.length, mini = !!this.mode.mini, thin = n > 2 && !bar;
     if (!this.mode.ownHud) others.forEach((id, i) => {
       const { x, y: Y, w } = this.seat(i), dead = this.outs.includes(id), on = this.cl.room?.players.find(p => p.id === id)?.on ?? false; c.globalAlpha = dead || !on ? .4 : 1;
       this.shown[id] += (this.scores[id] - this.shown[id]) * Math.min(1, dt * 12); const sc = Math.round(this.shown[id]) + (this.mode.unit ? ' ' + this.mode.unit : '');
       if (thin) {
-        const m = this.ms, s = mini ? m : 20, cx = x + w / 2; if (mini) this.grid(c, this.mini[id], cx - m / 2, Y - 2, m); else face(c, id, cx - 11, Y - 3, 22);
-        c.fillStyle = colorOf(id); if (mini) { rrect(c, cx - m / 2, Y + m + 2, m, 5, 2.5); c.fill(); } text(c, String(sc), cx, Y + s + (mini ? 17 : 10), 16, '#fff', { w: 700, max: w - 4 });
+        const m = this.ms, s = mini ? m : 20, cx = x + w / 2; if (mini) this.grid(c, this.mini[id], cx - m / 2, Y - 2, m); else block(c, cx - 10, Y - 2, 20, SLOT[id]);
+        c.fillStyle = colorOf(id); if (mini) { rrect(c, cx - m / 2, Y + m + 2, m, 5, 2.5); c.fill(); } text(c, String(sc), cx, Y + s + (mini ? 16 : 9), 14, T.ink, { w: 700, max: w - 4 });
       } else {
-        if (one) { const z = 28, e = Math.min(w - 8, 210); face(c, id, x, top + 3, z); c.font = fontOf(800, 20); const k = c.measureText(sc).width; text(c, String(sc), x + z + 8, top + 18, 20, '#fff', { w: 800, al: 'left' }); text(c, this.name(id), x + z + 16 + k, top + 18, 13, T.sub, { w: 500, al: 'left', max: Math.max(20, e - z - 16 - k) }); c.globalAlpha = 1; return; }
-        const s = mini ? this.ms : bar ? Math.min(30, this.pitch - 8) : 30, my = (s - 46) / 2 + (mini || bar ? 0 : 8), close = s < 38; if (mini) { this.grid(c, this.mini[id], x, Y - 2, s); c.fillStyle = colorOf(id); rrect(c, x - 6, Y - 2, 4, s, 2); c.fill(); } else face(c, id, x, Y + (bar ? -2 : 1), s + 3);
-        if (close && bar) { text(c, this.name(id), x + s + 8, Y - 2 + s / 2, 13, T.sub, { w: 500, al: 'left', max: w - s - 62 }); text(c, String(sc), x + w, Y - 2 + s / 2, 19, '#fff', { w: 700, al: 'right', max: 50 }); }
-        else { text(c, this.name(id), x + s + 8, Y + my + 11, 13, T.sub, { w: 500, al: 'left', max: w - s - 14 }); text(c, String(sc), x + s + 8, Y + my + 32, 23, '#fff', { w: 700, al: 'left', max: w - s - 14 }); }
+        if (one) { const z = 24, e = Math.min(w - 8, 210); block(c, x, top + 5, z, SLOT[id]); c.font = '800 20px Lexend, sans-serif'; const k = c.measureText(sc).width; text(c, String(sc), x + z + 8, top + 18, 20, T.ink, { w: 800, al: 'left' }); text(c, this.name(id), x + z + 16 + k, top + 18, 13, T.sub, { w: 500, al: 'left', max: Math.max(20, e - z - 16 - k) }); c.globalAlpha = 1; return; }
+        const s = mini ? this.ms : bar ? Math.min(30, this.pitch - 8) : 30, my = (s - 46) / 2 + (mini || bar ? 0 : 8), close = s < 38; if (mini) { this.grid(c, this.mini[id], x, Y - 2, s); c.fillStyle = colorOf(id); rrect(c, x - 6, Y - 2, 4, s, 2); c.fill(); } else block(c, x, Y + (bar ? -2 : 3), s, SLOT[id]);
+        if (close && bar) { text(c, this.name(id), x + s + 8, Y - 2 + s / 2, 13, T.sub, { w: 500, al: 'left', max: w - s - 62 }); text(c, String(sc), x + w, Y - 2 + s / 2, 16, T.ink, { w: 700, al: 'right', max: 50 }); }
+        else { text(c, this.name(id), x + s + 8, Y + my + 13, 12, T.sub, { w: 500, al: 'left', max: w - s - 14 }); text(c, String(sc), x + s + 8, Y + my + 33, 19, T.ink, { w: 700, al: 'left', max: w - s - 14 }); }
       }
       if (this.lock === id && !dead) { const s = this.ms, gx = thin ? x + w / 2 - s / 2 : x; c.strokeStyle = COL[1]; c.lineWidth = 3; rrect(c, gx - 3, Y - 5, s + 6, s + 6, 6); c.stroke(); c.lineCap = 'butt'; c.beginPath(); for (const [a, b] of [[0, -1], [1, 0], [0, 1], [-1, 0]]) { c.moveTo(gx + s / 2 + a * s * .5, Y - 2 + s / 2 + b * s * .5); c.lineTo(gx + s / 2 + a * s * .24, Y - 2 + s / 2 + b * s * .24); } c.stroke(); }
       c.globalAlpha = 1;
     });
     const y = bar ? top + 42 : top + hudH + 4, l = bar ? bar.x : this.sl + 14, L = end - l;
-    if (this.secs) { box(c, l - 2.5, y - 3, L + 5, 12, 6, INK); box(c, l, y - .5, L, 7, 3.5, T.dark ? '#120C38' : '#2B4FA8'); const k = clamp(1 - Math.max(0, t) / this.secs, 0, 1), col = this.secs - t < 10 ? COL[1] : COL[3]; if (k > .005) { box(c, l, y - .5, Math.max(7, L * k), 7, 3.5, col); box(c, l + 3, y + .7, Math.max(1, L * k - 6), 2, 1, shade(col, .5)); } }
+    if (this.secs) { c.fillStyle = T.cell; rrect(c, l, y, L, 5, 2.5); c.fill(); const k = clamp(1 - Math.max(0, t) / this.secs, 0, 1); if (k > .005) { c.fillStyle = this.secs - t < 10 ? COL[1] : T.ink; rrect(c, l, y, L * k, 5, 2.5); c.fill(); } }
     if (this.plays && !this.mode.ownHud) {
       this.shown[this.id] += (this.mine - this.shown[this.id]) * Math.min(1, dt * 14); this.bump = Math.max(0, this.bump - dt * 4);
-      const yy = one ? top + 17 : y + 28, s = 32, X = one ? this.sl + 58 : l; face(c, this.id, X, yy - s / 2 + 1, s);
-      if (this.lives !== null) for (let i = 0; i < this.lives.max; i++) { const hx = X + 52 + i * 30; c.strokeStyle = INK; c.lineWidth = 6; c.lineJoin = 'round'; c.fillStyle = i < this.lives.n ? COL[1] : T.dark ? '#2A2168' : '#2B6FC4'; heart(c, hx, yy + 1, 11); c.stroke(); c.fill(); if (i < this.lives.n) box(c, hx - 7, yy - 6, 6, 3.500, 2, 'rgba(255,255,255,.8)'); c.globalAlpha = 1; }
-      if (this.lives === null) text(c, say(this.mode, this.shown[this.id]), X + 42, yy + 2, 33 + this.bump * 8, '#fff', { w: 800, al: 'left', max: one ? 100 : undefined });
+      const yy = one ? top + 17 : y + 28, s = 24, X = one ? this.sl + 58 : l; block(c, X, yy - s / 2, s, SLOT[this.id]);
+      if (this.lives !== null) for (let i = 0; i < this.lives.max; i++) { c.globalAlpha = i < this.lives.n ? 1 : .22; c.fillStyle = COL[1]; heart(c, X + 44 + i * 27, yy, 11); c.globalAlpha = 1; }
+      if (this.lives === null) text(c, say(this.mode, this.shown[this.id]), X + 32, yy + 1, 28 + this.bump * 6, T.ink, { w: 800, al: 'left', max: one ? 104 : undefined });
       const hint = this.aims && t < 7 && this.lock == null ? 'Touche une grille pour viser' : this.side; if (hint && !one) bar ? text(c, hint, l, yy + 27, 14, T.sub, { w: 600, al: 'left', max: bar.w }) : text(c, hint, end, yy + 1, 15, T.sub, { w: 600, al: 'right' });
     }
   }

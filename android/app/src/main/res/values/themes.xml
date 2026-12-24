@@ -5,5 +5,5 @@
         <item name="android:colorAccent">#2C54A6</item>
         <item name="android:windowLightStatusBar">true</item>
     </style>
-    <color name="fond">#2496FF</color>
+    <color name="fond">#E6E8EB</color>
 </resources>

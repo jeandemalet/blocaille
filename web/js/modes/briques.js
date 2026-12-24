@@ -1,4 +1,4 @@
-import { T, COL, STONE, block, rrect, text, shade, board } from '../core/theme.js';
+import { T, COL, STONE, block, rrect, text, shade } from '../core/theme.js';
 import { rng, mix, clamp, lerp, ease } from '../core/util.js';
 import { o as disc, l } from '../core/art.js';
 import { box, k01, dot } from '../core/mini.js';
@@ -85,7 +85,7 @@ class Bricks {
   }
   draw(c, dt, t) {
     const g = this.g, s = this.s, u = this.u, X = this.x, Y = this.y, now = performance.now(); if (t > 0 && g.live()) { s.to(t); this.events(); if (now - this.said > 140) { this.said = now; g.score(s.score); g.snap(s.str()); } if (s.dead) { g.score(s.score); g.out(); } }
-    board(c, X - 4, Y - 4, W * u + 8, H * u + 8, 12); c.save(); c.beginPath(); c.rect(X - 4, Y - 4, W * u + 8, H * u + 8); c.clip(); const dy = -ease.io(s.shift) * BH * u;
+    c.fillStyle = T.panel; rrect(c, X - 4, Y - 4, W * u + 8, H * u + 8, 12); c.fill(); c.save(); c.beginPath(); c.rect(X - 4, Y - 4, W * u + 8, H * u + 8); c.clip(); const dy = -ease.io(s.shift) * BH * u;
     c.fillStyle = COL[1]; c.globalAlpha = .14 + (s.g[ROWS - 3].some(v => v) || s.g[ROWS - 4].some(v => v) ? .3 + Math.sin(now / 110) * .15 : 0); c.fillRect(X, Y + ROWS * BH * u, W * u, 2.5); c.globalAlpha = 1;
     for (let y = 0; y < ROWS; y++) for (let x = 0; x < W; x++) { const v = s.g[y][x]; if (!v) continue; const bx = X + x * u + 1.5, by = Y + y * BH * u + dy + 1.5, w = u - 3, h = BH * u - 3; c.fillStyle = shade(COL[v], -.24); rrect(c, bx, by, w, h, 4); c.fill(); c.fillStyle = COL[v]; rrect(c, bx, by, w, h - 3, 4); c.fill(); if (v === STONE) { c.strokeStyle = shade(COL[v], -.24); c.lineWidth = 2; c.beginPath(); c.moveTo(bx + w * .3, by + h * .2); c.lineTo(bx + w * .5, by + h * .55); c.lineTo(bx + w * .68, by + h * .35); c.stroke(); } }
     for (const e of s.gifts) { const x = X + e.x * u, y = Y + e.y * u, w = u * .92, h = u * .46; c.fillStyle = shade(COL[GIFT[e.k]], -.25); rrect(c, x - w / 2, y - h / 2 + 2, w, h, h / 2); c.fill(); c.fillStyle = COL[GIFT[e.k]]; rrect(c, x - w / 2, y - h / 2, w, h, h / 2); c.fill(); sign(c, e.k, x, y, h * .3); }
@@ -99,7 +99,7 @@ class Bricks {
 }
 /** Pictogramme d'un bonus. */
 function sign(c, k, x, y, r) {
-  c.fillStyle = c.strokeStyle = k === 'vie' ? '#15102E' : '#fff'; c.lineWidth = r * .55; c.lineCap = 'round'; c.beginPath();
+  c.fillStyle = c.strokeStyle = k === 'vie' ? '#16181D' : '#fff'; c.lineWidth = r * .55; c.lineCap = 'round'; c.beginPath();
   if (k === 'large') { c.moveTo(x - r * 1.3, y); c.lineTo(x + r * 1.3, y); c.moveTo(x - r * .7, y - r * .6); c.lineTo(x - r * 1.4, y); c.lineTo(x - r * .7, y + r * .6); c.moveTo(x + r * .7, y - r * .6); c.lineTo(x + r * 1.4, y); c.lineTo(x + r * .7, y + r * .6); c.stroke(); } else if (k === 'triple') { for (const d of [-1.1, 0, 1.1]) { c.moveTo(x + d * r, y); c.arc(x + d * r, y, r * .42, 0, 7); } c.fill(); }
   else if (k === 'laser') { c.moveTo(x, y - r); c.lineTo(x, y + r); c.moveTo(x - r, y - r * .3); c.lineTo(x - r, y + r); c.moveTo(x + r, y - r * .3); c.lineTo(x + r, y + r); c.stroke(); } else if (k === 'ralenti') { c.moveTo(x - r * .7, y - r); c.lineTo(x + r * .7, y - r); c.lineTo(x - r * .7, y + r); c.lineTo(x + r * .7, y + r); c.closePath(); c.fill(); } else if (k === 'feu') { c.moveTo(x, y - r * 1.2); c.quadraticCurveTo(x + r * 1.5, y + r * .4, x, y + r * 1.1); c.quadraticCurveTo(x - r * 1.5, y + r * .4, x, y - r * 1.2); c.fill(); } else { c.moveTo(x, y - r); c.lineTo(x, y + r); c.moveTo(x - r, y); c.lineTo(x + r, y); c.stroke(); }
 }

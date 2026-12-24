@@ -1,4 +1,4 @@
-import { T, COL, block, rrect, text, BOMB, board } from '../core/theme.js';
+import { T, COL, block, rrect, text, BOMB } from '../core/theme.js';
 import { Board, BlockSim, SHAPES, bestMove } from '../core/pieces.js';
 import { ease, clamp, inRect, lerp } from '../core/util.js';
 import { chord } from '../core/audio.js';
@@ -75,7 +75,7 @@ export class BlockView {
   land(l) { const now = performance.now(); for (const i of l) { this.put[i] = now; this.seen[i] = now; } }
   draw(c) {
     const { b, cell: q, x: X, y: Y } = this, now = performance.now(), g = this.g, W = q * b.w, H = q * b.h;
-    board(c, X - 6, Y - 6, W + 12, H + 12, 12); this.under?.(c, now);
+    c.fillStyle = T.panel; rrect(c, X - 6, Y - 6, W + 12, H + 12, 12); c.fill(); this.under?.(c, now);
     const d = this.drag, to = d?.to ?? this.wait, glow = new Set(to && !this.dark ? to.f?.cells : []), gc = (d ?? this.wait)?.pc.col;
     for (let i = 0; i < b.a.length; i++) {
       const x = X + i % b.w * q, y = Y + (i / b.w | 0) * q, v = b.a[i]; let a = 1; if (this.dark && v) a = clamp(1.4 - (now - this.seen[i]) / 700, 0, 1);

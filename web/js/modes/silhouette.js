@@ -1,4 +1,4 @@
-import { T, COL, SLOT, block, face, rrect, text, board } from '../core/theme.js';
+import { T, COL, SLOT, block, rrect, text } from '../core/theme.js';
 import { SHAPES, Board, anyShape } from '../core/pieces.js';
 import { rng, mix, clamp, lerp, ease } from '../core/util.js';
 
@@ -88,7 +88,7 @@ class Puzzle {
   }
   draw(c) {
     const g = this.g, now = performance.now(); if (!this.ps) return; const { q, W, x: X, y: Y, pan: m } = this, wait = g.now() < this.at; g.side = `${this.k + 1} sur ${N}`;
-    board(c, m.x, m.y, m.w, m.h, 16);
+    c.fillStyle = T.panel; rrect(c, m.x, m.y, m.w, m.h, 16); c.fill();
     c.fillStyle = shadeCell(); for (let i = 0; i < W * W; i++) if (this.mask[i]) { c.fillRect(X + i % W * q, Y + (i / W | 0) * q, q + .5, q + .5); }
     const flash = this.ok ? clamp((now - this.okT) / 500, 0, 1) : 0;
     if (this.drag?.to) { const e = this.ps[this.drag.i]; for (const [a, b] of SHAPES[e.s].cells) block(c, X + (this.drag.to.c + b) * q, Y + (this.drag.to.r + a) * q, q, e.col, 1, .4); }
@@ -99,8 +99,8 @@ class Puzzle {
       for (const [a, b] of s.cells) block(c, x + b * z, y + a * z, z, e.col, k);
     });
     if (this.drag) { const h = this.held(), e = this.ps[this.drag.i]; for (const [a, b] of SHAPES[e.s].cells) block(c, h.x + b * h.q, h.y + a * h.q, h.q, e.col); }
-    const w = Object.entries(this.won); w.forEach(([id, ms], i) => { const X0 = this.tray.x + this.tray.w / 2, y = this.side ? this.tray.h / 2 + this.tray.y + (i - (w.length - 1) / 2) * 32 : this.ty + 16 + i * 30; if (this.ok || this.shut) { face(c, +id, X0 - 90, y - 14, 28); text(c, g.name(+id), X0 - 56, y + 1, 16, T.ink, { al: 'left', max: 90 }); text(c, (ms / 1000).toFixed(1) + ' s', X0 + 88, y + 1, 16, T.sub, { al: 'right' }); } else face(c, +id, m.x + 9 + i * 34, m.y + 9, 28); });
+    const w = Object.entries(this.won); w.forEach(([id, ms], i) => { const X0 = this.tray.x + this.tray.w / 2, y = this.side ? this.tray.h / 2 + this.tray.y + (i - (w.length - 1) / 2) * 32 : this.ty + 16 + i * 30; if (this.ok || this.shut) { block(c, X0 - 86, y - 11, 22, SLOT[id]); text(c, g.name(+id), X0 - 56, y + 1, 16, T.ink, { al: 'left', max: 90 }); text(c, (ms / 1000).toFixed(1) + ' s', X0 + 88, y + 1, 16, T.sub, { al: 'right' }); } else block(c, m.x + 9 + i * 25, m.y + 9, 20, SLOT[id]); });
     if (this.shut && !this.ok && now % 1e9) text(c, 'Trop tard', m.x + m.w / 2, m.y + 22, 19, COL[1], { w: 700 });
   }
 }
-const shadeCell = () => T.dark ? '#5D52BC' : '#AEB9F0';
+const shadeCell = () => T.dark ? '#4A505C' : '#AEB4BE';

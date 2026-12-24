@@ -1,8 +1,7 @@
-import { T, COL, SLOT, block, numTile, face, rrect, text, board } from '../core/theme.js';
+import { T, COL, SLOT, block, rrect, text } from '../core/theme.js';
 import { Swipe } from '../core/stage.js';
 import { BlockView, BlockSim, SHAPES } from './blocks.js';
 import { hand, bestMove } from '../core/pieces.js';
-import { key } from '../core/kit.js';
 import { rng, mix, clamp, ease, lerp, inRect } from '../core/util.js';
 import { chord } from '../core/audio.js';
 
@@ -76,7 +75,7 @@ export class MergeSim {
 const send = l => l.reduce((n, m) => n + (m.v >= 128 ? 2 : m.v >= 64 ? 1 : 0), 0);
 /** Petite grille d'un autre joueur, chiffres compris, et son temps s'il en a un. */
 function peek(c, m, x, y, s) {
-  const q = s / FN, [a, f] = (m ?? '').split('|'); for (let i = 0; i < FN * FN; i++) { const v = a?.[i] ?? '0', X = x + i % FN * q, Y = y + (i / FN | 0) * q, n = v === 'x' ? -1 : 2 ** parseInt(v, 36), col = tone(n); c.fillStyle = v === '0' ? T.cell : COL[col]; rrect(c, X + .7, Y + .7, q - 1.4, q - 1.4, q * .16); c.fill(); if (v !== '0' && n > 0 && q > 13) text(c, String(n), X + q / 2, Y + q / 2 + .5, q * (n > 99 ? .42 : .54), '#fff', { w: 700 }); }
+  const q = s / FN, [a, f] = (m ?? '').split('|'); for (let i = 0; i < FN * FN; i++) { const v = a?.[i] ?? '0', X = x + i % FN * q, Y = y + (i / FN | 0) * q, n = v === 'x' ? -1 : 2 ** parseInt(v, 36), col = tone(n); c.fillStyle = v === '0' ? T.cell : COL[col]; rrect(c, X + .7, Y + .7, q - 1.4, q - 1.4, q * .16); c.fill(); if (v !== '0' && n > 0 && q > 13) text(c, String(n), X + q / 2, Y + q / 2 + .5, q * (n > 99 ? .42 : .54), col === 3 || col === 4 ? '#16181D' : '#fff', { w: 700 }); }
   if (f === undefined) return; c.fillStyle = T.cell; rrect(c, x, y + s + 2, s, 5, 2.5); c.fill(); c.fillStyle = +f < 30 ? COL[1] : T.ink; rrect(c, x, y + s + 2, s * f / 100, 5, 2.5); c.fill();
 }
 const fuse = { name: 'Fusion', mini: [FN, FN], peek };
@@ -142,11 +141,12 @@ class Merge {
   check() { const g = this.g, now = performance.now(); if (this.s.stuck) { for (const e of this.s.clear()) { const p = this.mid(e.i); g.fx.fall(p.x - this.q / 2, p.y - this.q / 2, this.q * .94, tone(e.v), .15 + Math.random() * .15); } this.stop = now + 1700; g.fx.text(g.W / 2, this.y + this.q * 2, 'Bloqué', { size: 38, dur: 1.6 }); g.sfx('crash'); g.buzz('fall'); g.fx.shake(12); } this.show(); }
   on(_, d) { if (!d.a) return; const g = this.g; for (let i = 0; i < d.a; i++) { const e = this.s.spawn(-1); if (e) { const p = this.mid(e.i); this.pop.set(e, performance.now()); g.fx.ring(p.x, p.y, this.q * .7, 8); } } g.sfx('hit'); g.buzz('heavy'); g.fx.shake(8); this.check(); }
   tile(c, x, y, v, k) {
-    const q = this.q * k, col = tone(v), n = this.q; if (v < 0) return block(c, x - n / 2, y - n / 2, n, 8, k); numTile(c, x - n / 2 + 1, y - n / 2 + 1, n - 2, col, v, k, '#fff', v > 999 ? .36 : v > 99 ? .46 : .58);
+    const q = this.q * k, col = tone(v), n = this.q; if (v < 0) return block(c, x - n / 2, y - n / 2, n, 8, k); c.fillStyle = COL[col]; rrect(c, x - q / 2 + 4 * k, y - q / 2 + 4 * k, q - 8 * k, q - 8 * k, n * .14 * k); c.fill();
+    text(c, String(v), x, y + 2, n * (v > 999 ? .3 : v > 99 ? .37 : .46) * k, col === 3 || col === 4 ? '#16181D' : '#fff', { w: 800 });
   }
   draw(c) {
     const { q, x: X, y: Y } = this, now = performance.now(), f = ease.out(clamp((now - this.t) / 95, 0, 1)), nd = this.nudge && now - this.nudge.t < 130 ? Math.sin((now - this.nudge.t) / 130 * 3.14) * 6 : 0, ox = nd * [0, 1, 0, -1][this.nudge?.d ?? 0], oy = nd * [-1, 0, 1, 0][this.nudge?.d ?? 0];
-    board(c, X - 7, Y - 7, q * FN + 14, q * FN + 14, 16); c.fillStyle = T.cell; for (let i = 0; i < FN * FN; i++) { rrect(c, X + i % FN * q + 4, Y + (i / FN | 0) * q + 4, q - 8, q - 8, q * .14); c.fill(); }
+    c.fillStyle = T.panel; rrect(c, X - 7, Y - 7, q * FN + 14, q * FN + 14, 16); c.fill(); c.fillStyle = T.cell; for (let i = 0; i < FN * FN; i++) { rrect(c, X + i % FN * q + 4, Y + (i / FN | 0) * q + 4, q - 8, q - 8, q * .14); c.fill(); }
     const put = (e, k) => { const a = this.mid(e.from), b = this.mid(e.i); this.tile(c, lerp(a.x, b.x, f) + ox, lerp(a.y, b.y, f) + oy, e.v, k); }; if (f < 1) for (const e of this.ghosts) put(e, 1);
     for (const e of this.s.a) if (e) { const p = this.pop.get(e); if (p !== undefined && e.v > 0) { if (now < p) continue; put(e, 1 + Math.sin(clamp((now - p) / 170, 0, 1) * 3.14) * .13); } else put(e, p !== undefined ? ease.back(clamp((now - p) / 200, 0, 1)) : e.born ? ease.back(clamp((now - this.t - 70) / 170, 0, 1)) : 1); }
     if (now < this.stop) { c.fillStyle = COL[1]; const k = (this.stop - now) / 1700; rrect(c, X, Y + q * FN + 14, q * FN * k, 7, 3.5); c.fill(); }
@@ -212,22 +212,22 @@ class Guess {
   key(e) { if (this.st !== 'play') return; if (e.key === 'ArrowLeft') this.set(this.v - 1); if (e.key === 'ArrowRight') this.set(this.v + 1); if (e.key === 'Enter') this.lock(); }
   pile(c, a, up = 1e9) { const { s, x, y, h } = this; let k = 0; for (const e of h.l) { const hot = !h.col || e.col === h.col, on = hot && k++ < up; block(c, x + (e.x - e.s / 2) * s, y + (e.y - e.s / 2) * s, e.s * s, e.col, 1, on ? 1 : a); } }
   draw(c) {
-    const g = this.g; if (this.r < 0) return; const { s, x, y, h, st, bar } = this, now = performance.now(), W = 2 * x + s, mid = bar.x + bar.w / 2; board(c, x - 6, y - 6, s + 12, s + 12, 14);
-    const q = h.col ? 'Combien de cette couleur ?' : 'Combien de blocs ?'; text(c, q, W / 2 - (h.col ? 16 : 0), y - 23, 22, '#fff', { w: 700 }); if (h.col) { const w = c.measureText(q).width; block(c, W / 2 + w / 2 - 8, y - 33, 24, h.col); }
+    const g = this.g; if (this.r < 0) return; const { s, x, y, h, st, bar } = this, now = performance.now(), W = 2 * x + s, mid = bar.x + bar.w / 2; c.fillStyle = T.panel; rrect(c, x - 6, y - 6, s + 12, s + 12, 14); c.fill();
+    const q = h.col ? 'Combien de cette couleur ?' : 'Combien de blocs ?'; text(c, q, W / 2 - (h.col ? 16 : 0), y - 21, 18, T.ink, { w: 700 }); if (h.col) { const w = c.measureText(q).width; block(c, W / 2 + w / 2 - 8, y - 33, 24, h.col); }
     if (st === 'ask') { const k = clamp((g.now() - this.at) / ASK, 0, 1); if (h.col) block(c, W / 2 - 42, y + s / 2 - 42, 84, h.col, ease.back(k)); else text(c, '?', W / 2, y + s / 2, 96 * ease.back(k), T.ink, { w: 800 }); return; }
     if (st === 'see') { if (!this.seen) { this.seen = true; g.sfx('pop'); g.buzz('click'); } this.pile(c, 1); const k = 1 - (g.now() - this.at - ASK) / SEE; c.fillStyle = T.ink; rrect(c, x, y + s + 14, s * k, 7, 3.5); c.fill(); return; }
     const X = v => bar.x + (v - 1) / (TOPN - 1) * bar.w;
     if (st === 'play') {
       if (this.seen !== 2) { this.seen = 2; g.sfx('swish', { vol: .5 }); } if (g.live() && !this.sent && g.now() > this.at + ASK + SEE + THINK) this.lock(); const left = clamp((this.at + ASK + SEE + THINK - g.now()) / THINK, 0, 1);
       text(c, String(this.v), W / 2, y + s * .46, s * .42, T.ink, { w: 800 }); if (left > .01 && !this.sent) { c.fillStyle = left < .3 ? COL[1] : T.ink; rrect(c, W / 2 - s * .3 * left, y + s * .78, s * .6 * left, 7, 3.5); c.fill(); }
-      let i = 0; for (const id of g.ids) if (!g.outs.includes(id)) { const n = g.ids.length, on = this.in.has(id) || id === g.id && this.sent; face(c, id, W / 2 + (i++ - n / 2) * 38 + 3, y + s * .85, 32, on ? 1 : .35); }
-      c.globalAlpha = this.sent ? .35 : 1; for (const [b, m] of [[this.minus, 0], [this.plus, 1]]) { key(c, b, m ? '+' : '−', { col: '#6A4BF6', ink: '#fff', size: 34 }); }
-      board(c, bar.x - 8, bar.y - 5, bar.w + 16, 10, 5, T.cell); face(c, g.id, X(this.v) - 20, bar.y - 20, 40); key(c, this.ok, 'Valider', { col: COL[3], ink: '#fff', size: 25, r: 18 }); c.globalAlpha = 1; if (this.sent) text(c, 'Réponse donnée', mid, this.minus.y + 26, 16, T.sub); return;
+      let i = 0; for (const id of g.ids) if (!g.outs.includes(id)) { const n = g.ids.length, on = this.in.has(id) || id === g.id && this.sent; block(c, W / 2 + (i++ - n / 2) * 34 + 4, y + s * .86, 26, SLOT[id], on ? 1 : .8, on ? 1 : .3); }
+      c.globalAlpha = this.sent ? .35 : 1; for (const [b, m] of [[this.minus, 0], [this.plus, 1]]) { c.fillStyle = T.panel; rrect(c, b.x, b.y, b.w, b.h, 13); c.fill(); c.fillStyle = T.ink; const X0 = b.x + b.w / 2, Y0 = b.y + b.h / 2; c.fillRect(X0 - 10, Y0 - 2, 20, 4); if (m) c.fillRect(X0 - 2, Y0 - 10, 4, 20); }
+      c.fillStyle = T.cell; rrect(c, bar.x - 8, bar.y - 5, bar.w + 16, 10, 5); c.fill(); block(c, X(this.v) - 17, bar.y - 17, 34, SLOT[g.id]); c.fillStyle = T.ink; rrect(c, this.ok.x, this.ok.y, this.ok.w, this.ok.h, 14); c.fill(); text(c, 'Valider', mid, this.ok.y + 29, 19, T.bg, { w: 700 }); c.globalAlpha = 1; if (this.sent) text(c, 'Réponse donnée', mid, this.minus.y + 26, 16, T.sub); return;
     }
     // Révélation : le compte monte, puis chacun à sa place sur la règle
     const e = now - this.rt, k = ease.io(clamp((e - 250) / 1100, 0, 1)), n = Math.round(h.n * k); this.pile(c, .16, n); if (n > this.cnt) { this.cnt = n; if (n % 2) g.sfx('tick', { vol: .4, rate: .9 + n / 60 }); }
     const yy = this.ok.y - 34, z = 28, l = g.ids.filter(i => this.rev[i] !== undefined).sort((a, b) => this.rev[a] - this.rev[b]); c.fillStyle = T.cell; rrect(c, bar.x - 8, yy - 4, bar.w + 16, 8, 4); c.fill(); const nx = X(clamp(Math.max(1, n), 1, TOPN)); c.fillStyle = T.ink; rrect(c, nx - 26, yy + 12, 52, 34, 9); c.fill(); c.fillRect(nx - 2, yy - 12, 4, 26); text(c, String(n), nx, yy + 30, 21, T.bg, { w: 800 });
-    let old = -1e9, up = 0; for (const id of l) { const px = X(clamp(this.rev[id], 1, TOPN)); up = px - old < z + 3 ? up + 1 : 0; old = up ? old : px; const f = ease.back(clamp(e / 260, 0, 1)), Y = yy - 24 - up * (z + 16); if (f > .1) face(c, id, px - z * f / 2, Y - z * f / 2 + 6, z * f); text(c, String(this.rev[id]), px, Y - z / 2 - 3, 13, T.ink, { w: 700 }); }
+    let old = -1e9, up = 0; for (const id of l) { const px = X(clamp(this.rev[id], 1, TOPN)); up = px - old < z + 3 ? up + 1 : 0; old = up ? old : px; const f = ease.back(clamp(e / 260, 0, 1)), Y = yy - 24 - up * (z + 16); block(c, px - z / 2, Y - z / 2 + 6, z, SLOT[id], f); text(c, String(this.rev[id]), px, Y - z / 2 - 3, 13, T.ink, { w: 700 }); }
     if (e > 1450 && !this.told) { this.told = true; const me = this.pts[g.id] ?? 0, best = Math.max(...Object.values(this.pts)); for (const id of l) if (this.pts[id]) g.gain(this.pts[id], X(clamp(this.rev[id], 1, TOPN)), yy - 50, { size: id === g.id ? 36 : 24, color: g.color(id) }); if (this.rev[g.id] === h.n) { g.fx.text(W / 2, y + s / 2, 'Pile', { size: 54, dur: 1.4 }); chord(3, 6, .9); g.buzz('heavy'); } else if (me === best) { chord(2, 4, .9); g.buzz('heavy'); } else g.sfx('hit', { vol: .4 }); }
   }
 }

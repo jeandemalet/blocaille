@@ -1,5 +1,5 @@
 import { BlockView, blockBot, BlockSim, Board, SHAPES } from './blocks.js';
-import { T, COL, SLOT, block, text, rrect, BOMB, fontOf } from '../core/theme.js';
+import { T, COL, SLOT, block, text, rrect, BOMB } from '../core/theme.js';
 import { bestMove, piece } from '../core/pieces.js';
 import { rng, mix } from '../core/util.js';
 
@@ -147,7 +147,7 @@ export const melee = {
       const now = performance.now(), q = v.cell; for (const [id, e] of eyes) {
         if (now - e.t > 1600 || g.outs.includes(id)) { eyes.delete(id); continue; } const s = SHAPES[e.s], X = v.x + e.x * q, Y = v.y + e.y * q, col = SLOT[id];
         if (e.r !== undefined && b.fits(s, e.r, e.c)) for (const [a, k] of s.cells) { const x = v.x + (e.c + k) * q, y = v.y + (e.r + a) * q; c.globalAlpha = .3; c.fillStyle = COL[col]; rrect(c, x + 1.4, y + 1.4, q - 2.8, q - 2.8, q * .13); c.fill(); c.globalAlpha = 1; c.strokeStyle = COL[col]; c.lineWidth = 2; rrect(c, x + 2.4, y + 2.4, q - 4.8, q - 4.8, q * .11); c.stroke(); }
-        for (const [a, k] of s.cells) block(c, X + k * q, Y + a * q, q, col, .9, .72); c.font = fontOf(700, 13); c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round'; c.lineWidth = 5; c.strokeStyle = T.panel; c.strokeText(g.name(id), X + s.w * q / 2, Y - 9); text(c, g.name(id), X + s.w * q / 2, Y - 9, 13, COL[col], { w: 700 });
+        for (const [a, k] of s.cells) block(c, X + k * q, Y + a * q, q, col, .9, .72); c.font = '700 13px Lexend, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round'; c.lineWidth = 5; c.strokeStyle = T.panel; c.strokeText(g.name(id), X + s.w * q / 2, Y - 9); text(c, g.name(id), X + s.w * q / 2, Y - 9, 13, COL[col], { w: 700 });
       }
     } });
     v.on = (f, d) => {
