@@ -68,7 +68,7 @@ export const chute = {
 };
 
 class Drop {
-  constructor(g) { this.g = g; this.w = new Well(mix(g.seed, g.id + 3)); this.f = 0; this.lockAt = 0; this.p = null; this.gone = []; this.up = 0; this.tell(); }
+  constructor(g) { this.g = g; this.w = new Well(mix(g.seed, g.id + 3)); this.f = 0; this.lockAt = 0; this.p = null; this.gone = []; this.lift = 0; this.tell(); }
   tell() { this.g.snap(this.w.str()); }
   layout() { const A = this.g.area, side = 74; this.q = Math.floor(Math.min((A.w - side - 22) / W, (A.h - 6) / H)); const w = this.q * W; this.x = Math.round((A.w - w - side) / 2); this.y = A.y + Math.max(0, (A.h - this.q * H) / 2 - 2); this.sx = this.x + w + 12; }
   down(p) { if (p.x > this.sx - 6 && p.y > this.y + this.q * 9.4) return this.keep(); this.p = { id: p.id, x: p.x, y: p.y, X: p.x, Y: p.y, l: [[p.t, p.y]], moved: false }; }
@@ -91,14 +91,14 @@ class Drop {
     if (r.full.length) {
       const n = r.full.length, cx = this.x + q * W / 2, y = this.y + q * r.full[0]; this.gone.push({ y: r.full, rows: r.rows, t: now }); chord(w.combo + n, n + 2, .9); if (n > 1) { g.sfx('boom', { vol: .3 + n * .1 }); g.fx.shake(4 + n * 3); } g.buzz('heavy'); g.gain(PTS[n], cx, y, { size: 26 + n * 5 }); if (w.combo > 1) g.fx.text(cx, y - 40, '×' + w.combo, { size: 26, color: COL[3] });
       for (const [j, y] of r.full.entries()) for (let i = 0; i < W; i += 2) g.fx.burst(this.x + (i + .5) * q, this.y + (y + .5) * q, r.rows[j][i], 2, 200, q * .25); if (r.send) { const id = g.foe(); if (id !== null) { g.to(id, { n: r.send, h: Math.random() * W | 0 }); const p = g.foeAt(id); g.fx.fly(cx, y, p.x, p.y, STONE, r.send * 2, 16); } }
-    } else { const n = w.rise(g.t()); if (n) { this.up = n; this.upT = now; g.sfx('hit', { vol: .7, rate: .8 }); g.fx.shake(8); g.buzz('heavy'); } }
+    } else { const n = w.rise(g.t()); if (n) { this.lift = n; this.upT = now; g.sfx('hit', { vol: .7, rate: .8 }); g.fx.shake(8); g.buzz('heavy'); } }
     g.score(w.score); if (!w.dead) w.spawn(); this.tell(); if (w.dead) g.out();
   }
   draw(c, dt, t) {
     const g = this.g, w = this.w, q = this.q, now = performance.now(), X = this.x, Y = this.y;
     if (g.live() && !w.dead) { flood(w, t, Math.random); this.f += dt; const s = fallTime(t); if (this.ground) { this.lockAt ||= now + 480; if (now > this.lockAt) this.put(); } else { this.lockAt = 0; while (this.f > s) { this.f -= s; if (!w.down()) break; } } }
     c.fillStyle = T.panel; rrect(c, X - 5, Y - 5, q * W + 10, q * H + 10, 10); c.fill(); c.fillStyle = T.cell; c.globalAlpha = .55; for (let x = 1; x < W; x++) c.fillRect(X + x * q - .5, Y, 1, q * H); for (let y = 1; y < H; y++) c.fillRect(X, Y + y * q - .5, q * W, 1); c.globalAlpha = 1;
-    const e = this.gone.at(-1), k = e ? clamp((now - e.t) / 240, 0, 1) : 1, rise = this.up ? (1 - ease.out(clamp((now - this.upT) / 200, 0, 1))) * this.up * q : 0; c.save(); c.beginPath(); c.rect(X - 5, Y - 5, q * W + 10, q * H + 10); c.clip();
+    const e = this.gone.at(-1), k = e ? clamp((now - e.t) / 240, 0, 1) : 1, rise = this.lift ? (1 - ease.out(clamp((now - this.upT) / 200, 0, 1))) * this.lift * q : 0; c.save(); c.beginPath(); c.rect(X - 5, Y - 5, q * W + 10, q * H + 10); c.clip();
     for (let y = 0; y < H; y++) { let off = rise; if (k < 1) off -= e.y.filter(v => v >= y).length * q * (1 - ease.io(k)); for (let x = 0; x < W; x++) if (w.g[y][x]) block(c, X + x * q, Y + y * q + off, q, w.g[y][x]); }
     if (k < 1) e.y.forEach((y, i) => { for (let x = 0; x < W; x++) block(c, X + x * q, Y + y * q, q, e.rows[i][x], 1 - ease.out(clamp(k * 1.6 - Math.abs(x - 4.5) * .07, 0, 1))); });
     if (this.trail) { const u = (now - this.trail.t) / 170; if (u < 1) { const { x, y0, y1, s, c: col } = this.trail; c.globalAlpha = (1 - u) * .28; c.fillStyle = COL[col]; for (let i = 0; i < s.w; i++) { const l = s.c.filter(a => a[0] === i).map(a => a[1]); if (l.length) c.fillRect(X + (x + i) * q + 2, Y + Math.max(0, y0) * q, q - 4, (y1 + Math.min(...l) - Math.max(0, y0)) * q); } c.globalAlpha = 1; } }

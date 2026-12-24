@@ -15,6 +15,7 @@ import { trou } from './trou.js';
 import { surf } from './surf.js';
 import { chute } from './chute.js';
 import { briques } from './briques.js';
+import { compte, serpentin, signe, vrai, ordre, monnaie, ratures } from './calcul.js';
 
 /** Un jeu et ses façons de jouer. at : ses variantes, la première par défaut. */
 const game = (id, name, ...at) => { const f = { id, name, at, trio: at.some(m => m.trio) }; for (const m of at) { m.fam = f; m.label ??= m.name; } return f; };
@@ -22,6 +23,7 @@ const one = m => game(m.id, m.name, m);
 export const GAMES = [
   game('serpents', 'Serpents', ...serpents), game('territoire', 'Territoire', ...territoire), game('trou', 'Trou noir', ...trou),
   one(surf), one(chute), one(briques), game('blocs', 'Blocs', course, attaque, bombes, noir), game('partage', 'Blocs partagés', melee, pioche, passe), game('fusion', 'Fusion', fusion, sprint, sursis), game('dix', 'Dix pile', dix, cible, balance),
+  one(compte), one(serpentin), one(signe), one(vrai), one(ordre), one(monnaie), one(ratures),
   game('piano', 'Piano', ...pianos), one(cascade), one(remparts), one(ronde), one(ruche), one(bluff), one(trainees), one(tour), one(silhouette), one(pif), one(reflexe), one(memoire), one(demineur), one(patate),
 ];
 export const MODES = GAMES.flatMap(f => f.at);

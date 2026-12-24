@@ -1,7 +1,9 @@
 // Pictogrammes des modes : formes pleines, mêmes couleurs que les blocs. K suit la couleur du texte.
 import { C, q, o, p, l, hx } from './core/art.js';
+import { SKIN } from './core/theme.js';
 import { byId, GAMES } from './modes/index.js';
-const svg = (s, n = 24) => `<svg viewBox="0 0 ${n} ${n}" aria-hidden="true">${s}</svg>`;
+const worn = s => SKIN.hex ? s.replace(/#[0-9A-F]{6}/g, h => SKIN.hex[h] ?? h) : s;
+const svg = (s, n = 24) => worn(`<svg viewBox="0 0 ${n} ${n}" aria-hidden="true">${s}</svg>`);
 
 const ART = {
   course: q(2, 16, 6, 'B') + q(9, 16, 6, 'B') + q(16, 16, 6, 'B') + q(2, 9, 6, 'Y') + q(9, 9, 6, 'Y') + q(2, 2, 6, 'R'),

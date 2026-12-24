@@ -25,7 +25,13 @@ export function shade(hex, k) {
   return `rgb(${f(n >> 16)},${f(n >> 8 & 255)},${f(n & 255)})`;
 }
 
-export function rrect(c, x, y, w, h, r) { c.beginPath(); if (w > 0 && h > 0) c.roundRect(x, y, w, h, Math.max(0, Math.min(r, w / 2, h / 2))); }
+/** L'habit du jeu : couleurs, matière des blocs, fond, arrondis. Vide : les blocs mats d'origine. */
+export const SKIN = { id: '', round: 1, block: null, back: null, hex: null };
+export function setSkin(s) {
+  Object.assign(LIGHT, s.light); Object.assign(DARK, s.dark); SKIN.hex = Object.fromEntries(COL.map((h, i) => [h, s.col[i]]).filter(e => e[0])); s.col.forEach((h, i) => { COL[i] = h; }); Object.assign(SKIN, { id: s.id, round: s.round ?? 1, block: s.block, back: s.back ?? null });
+  let e = document.getElementById('skin'); if (!e) { e = document.createElement('style'); e.id = 'skin'; document.head.append(e); } e.textContent = s.sheet; apply();
+}
+export function rrect(c, x, y, w, h, r) { c.beginPath(); if (w > 0 && h > 0) c.roundRect(x, y, w, h, Math.max(0, Math.min(r * SKIN.round, w / 2, h / 2))); }
 
 const sprites = new Map();
 mq.addEventListener('change', apply);
@@ -53,6 +59,7 @@ function sprite(s, col, plain) {
   if (!v) {
     v = document.createElement('canvas'); v.width = v.height = px;
     const c = v.getContext('2d'), g = px * .035;
+    if (SKIN.block) { SKIN.block(c, px, col, plain); if (sprites.size > 400) sprites.clear(); sprites.set(k, v); return v; }
     rrect(c, g, g, px - 2 * g, px - 2 * g, px * .17); c.clip();
     c.fillStyle = col === BOMB ? T.ink : COL[col]; c.fillRect(0, 0, px, px);
     if (!plain && px > 26) motif(c, px, col);
@@ -62,6 +69,8 @@ function sprite(s, col, plain) {
   return v;
 }
 
+/** Le même bloc, sans motif, en image pour les menus. */
+export const blockURL = (col, s = 96) => sprite(s, col, true).toDataURL();
 /** Carré plein d'une couleur, coin haut gauche en x, y. k : échelle autour du centre. */
 export function block(c, x, y, s, col, k = 1, a = 1) {
   if (k <= 0 || a <= 0) return;

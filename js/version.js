@@ -1,5 +1,5 @@
 // Écrit par tools/release.py. PROTO ne change que si deux versions ne peuvent plus jouer ensemble.
-export const VERSION = '1.3.0';
-export const PROTO = 5;
+export const VERSION = '1.4.0';
+export const PROTO = 6;
 export const SITE = 'https://jeandemalet.github.io/blocaille/';
 export const REPO = 'https://github.com/jeandemalet/blocaille';
