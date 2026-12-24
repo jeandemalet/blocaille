@@ -76,7 +76,9 @@ export async function webJoin(code) {
     await pc.setLocalDescription(await pc.createOffer()); await gathered(pc, 900);
     const again = async () => { for (let i = 0; i < 5 && !found; i++) { say({ k: 'offer', s: pc.localDescription.sdp }); await sleep(1500); } };
     again(); gotAnswer.then(s => pc.setRemoteDescription({ type: 'answer', sdp: s })).catch(() => { });
-    if (await Promise.race([open, sleep(7000).then(() => false)])) { shut(); return l; }
+    const dead = new Promise(r => pc.addEventListener('connectionstatechange', () => pc.connectionState === 'failed' && r(false)));
+    // Le direct s'ouvre en une seconde ou pas du tout : au-delà de quatre, une fois l'hôte trouvé, on passe par le relais.
+    if (await Promise.race([open, dead, sleep(4000).then(() => found ? false : Promise.race([open, sleep(3500).then(() => false)]))])) { shut(); return l; }
     if (!found) { pc.close(); throw new Error('introuvable'); }
     l.onclose = null; ch.onclose = null; pc.close();
     link = relayLink(o => say(o), () => { say({ k: 'bye' }).then(() => setTimeout(shut, 300)); });
