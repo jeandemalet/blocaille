@@ -1,0 +1,194 @@
+import { VERSION, SITE, REPO } from './version.js';
+import { Stage } from './core/stage.js';
+import { colorOf, onColor } from './core/theme.js';
+import { sfx, unlock, setSound } from './core/audio.js';
+import { buzz, setHaptic } from './core/haptic.js';
+import { qr } from './core/qr.js';
+import { plural } from './core/util.js';
+import { icon, UI } from './icons.js';
+import { MODES, byId } from './modes/index.js';
+import { Game } from './game.js';
+import { Host } from './net/host.js';
+import { Client } from './net/client.js';
+import { pair, wsLink } from './net/links.js';
+import { native } from './net/native.js';
+import { WebHost, canWeb } from './net/web.js';
+import { Finder, reach } from './net/finder.js';
+
+const ui = document.getElementById('ui');
+/** Petit fabricant d'éléments : h('div.classe', { onclick }, enfants…) */
+function h(sel, props, ...kids) {
+  const [tag, ...cls] = sel.split('.'), e = document.createElement(tag || 'div'); if (cls.length) e.className = cls.join(' ');
+  if (props === null) props = {}; else if (props instanceof Node || typeof props === 'string' || Array.isArray(props)) { kids.unshift(props); props = null; }
+  for (const k in props) k === 'html' ? e.innerHTML = props[k] : k === 'style' ? e.style.cssText = props[k] : k in e ? e[k] = props[k] : e.setAttribute(k, props[k]);
+  e.append(...kids.flat().filter(x => x !== null && x !== undefined && x !== false)); return e;
+}
+const btn = (label, f, cls = '', ico) => h('button.btn' + cls, { onclick: () => { sfx('tap'); buzz('tick'); f(); } }, ico && h('span', { html: ico, style: 'width:24px;height:24px;flex:none' }), label);
+const ico = (html, f, label, cls = '') => h('button.ico' + cls, { html, ariaLabel: label, onclick: () => { sfx('tap'); buzz('tick'); f(); } });
+
+const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('blocaille.' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('blocaille.' + k, JSON.stringify(v)); } catch { } } };
+const ua = navigator.userAgent, isIOS = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1), isAndroid = /Android/.test(ua);
+const installed = !!native || matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const WHY = { version: 'Vos versions sont différentes. Mettez le jeu à jour tous les deux.', plein: 'La partie est complète.', fini: 'La partie est fermée.', sorti: 'Tu as été retiré de la partie.', 'coupé': 'Connexion perdue.', introuvable: 'Aucune partie avec ce code.', injoignable: 'Impossible de rejoindre cette partie.', 'hors ligne': 'Pas de connexion Internet.' };
+
+class App {
+  constructor() {
+    this.stage = new Stage(document.getElementById('cv')); this.name = store.get('name', ''); this.pid = store.get('pid') ?? (() => { const p = Math.random().toString(36).slice(2) + Date.now().toString(36); store.set('pid', p); return p; })();
+    this.sound = store.get('sound', true); this.vib = store.get('vib', true); setSound(this.sound); setHaptic(this.vib); this.finder = new Finder(); this.finder.on('change', () => this.drawNear()); this.lan = null;
+    for (const e of ['pointerdown', 'touchend', 'click', 'keydown']) addEventListener(e, unlock, { capture: true, passive: true });
+    document.addEventListener('visibilitychange', () => { if (document.hidden) { if (!this.client) this.finder.stop(); } else { unlock(); this.awake(); if (this.screen === 'home') this.finder.start(); } });
+    document.addEventListener('gesturestart', e => e.preventDefault()); document.addEventListener('contextmenu', e => e.preventDefault()); document.addEventListener('dblclick', e => e.preventDefault());
+    if (native) { native.on('back', () => this.back()); native.on('open', m => { if (m.host && this.host) this.host.attach(m.link); }); native.on('update', m => { this.update = m; if (this.screen === 'home') this.home(); }); native.on('net', () => { this.refreshInvite?.(); this.drawNear(); }); native.on('ready', () => this.drawNear()); native.on('insets', m => { const s = document.documentElement.style; s.setProperty('--t', m.t + 'px'); s.setProperty('--b', m.b + 'px'); this.stage.resize(); }); native.on('link', m => this.openCode(m.code)); }
+    this.boot();
+  }
+  async boot() {
+    // Page servie par le téléphone Android de l'hôte : on rejoint tout de suite, sans Internet.
+    if (!native && location.protocol === 'http:') { try { const r = await fetch('lan.json', { cache: 'no-store' }); if (r.ok) this.lan = await r.json(); } catch { } }
+    this.home();
+    const code = location.hash.slice(1).toUpperCase(); if (/^[A-Z]{4}$/.test(code) && code !== this.lan?.code) { history.replaceState(null, '', location.pathname); this.openCode(code); } else if (this.lan) this.openLan();
+    else if (!this.name) this.askName();
+  }
+  openCode(code) {
+    if (this.client) return; const go = () => this.named(() => this.join(code));
+    if (native || !isAndroid || installed) return go();
+    // Lien ouvert dans un navigateur Android : l'application si elle est là, sinon le jeu ici même.
+    this.sheet(h('h2', 'Rejoindre la partie ' + code), btn('Jouer ici', () => { this.sheetOff(); go(); }, '.ink'), btn('Ouvrir dans l\'application', () => { location.href = `intent://join/${code}#Intent;scheme=blocaille;package=com.demalet.blocaille;end`; }));
+  }
+  openLan() { this.named(() => this.enter(() => wsLink(`ws://${location.host}/ws`))); }
+  named(f) { this.name ? f() : this.askName(f); }
+
+  // --- Écrans ---
+  show(name, el) { this.screen = name; ui.querySelector('.screen')?.remove(); if (el) ui.prepend(el); document.getElementById('cv').style.visibility = el ? 'hidden' : 'visible'; }
+  home() {
+    this.sheetOff(); this.game?.close(); this.game = null; if (!document.hidden && !this.lan) this.finder.start();
+    this.near = h('div.near'); this.drawNear();
+    const L = [...'BLOCAILLE'], col = [2, 1, 3, 5, 4, 6, 7, 2, 1], pal = ['', '#C5402D', '#2C54A6', '#E4AF33', '#E39590', '#4B9AB3', '#6A5196', '#DE7B34'], first = !this.seen; this.seen = true;
+    const up = this.update;
+    this.show('home', h('main.screen.home',
+      h('div.logo', { role: 'img', ariaLabel: 'Blocaille' }, L.map((c, i) => h('b', { style: `background:${pal[col[i]]};color:${col[i] === 3 || col[i] === 4 ? '#16181D' : '#fff'};` + (first ? `animation-delay:${(2 - (i / 3 | 0)) * 130 + i % 3 * 55}ms` : 'animation:none') }, c))),
+      this.near,
+      h('div.stack',
+        up?.state === 'new' && btn(`Installer la version ${up.version}`, () => native.cmd({ c: 'update' }), '', UI.down), up?.state === 'load' && h('div.wait', { style: 'min-height:40px' }, `Téléchargement ${Math.round(up.part * 100)} %`), up?.state === 'fail' && btn(up.why + ', réessayer', () => native.cmd({ c: 'update' })),
+        this.lan ? btn('Rejoindre la partie de ' + this.lan.name, () => this.openLan(), '.ink') : btn('Créer une partie', () => this.named(() => this.create()), '.ink'),
+        !this.lan && h('div.row', btn('Entrer un code', () => this.named(() => this.askCode())), btn('Seul', () => this.named(() => this.create(true)))),
+        !installed && !this.lan && btn(isAndroid ? 'Installer l\'application' : 'Installer sur le téléphone', () => this.install(), '', UI.down)),
+      h('div.foot', h('button.me', { onclick: () => this.askName() }, h('span'), this.name || 'Ton prénom'),
+        ico(this.vib ? UI.vib : UI.novib, () => { this.vib = !this.vib; store.set('vib', this.vib); setHaptic(this.vib); buzz('heavy'); this.home(); }, 'Vibrations'),
+        ico(this.sound ? UI.sound : UI.mute, () => { this.sound = !this.sound; store.set('sound', this.sound); setSound(this.sound); sfx('done'); this.home(); }, 'Sons'))));
+  }
+  drawNear() {
+    if (!this.near) return; const l = this.finder.list;
+    this.near.replaceChildren(...(l.length ? l.map(g => h('button.game', { onclick: () => { sfx('tap'); buzz('click'); this.named(() => this.join(g.code)); } }, 'Partie de ' + g.name, g.n && h('i', plural(g.n, 'joueur'))))
+      : this.lan ? [] : [h('div', h('div.scan', h('u'), h('u'), h('u')), h('p', 'Les parties autour de toi s\'affichent ici.')),
+        native && native.info.bt === false && btn('Chercher aussi en Bluetooth', () => native.cmd({ c: 'perm' }), '', UI.bt)].filter(Boolean)));
+  }
+  lobby() {
+    this.sheetOff('keep'); this.game?.close(); this.game = null; const r = this.client.room; if (!r) return; const H = this.host, me = this.client.id;
+    const folk = r.players.map(p => h('button.chip' + (p.on ? '' : '.off'), { onclick: () => H && p.id !== me && this.player(p) }, h('span', { style: `background:${colorOf(p.id)};color:${onColor(p.id)}` }, p.bot ? 'R' : p.wins ? String(p.wins) : (p.name[0] ?? '').toUpperCase()), h('div', h('b', p.name), h('small', !p.bot && p.id !== me && p.on ? { 'data-ping': p.id } : null, p.bot ? ['Facile', 'Normal', 'Fort'][p.lv ?? 1] : p.id === me ? 'Toi' : !p.on ? 'Déconnecté' : p.rtt ? p.rtt + ' ms' : 'Hôte'))));
+    if (H && r.players.length < 6) folk.push(h('button.chip.add', { onclick: () => { sfx('join', { vol: .6 }); buzz('tick'); H.addBot(); } }, h('span', { html: UI.plus, style: 'width:18px;height:18px;color:inherit' }), 'Robot'));
+    const cup = r.cupN > 0, sel = byId(r.sel);
+    const tiles = MODES.map(m => h('button.tile' + (!cup && m.id === r.sel ? '.on' : ''), { html: icon(m.id), onclick: () => { sfx('tap'); buzz('tick'); if (H) H.select(m.id); else { this.vote = m.id; this.client.send({ t: 'vote', m: m.id }); } } }, h('div', m.name), h('em', r.players.filter(p => p.vote === m.id).map(p => h('u', { style: `background:${colorOf(p.id)}` })))));
+    const host = r.players.find(p => p.via === 'local'), solo = r.players.length < 2;
+    this.show('lobby', h('main.screen',
+      h('div.bar', ico(UI.back, () => this.leaveAsk(), 'Quitter'), r.solo ? h('h2', 'Seul contre les robots') : [h('span.code', r.code), h('span', { style: 'flex:1' }), h('button.btn', { style: 'min-height:46px;flex:none', onclick: () => { sfx('tap'); this.invite(); } }, h('span', { html: UI.qr, style: 'width:22px;height:22px' }), 'Inviter')]),
+      h('div.folk', folk), h('div.modes', { style: cup ? 'opacity:.35' : '' }, tiles),
+      h('div.rule', cup ? `${r.cupN} jeux tirés au sort, les points s'additionnent.` : sel.rule),
+      H ? h('div.row', h('button.btn.cup' + (cup ? '.on' : ''), { onclick: () => { sfx('tap'); buzz('tick'); H.setCup({ 0: 3, 3: 5, 5: 8 }[r.cupN] ?? 0); } }, h('span', { html: icon('coupe'), style: 'width:26px;height:26px' }), cup ? String(r.cupN) : 'Coupe'), btn(solo && !r.solo ? 'Jouer seul' : 'Jouer', () => H.play(), '.ink'))
+        : h('div.wait', `${host?.name ?? 'L\'hôte'} choisit. Touche un jeu pour le proposer.`)));
+  }
+  player(p) {
+    const H = this.host, x = H.players.find(q => q.id === p.id); if (!x) return;
+    this.sheet(h('h2', p.name), p.bot && h('div.tabs', ['Facile', 'Normal', 'Fort'].map((s, i) => h('button' + ((x.lv ?? 1) === i ? '.on' : ''), { onclick: () => { x.lv = i; x.level = [.2, .55, .92][i]; H.sync(); this.player(p); } }, s))), btn('Retirer', () => { H.drop(p.id); this.sheetOff(); }, '.red'));
+  }
+  startGame(m) {
+    this.sheetOff(); this.finder.stop(); this.game?.close(); this.show('game', null); this.game = new Game(this, m); this.awake(); ui.querySelector('.card')?.remove();
+    const r = this.client.room, md = byId(m.mode), lead = m.at - this.client.now(); if (lead < 600) return;
+    const card = h('div.card', h('div', r?.cup && h('small', `Jeu ${r.cup.i + 1} sur ${r.cup.n}`), h('span', { html: icon(m.mode) }), h('h2', md.name), h('p', md.rule))); ui.append(card); sfx('swish', { vol: .6 });
+    setTimeout(() => { card.classList.add('bye'); setTimeout(() => card.remove(), 220); }, Math.max(0, lead - 3150));
+  }
+  results(m) {
+    this.last = m; this.sheetOff(); const r = this.client.room, me = this.client.id, H = this.host, name = i => r.players.find(p => p.id === i)?.name ?? '?', cup = r.cup, fin = cup && m.last;
+    let l = m.rank; if (fin) { l = r.players.filter(p => p.on).map(p => ({ id: p.id, score: p.pts, place: 0 })).sort((a, b) => b.score - a.score); l.forEach((e, i) => { e.place = i && e.score === l[i - 1].score ? l[i - 1].place : i + 1; }); }
+    const top = l.filter(e => e.place === 1), won = top.some(e => e.id === me), draw = top.length > 1 && l.length > 1; const md = byId(this.game?.start.mode ?? r.sel);
+    const title = l.length === 1 ? 'Terminé' : draw ? 'Égalité' : won ? (fin ? 'La coupe est pour toi' : 'Gagné') : `${name(top[0].id)} gagne` + (fin ? ' la coupe' : '');
+    setTimeout(() => { sfx(won || l.length === 1 ? 'win' : 'lose'); buzz(won ? 'heavy' : 'click'); }, 250);
+    const unit = fin ? 'pts' : ''; const el = h('main.screen.end', h('div', fin && h('div', { html: icon('coupe'), style: 'width:110px;height:110px;margin:0 auto 14px' }), h('h1', title), !fin && h('h3', md.name)),
+      h('div.rank', l.map((e, i) => h('div' + (e.place === 1 && !draw && l.length > 1 ? '.win' : ''), { style: `animation-delay:${i * 90}ms;` + (e.place === 1 && !draw && l.length > 1 ? `background:${colorOf(e.id)};color:${onColor(e.id)}` : '') }, h('span', { style: `background:${colorOf(e.id)};color:${onColor(e.id)}` }, String(e.place)), h('b', name(e.id)), h('i', md.last && !fin ? '' : `${e.score} ${unit}`), cup && !fin && h('small', '+' + e.pts)))),
+      cup && !fin && h('div.dots', Array.from({ length: cup.n }, (_, i) => h('u' + (i <= cup.i ? '.on' : '')))),
+      H ? h('div.stack', cup ? btn(fin ? 'Retour au salon' : 'Jeu suivant', () => fin ? H.lobby() : H.next(), '.ink') : [btn('Rejouer', () => H.next(), '.ink'), btn('Autre jeu', () => H.lobby())]) : h('div.wait', cup && !fin ? 'La suite arrive' : 'À l\'hôte de choisir la suite'));
+    this.show('end', el);
+  }
+
+  // --- Fenêtres ---
+  sheet(...kids) { this.sheetOff(); this.veil = h('div.veil', { onclick: e => { if (e.target === this.veil && !this.veil.fixed) this.sheetOff(); } }, h('div.sheet', kids)); ui.append(this.veil); }
+  sheetOff(keep) { if (keep && this.veil?.keep) return; this.veil?.remove(); this.veil = null; this.refreshInvite = null; }
+  toast(s) { ui.querySelector('.toast')?.remove(); const t = h('div.toast', { role: 'status' }, s); ui.append(t); setTimeout(() => t.remove(), 3200); }
+  askName(then) {
+    const f = h('input.field', { value: this.name, maxLength: 14, placeholder: 'Ton prénom', autocomplete: 'given-name', enterKeyHint: 'done', onkeydown: e => e.key === 'Enter' && ok() });
+    const ok = () => { const v = f.value.trim(); if (!v) return f.focus(); this.name = v; store.set('name', v); this.sheetOff(); if (this.screen === 'home') this.home(); then?.(); };
+    this.sheet(h('h2', 'Comment tu t\'appelles ?'), f, btn('Continuer', ok, '.ink')); setTimeout(() => f.focus(), 250);
+  }
+  askCode() {
+    const f = h('input.field.code', { maxLength: 4, autocapitalize: 'characters', autocomplete: 'off', spellcheck: false, inputMode: 'text', ariaLabel: 'Code', oninput: () => { f.value = f.value.toUpperCase().replace(/[^A-Z]/g, ''); if (f.value.length === 4) { const v = f.value; f.blur(); this.sheetOff(); this.join(v); } } });
+    this.sheet(h('h2', 'Code de la partie'), f); setTimeout(() => f.focus(), 250);
+  }
+  invite() {
+    const code = this.client.code, lan = () => (this.host && native?.info.lan) || []; let tab = lan().length && !navigator.onLine ? 1 : 0; const box = h('div.stack', { style: 'gap:16px' });
+    const draw = () => {
+      const url = tab && lan().length ? lan()[0] : SITE + '#' + code, g = qr(url), n = g.length, cv = h('canvas', { width: n, height: n }), c = cv.getContext('2d'); c.fillStyle = '#fff'; c.fillRect(0, 0, n, n); c.fillStyle = '#16181D'; g.forEach((r, y) => r.forEach((v, x) => v && c.fillRect(x, y, 1, 1)));
+      box.replaceChildren(...[lan().length && h('div.tabs', ['Avec Internet', 'Sans Internet'].map((s, i) => h('button' + (tab === i ? '.on' : ''), { onclick: () => { tab = i; sfx('tap'); draw(); } }, s))), h('div.qr', cv), tab ? h('p', { style: 'text-align:center' }, url.replace(/^http:\/\/|\/$/g, '')) : h('div.big', code),
+        h('p', { style: 'text-align:center' }, tab ? 'Même Wi-Fi, ou partage de connexion de ce téléphone. À scanner avec l\'appareil photo.' : 'À scanner avec l\'appareil photo. Si le jeu est déjà ouvert à côté, la partie s\'y affiche toute seule.'),
+        !tab && (navigator.share || native) && btn('Envoyer le lien', () => { const text = 'Rejoins ma partie de Blocaille : ' + SITE + '#' + code; native ? native.cmd({ c: 'share', text }) : navigator.share({ text }).catch(() => { }); }, '', UI.share), btn('Fermer', () => this.sheetOff())].filter(Boolean));
+    };
+    draw(); this.sheet(box); this.veil.keep = true; this.refreshInvite = draw;
+  }
+  install() {
+    if (isAndroid) { this.sheet(h('h2', 'Installer sur Android'), h('p', 'Télécharge le fichier, ouvre-le, puis accepte l\'installation. L\'application ajoute le Bluetooth et le jeu sans Internet.'), btn('Télécharger', () => { location.href = REPO + '/releases/latest/download/Blocaille.apk'; }, '.ink', UI.down)); return; }
+    this.sheet(h('h2', isIOS ? 'Installer sur l\'iPhone' : 'Installer sur un téléphone'), isIOS ? h('div.steps', h('div', { html: UI.share }, 'Dans Safari, touche Partager'), h('div', { html: UI.plus }, 'Puis « Sur l\'écran d\'accueil »'), h('div', { html: UI.phone }, 'Ouvre Blocaille depuis l\'écran d\'accueil')) : h('p', 'Ouvre ' + SITE.replace('https://', '') + ' sur ton téléphone.'), btn('Fermer', () => this.sheetOff()));
+  }
+  askQuit() { this.sheet(h('h2', this.host ? 'Arrêter la manche ?' : 'Quitter la partie ?'), this.host ? h('p', 'Tout le monde revient au salon.') : null, h('div.row', btn('Continuer', () => this.sheetOff()), btn(this.host ? 'Arrêter' : 'Quitter', () => { this.sheetOff(); this.host ? this.host.lobby() : this.quit(); }, '.red'))); }
+  leaveAsk() { const alone = !this.client?.room || this.client.room.players.filter(p => !p.bot).length < 2; if (alone) return this.quit(); this.sheet(h('h2', this.host ? 'Fermer la partie ?' : 'Quitter la partie ?'), h('div.row', btn('Rester', () => this.sheetOff()), btn(this.host ? 'Fermer' : 'Quitter', () => this.quit(), '.red'))); }
+  back() { if (this.veil && !this.veil.fixed) return this.sheetOff(); if (this.screen === 'game') return this.askQuit(); if (this.screen === 'lobby') return this.leaveAsk(); if (this.screen === 'end') return this.host ? this.host.lobby() : this.leaveAsk(); native?.cmd({ c: 'exit' }); }
+
+  // --- Partie ---
+  listen(c) {
+    this.client = c;
+    c.on('in', () => { ui.querySelector('.lost')?.remove(); });
+    c.on('room', r => { const n = r.players.filter(p => p.on).length; if (this.count !== undefined && n > this.count) { sfx('join', { vol: .8 }); buzz('click'); } else if (this.count !== undefined && n < this.count) sfx('leave', { vol: .5 }); this.count = n; if (r.phase !== 'lobby') { this.sig = null; return; } const sig = JSON.stringify([r.sel, r.cupN, r.players.map(p => [p.id, p.name, p.on, p.wins, p.vote, p.lv])]); if (sig !== this.sig || this.screen !== 'lobby') { this.sig = sig; this.lobby(); } else for (const p of r.players) { const s = ui.querySelector(`[data-ping="${p.id}"]`); if (s && p.rtt) s.textContent = p.rtt + ' ms'; } });
+    c.on('start', m => { if (this.game?.start.n === m.n) return; this.startGame(m); });
+    c.on('end', m => { this.results(m); });
+    c.on('cut', () => { ui.querySelector('.lost')?.remove(); ui.append(h('div.lost', 'Reconnexion')); this.finder.start(); }); c.on('back', () => { ui.querySelector('.lost')?.remove(); this.finder.stop(); });
+    c.on('no', why => { this.quit(true); this.toast(WHY[why] ?? 'Partie terminée.'); });
+  }
+  create(solo = false) {
+    this.finder.stop(); unlock(); const H = this.host = new Host({ solo }), [a, b] = pair(); this.count = undefined; H.attach(a);
+    const c = new Client({ pid: this.pid, name: this.name }); this.listen(c); c.use(b); if (solo) H.addBot();
+    if (!solo) {
+      const card = () => H.players.some(p => p.on) ? { name: this.name, n: H.players.filter(p => p.on).length } : null; let old = 0;
+      if (canWeb()) this.web = new WebHost(H.code, card, l => H.attach(l));
+      if (native) { native.cmd({ c: 'host', code: H.code, name: this.name, n: 1 }); H.on('room', () => { if (this.host !== H) return; const n = H.players.filter(p => p.on).length; if (n !== old) { old = n; native.cmd({ c: 'host', code: H.code, name: this.name, n }); } }); }
+      const off = c.on('room', () => { off(); setTimeout(() => this.client === c && this.screen === 'lobby' && this.invite(), 200); });
+    }
+    native?.cmd({ c: 'keep', on: true }); this.awake();
+  }
+  join(code) { const g = this.finder.g.get(code); return this.enter(() => reach(code, { ...(this.finder.g.get(code) ?? g)?.ways })); }
+  async enter(open) {
+    this.sheet(h('h2', 'Connexion'), h('div.scan', { style: 'margin:18px auto' }, h('u'), h('u'), h('u'))); const v = this.veil; v.fixed = true; unlock();
+    try { const link = await open(); this.finder.stop(); this.count = undefined; const c = new Client({ pid: this.pid, name: this.name }); this.listen(c); c.use(link, open); native?.cmd({ c: 'keep', on: true }); this.awake(); setTimeout(() => { if (this.veil === v) this.sheetOff(); }, 1500); }
+    catch (e) { this.sheetOff(); this.toast(WHY[e.message] ?? WHY.injoignable); if (this.screen === 'home') this.finder.start(); }
+  }
+  quit(silent) {
+    const c = this.client, H = this.host; this.client = null; this.host = null; if (c && !silent) c.leave(); this.web?.close(); this.web = null;
+    if (H) { H.close(); native?.cmd({ c: 'unhost' }); } ui.querySelector('.lost')?.remove(); ui.querySelector('.card')?.remove(); native?.cmd({ c: 'keep', on: false }); this.wake?.release().catch(() => { }); this.wake = null; this.home();
+  }
+  async awake() { if (this.client && !native && navigator.wakeLock && !document.hidden) { try { this.wake = await navigator.wakeLock.request('screen'); } catch { } } }
+}
+
+const app = window.app = new App();
+if (!native && 'serviceWorker' in navigator && location.protocol === 'https:') {
+  // Une nouvelle version s'installe en arrière-plan ; elle prend la main dès que l'accueil est affiché.
+  const had = !!navigator.serviceWorker.controller; navigator.serviceWorker.register('sw.js').catch(() => { });
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (had && app.screen === 'home' && !app.veil) location.reload(); });
+}
+console.info('Blocaille', VERSION);
+export { app };
