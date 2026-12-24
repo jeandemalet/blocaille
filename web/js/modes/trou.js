@@ -5,15 +5,15 @@ import { Arena, Ghost, LATE, kinds, radius, seat, TAU, PAL, tint, tilt, rgb } fr
 
 /* ---------- Trou noir ----------
  * Chaque joueur est un trou qui avale la ville, du plot au gratte-ciel. La ville naît de la graine ; l'hôte dit qui a eu quoi. */
-const field = n => 18 + n * 2.6, SAFE = 1800, FALL = 620;
-export const wide = m => Math.min(4.6, .8 + .086 * Math.sqrt(m));
+const field = n => 27 + n * 3.6, SAFE = 1800, FALL = 620;
+export const wide = m => Math.min(6, .8 + .086 * Math.sqrt(m));
 const pace = r => 4.9 + r * .55;
 /** need : rayon de trou nécessaire. v : points. */
 const KIND = {
-  plot: { need: .24, v: 1 }, borne: { need: .26, v: 1 }, poubelle: { need: .3, v: 1 }, buisson: { need: .5, v: 2 }, lampe: { need: .55, v: 2 }, banc: { need: .7, v: 2 }, arbre: { need: .82, v: 3 }, sapin: { need: .9, v: 4 },
+  plot: { need: .24, v: 1 }, caisse: { need: .34, v: 1 }, parasol: { need: .78, v: 3 }, fontaine: { need: 1.5, v: 14 }, reservoir: { need: 2, v: 28 }, borne: { need: .26, v: 1 }, poubelle: { need: .3, v: 1 }, buisson: { need: .5, v: 2 }, lampe: { need: .55, v: 2 }, banc: { need: .7, v: 2 }, arbre: { need: .82, v: 3 }, sapin: { need: .9, v: 4 },
   auto: { need: 1.06, v: 6 }, camion: { need: 1.3, v: 9 }, kiosque: { need: 1.35, v: 9 }, maison: { need: 1.75, v: 18 }, immeuble: { need: 2.35, v: 40 }, tour: { need: 3, v: 75 },
 };
-const TALL = { maison: 1, immeuble: 3, tour: 5.5 }, HUES = [1, 2, 3, 4, 5, 6, 7], FOUR = [[-1, -1], [1, 1], [-1, 1], [1, -1]];
+const TALL = { maison: 1, reservoir: 2.4, immeuble: 3, tour: 5.5 }, HUES = [1, 2, 3, 4, 5, 6, 7], FOUR = [[-1, -1], [1, 1], [-1, 1], [1, -1]];
 export function city(seed, R) {
   const r = rng(mix(seed, 4100)), l = [], m = Math.ceil(R / 8), add = (k, x, z, a = 0) => { if (Math.hypot(x, z) < R - KIND[k].need - .9) l.push({ i: l.length, k, x, z, a, c: r.pick(HUES), h: r(), ...KIND[k] }); };
   for (let i = -m; i < m; i++) for (let j = -m; j < m; j++) {
@@ -21,11 +21,13 @@ export function city(seed, R) {
     if (q < .2) { add('tour', X, Z); for (const [u, v] of FOUR) add(r.pick(['buisson', 'borne', 'poubelle']), X + u * 2.3, Z + v * 2.3); }
     else if (q < .44) { add('immeuble', ...at(-.9, -.8), A); add('arbre', ...at(1.9, 1.8)); add('banc', ...at(1.9, -.4), A + Math.PI / 2); add('buisson', ...at(-.8, 2.1)); add('buisson', ...at(-1.8, 2.1)); add('plot', ...at(1.9, -2)); }
     else if (q < .74) for (const [u, v] of FOUR) { if (r() < .74) add('maison', X + u * 1.4, Z + v * 1.4, r.int(4) * Math.PI / 2); else { add('sapin', X + u * 1.4, Z + v * 1.4); add('buisson', X + u * 1.4 + .8, Z + v * 1.4 + .5); } }
-    else if (q < .9) { for (let n = 0; n < 7; n++) add(r() < .6 ? 'arbre' : 'sapin', X + r.range(-2.2, 2.2), Z + r.range(-2.2, 2.2)); for (let n = 0; n < 4; n++) add(r() < .5 ? 'buisson' : 'banc', X + r.range(-2.2, 2.2), Z + r.range(-2.2, 2.2), r() * TAU); }
-    else { for (let n = 0; n < 6; n++) add('auto', ...at((n % 3 - 1) * 1.6, n < 3 ? -1.4 : 1.4), A + Math.PI / 2); add('kiosque', X, Z, A); }
+    else if (q < .9) { if (r() < .5) add('fontaine', X, Z); else add('reservoir', X, Z); for (let n = 0; n < 3; n++) add('parasol', ...at((n - 1) * 1.7, 2.1)); for (let n = 0; n < 7; n++) { const b = r() * TAU, d = r.range(1.7, 2.6); add(r() < .6 ? 'arbre' : 'sapin', X + Math.cos(b) * d, Z + Math.sin(b) * d); } for (let n = 0; n < 4; n++) add(r() < .5 ? 'buisson' : 'banc', X + r.range(-2.2, 2.2), Z + r.range(-2.2, 2.2), r() * TAU); }
+    else { for (let n = 0; n < 6; n++) add('auto', ...at((n % 3 - 1) * 1.6, n < 3 ? -1.4 : 1.4), A + Math.PI / 2); add('kiosque', X, Z, A); for (const u of [-1, 1]) add('parasol', ...at(u * 1.7, 0)); }
     // La rue : lampadaires au coin, voitures garées, plots en ligne
     add('lampe', X - 2.55, Z - 2.55); add('lampe', X + 2.55, Z + 2.55, Math.PI);
     for (const e of [0, 1]) { const f = r.range(-2, 2), on = r(), x = e ? X + f : X - 3.45, z = e ? Z - 3.45 : Z + f, a = e ? 0 : Math.PI / 2; if (on < .42) add('auto', x, z, a); else if (on < .52) add('camion', x, z, a); else if (on < .8) for (let n = -1; n < 2; n++) add('plot', e ? x + n * .7 : x, e ? z : z + n * .7); else add('poubelle', x, z); }
+    // Les trottoirs : de quoi manger dès le départ, en petits tas
+    for (let n = 0; n < 3; n++) { const e = r.int(4) * Math.PI / 2, f = r.range(-1.9, 1.9), x = X + Math.cos(e) * 2.62 - Math.sin(e) * f, z = Z + Math.sin(e) * 2.62 + Math.cos(e) * f, k = r.pick(['caisse', 'caisse', 'plot', 'borne', 'buisson']); add(k, x, z, r() * TAU); if (k !== 'buisson') { add(k, x - Math.sin(e) * .55, z + Math.cos(e) * .55, r() * TAU); if (r() < .5) add(k, x + Math.sin(e) * .55, z - Math.cos(e) * .55, r() * TAU); } }
   }
   return l;
 }
@@ -34,7 +36,7 @@ const fits = (o, r, x, z) => o.need <= r && Math.hypot(o.x - x, o.z - z) < r - o
 const base = {
   id: 'trou', name: 'Trou noir', arena: true, referee: true,
   server(s, k) {
-    const R0 = field(s.ids.length), L = city(s.seed, R0), gone = new Set(), S = {}, small = L.filter(o => o.v < 7); let grow = 0; for (const i of s.ids) S[i] = { on: false, m: 0, x: 0, z: 0, safe: 0 };
+    const R0 = field(s.ids.length), L = city(s.seed, R0), gone = new Set(), S = {}; let grow = 0; for (const i of s.ids) S[i] = { on: false, m: 0, x: 0, z: 0, safe: 0 };
     const birth = (id, first) => {
       let [x, z] = seat(s.ids.length, s.ids.indexOf(id), R0 * .62); x = Math.round(x / 8) * 8; z = Math.round(z / 8) * 8;
       if (!first) { let top = -1; for (let i = 0; i < 24; i++) { const b = s.rng() * TAU, d = Math.sqrt(s.rng()) * (radius(k, R0, s.t()) - 2), X = Math.cos(b) * d, Z = Math.sin(b) * d, q = Math.min(99, ...s.ids.filter(o => S[o].on).map(o => Math.hypot(S[o].x - X, S[o].z - Z) - wide(S[o].m))); if (q > top) { top = q; x = X; z = Z; } } }
@@ -54,7 +56,8 @@ const base = {
       tick(t) {
         const R = radius(k, R0, t), now = s.now(), l = s.ids.filter(i => S[i].on); if (k.one) for (const o of L) if (Math.hypot(o.x, o.z) > R) gone.add(o.i);
         for (const a of l) for (const b of l) { const A = S[a], B = S[b], ra = wide(A.m), rb = wide(B.m); if (a !== b && A.on && B.on && ra > rb * 1.1 && now > B.safe && Math.hypot(A.x - B.x, A.z - B.z) < ra - rb * .3) die(b, a); }
-        if (t > grow) { grow = t + .5; const n = small.filter(o => gone.has(o.i) && Math.hypot(o.x, o.z) < R - 1 && l.every(i => Math.hypot(S[i].x - o.x, S[i].z - o.z) > wide(S[i].m) + 2.5)); if (n.length > small.length * .3) { const u = s.rng.shuffle(n).slice(0, 3).map(o => o.i); for (const i of u) gone.delete(i); s.all({ u }); } }
+        if (t > grow) { grow = t + .5; const n = L.filter(o => gone.has(o.i) && Math.hypot(o.x, o.z) < R - 1 && l.every(i => Math.hypot(S[i].x - o.x, S[i].z - o.z) > wide(S[i].m) + 5)); if (n.length > L.length * .1) { const u = s.rng.shuffle(n).slice(0, 3 + s.ids.length).map(o => o.i); // la ville repousse, loin des trous
+          for (const i of u) gone.delete(i); s.all({ u }); } }
       },
     };
   },
@@ -80,7 +83,7 @@ const base = {
 };
 export const trou = kinds(base, ['Tu es un trou : avale la ville pour grandir, puis avale les autres trous.', 'Une seule vie, et la ville s\'effondre par les bords. Le dernier trou gagne.', 'Tout va plus vite, une minute pour avaler le plus possible.']);
 
-const ORANGE = rgb('#DE7B34'), RED = rgb('#C5402D'), STEEL = rgb('#8D95A2'), DARK = rgb('#2B2F37'), GREEN = rgb('#86AA5F'), SAGE = rgb('#9DB86E'), PINE = rgb('#72A06A'), WOOD = rgb('#9A6B47'), GLASS = rgb('#5D7C93'), LAMP = rgb('#F6DE9A');
+const ORANGE = rgb('#DE7B34'), RED = rgb('#C5402D'), STEEL = rgb('#8D95A2'), DARK = rgb('#2B2F37'), GREEN = rgb('#86AA5F'), SAGE = rgb('#9DB86E'), PINE = rgb('#72A06A'), WOOD = rgb('#9A6B47'), GLASS = rgb('#5D7C93'), LAMP = rgb('#F6DE9A'), WATER = rgb('#7FB9CC');
 class Holes extends Arena {
   constructor(g, k) { super(g, k, field(g.ids.length)); this.L = city(g.seed, this.R0); for (const o of this.L) o.t = o.back = 0; this.S = Object.fromEntries(g.ids.map(i => [i, { on: false, m: 0, r: 0, gh: new Ghost(), x: 0, z: 0, safe: 0, vx: 0, vz: 0 }])); this.sc.ground.mode = 1; this.run = 0; this.next = 1.2; }
   sink(o, id) { if (!o.t) { o.t = performance.now(); o.by = id; } }
@@ -123,6 +126,10 @@ class Holes extends Arena {
     const P = PAL[o.c], G = o.c % 2 ? GREEN : SAGE;
     switch (o.k) {
       case 'plot': put('box', 0, 0, 0, .34, .06, .34, ORANGE, .02); put('cone', 0, .05, 0, .24, .44, .24, ORANGE, .01, 2); break;
+      case 'caisse': put('box', 0, 0, 0, .46, .42, .46, WOOD, .03); put('box', 0, .4, 0, .36, .05, .36, tint(WOOD, .3), .01); break;
+      case 'parasol': put('cyl', 0, 0, 0, .07, 1.15, .07, DARK, .01); put('cone', 0, .95, 0, 1.35, .42, 1.35, P, 0, 2); put('cyl', 0, 0, 0, .62, .34, .62, tint(P, .6), .04); break;
+      case 'fontaine': put('cyl', 0, 0, 0, 2.3, .4, 2.3, STEEL, .06); put('cyl', 0, .3, 0, 1.96, .13, 1.96, WATER, .01); put('cyl', 0, .3, 0, .34, .7, .34, STEEL, .04); put('cyl', 0, .96, 0, 1.05, .14, 1.05, STEEL, .05); put('ball', 0, 1.02, 0, .5, .46, .5, WATER, 0); break;
+      case 'reservoir': for (const [a, b] of FOUR) put('cyl', a * .72, 0, b * .72, .16, 2.1, .16, DARK, .02); put('cyl', 0, 2, 0, 2.5, 1.35, 2.5, P, .1); put('cyl', 0, 2.5, 0, 2.54, .3, 2.54, tint(P, .55), .02); put('cone', 0, 3.33, 0, 2.6, .8, 2.6, tint(P, -.2), 0); break;
       case 'borne': put('cyl', 0, 0, 0, .24, .5, .24, RED, .04); put('ball', 0, .4, 0, .24, .24, .24, RED, 0); break;
       case 'poubelle': put('cyl', 0, 0, 0, .34, .5, .34, STEEL, .03); put('cyl', 0, .48, 0, .4, .08, .4, DARK, .02); break;
       case 'buisson': put('ball', 0, -.06, 0, .72, .62, .72, G, 0); put('ball', .26, -.05, .1, .46, .42, .46, tint(G, .12), 0); break;
