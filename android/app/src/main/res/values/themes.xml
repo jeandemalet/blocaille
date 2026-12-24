@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.Blocaille" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/fond</item>
+        <item name="android:colorAccent">#2C54A6</item>
+        <item name="android:windowLightStatusBar">true</item>
+    </style>
+    <color name="fond">#E6E8EB</color>
+</resources>

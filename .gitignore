@@ -1,0 +1,14 @@
+*.iml
+.gradle/
+.kotlin/
+local.properties
+.idea/
+build/
+captures/
+__pycache__/
+
+# Clé de signature et mots de passe : hors du dépôt (~/.signing/blocaille/)
+*.keystore
+*.jks
+signing.properties
+keystore.properties

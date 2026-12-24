@@ -1,0 +1,160 @@
+import { Emitter, rng, mix, newSeed } from '../core/util.js';
+import { MODES, byId } from '../modes/index.js';
+import { PROTO } from '../version.js';
+
+export const MAX = 6;
+const BOTS = ['Anni', 'Paul', 'Gunta', 'Oskar', 'Marcel', 'Otti'];
+const LEAD = 4600;                       // carte de règle, puis 3, 2, 1
+const clean = s => String(s ?? '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 14) || 'Joueur';
+export const newCode = () => Array.from({ length: 4 }, () => 'ABCDEFGHJKLMNPRSTUVWXYZ'[Math.random() * 23 | 0]).join('');
+
+/** La partie, tenue par un seul téléphone : joueurs, manches, scores. Les autres s'y relient. */
+export class Host extends Emitter {
+  constructor({ solo = false } = {}) {
+    super(); this.code = newCode(); this.solo = solo; this.players = []; this.links = new Map(); this.phase = 'lobby'; this.sel = MODES[0].id; this.cup = null; this.cupN = 0; this.rounds = 0;
+    this.clock = setInterval(() => this.tick(), 33);
+  }
+  now() { return performance.now(); }
+  attach(link) {
+    this.links.set(link, { seen: this.now(), id: -1 });
+    link.onmsg = s => { const l = this.links.get(link); if (!l) return; l.seen = this.now(); let m; try { m = JSON.parse(s); } catch { return; } this.recv(link, l, m); };
+    link.onclose = () => this.gone(link);
+  }
+  recv(link, l, m) {
+    if (m.t === 'pi') return link.send(JSON.stringify({ t: 'po', a: m.a, b: this.now() }));
+    if (m.t === 'hi') return this.hello(link, l, m);
+    const p = this.players.find(p => p.id === l.id); if (!p || p.link !== link) return;
+    if (m.t === 'g') this.round?.recv(p.id, m);
+    else if (m.t === 'vote') { p.vote = byId(m.m)?.id ?? null; this.sync(); }
+    else if (m.t === 'rtt') p.rtt = Math.round(+m.v) || 0;
+    else if (m.t === 'bye') this.drop(p.id);
+  }
+  hello(link, l, m) {
+    const no = why => { link.send(JSON.stringify({ t: 'no', why })); setTimeout(() => { this.links.delete(link); link.close(); }, 400); };
+    if (m.p !== PROTO) return no('version');
+    let p = this.players.find(p => p.pid === m.pid && !p.bot);
+    if (!p) {
+      let id = [...Array(MAX).keys()].find(i => !this.players.some(p => p.id === i));
+      if (id === undefined) { const b = this.phase === 'lobby' && this.players.findLast(p => p.bot); if (!b) return no('plein'); id = b.id; this.players = this.players.filter(x => x !== b); }
+      p = { id, pid: m.pid, wins: 0, pts: 0 }; this.players.push(p); this.players.sort((a, b) => a.id - b.id);
+    } else if (p.link && p.link !== link) { const old = p.link; this.links.delete(old); old.onclose = null; old.close(); }
+    p.name = clean(m.name); p.on = true; p.link = link; p.via = link.kind; l.id = p.id;
+    this.tell(p, { t: 'ok', id: p.id, code: this.code }); this.sync();
+    if (this.round) this.tell(p, this.round.start);
+  }
+  gone(link) {
+    const l = this.links.get(link); this.links.delete(link); const p = this.players.find(p => p.link === link); if (!l || !p) return;
+    p.on = false; p.link = null; p.off = this.now();
+    if (this.phase === 'lobby') setTimeout(() => { if (!p.on && this.phase === 'lobby') this.drop(p.id); }, 20000);
+    this.sync();
+  }
+  drop(id) {
+    const p = this.players.find(p => p.id === id); if (!p) return;
+    this.players = this.players.filter(x => x !== p); this.round?.left(id);
+    if (p.link) { this.tell(p, { t: 'no', why: 'sorti' }); const k = p.link; this.links.delete(k); k.onclose = null; setTimeout(() => k.close(), 300); }
+    this.sync();
+  }
+  tell(p, o) { p.link?.send(JSON.stringify(o)); }
+  all(o, but = -1) { const s = JSON.stringify(o); for (const p of this.players) if (p.link && p.id !== but) p.link.send(s); }
+  sync() {
+    this.all({ t: 'room', code: this.code, solo: this.solo, phase: this.phase, sel: this.sel, cupN: this.cupN, cup: this.cup && { i: this.cup.i, n: this.cup.modes.length }, players: this.players.map(p => ({ id: p.id, name: p.name, bot: !!p.bot, lv: p.lv ?? 1, on: !!p.on || !!p.bot, wins: p.wins, pts: p.pts, vote: p.vote ?? null, via: p.via, rtt: p.rtt ?? 0 })) });
+    this.emit('room');
+  }
+  // Commandes de l'hôte
+  select(id) { this.sel = id; this.cupN = 0; this.sync(); }
+  setCup(n) { this.cupN = n; this.sync(); }
+  addBot(level = .55) {
+    const id = [...Array(MAX).keys()].find(i => !this.players.some(p => p.id === i)); if (id === undefined) return;
+    this.players.push({ id, pid: 'bot' + id, bot: true, level, name: BOTS.find(n => !this.players.some(p => p.name === n)), wins: 0, pts: 0 }); this.players.sort((a, b) => a.id - b.id); this.sync();
+  }
+  play() {
+    if (this.round) return;
+    if (this.cupN) { for (const p of this.players) p.pts = 0; this.cup = { i: 0, modes: rng(newSeed()).shuffle(MODES.map(m => m.id)).slice(0, this.cupN) }; this.launch(this.cup.modes[0]); }
+    else { this.cup = null; this.launch(this.sel); }
+  }
+  launch(id) {
+    clearTimeout(this.auto); const who = this.players.filter(p => p.on || p.bot); if (!who.length) return;
+    this.phase = 'play'; for (const p of this.players) p.vote = null; this.round = new Round(this, byId(id), who, ++this.rounds); this.sync(); this.all(this.round.start); this.round.logic.init?.();
+  }
+  finished(end) {
+    this.round = null; this.phase = 'end'; let last = false;
+    if (this.cup) { last = this.cup.i >= this.cup.modes.length - 1; for (const e of end) { const p = this.players.find(p => p.id === e.id); if (p) p.pts += e.pts; } }
+    else for (const e of end) { const p = this.players.find(p => p.id === e.id); if (p && e.place === 1 && end.length > 1 && !end.every(x => x.place === 1)) p.wins++; }
+    this.all({ t: 'end', rank: end, last, wait: this.cup && !last ? 7000 : 0 }); this.sync();
+    if (this.cup && !last) this.auto = setTimeout(() => this.next(), 7000);
+  }
+  /** Suite de la coupe, revanche, ou retour au salon. */
+  next() { if (this.phase !== 'end') return; if (this.cup) { if (this.cup.i < this.cup.modes.length - 1) this.launch(this.cup.modes[++this.cup.i]); else this.lobby(); } else this.launch(this.sel); }
+  lobby() { clearTimeout(this.auto); this.round?.stop(); this.round = null; this.cup = null; this.phase = 'lobby'; this.players = this.players.filter(p => p.on || p.bot); this.sync(); }
+  tick() {
+    const now = this.now();
+    for (const [link, l] of this.links) if (link.kind !== 'local' && now - l.seen > 9000) { link.onclose = null; try { link.close(); } catch { } this.gone(link); }
+    this.round?.tick(now);
+    if (this.phase === 'lobby' && now - (this.pinged ?? 0) > 2500) { this.pinged = now; this.sync(); }
+  }
+  close() { clearTimeout(this.auto); clearInterval(this.clock); this.round?.stop(); for (const p of this.players) this.tell(p, { t: 'no', why: 'fini' }); setTimeout(() => { for (const k of this.links.keys()) { k.onclose = null; k.close(); } this.links.clear(); }, 300); }
+}
+
+/** Une manche côté hôte : relais des messages, scores, éliminations, fin. */
+class Round {
+  constructor(host, mode, who, n) {
+    this.h = host; this.mode = mode; this.n = n; this.seed = newSeed(); this.at = host.now() + LEAD; this.secs = mode.secs ?? 0; this.ids = who.map(p => p.id);
+    this.score = {}; this.outs = []; this.fin = new Set(); this.jobs = []; this.gone = new Set(); for (const i of this.ids) this.score[i] = 0;
+    this.start = { t: 'start', n, mode: mode.id, seed: this.seed, at: this.at, secs: this.secs, who: this.ids };
+    const s = this.s = {
+      ids: this.ids, seed: this.seed, rng: rng(mix(this.seed, 77)), at: this.at, now: () => host.now(), t: () => (host.now() - this.at) / 1000,
+      all: d => this.post(-1, null, d), to: (id, d) => this.post(-1, id, d),
+      set: (id, v) => { if (this.score[id] !== v) { this.score[id] = v; this.dirty = true; } }, add: (id, v) => s.set(id, (this.score[id] ?? 0) + v), score: this.score,
+      out: id => this.out(id), alive: () => this.ids.filter(i => !this.outs.includes(i)), after: (sec, f) => this.jobs.push({ at: host.now() + sec * 1000, f }), end: (wait = .9) => this.close(wait),
+    };
+    this.bots = new Map();
+    for (const p of who) if (p.bot) {
+      const b = { id: p.id, level: p.level, seed: this.seed, rng: rng(mix(this.seed, 100 + p.id)), secs: this.secs, ids: this.ids, now: s.now, at: this.at, t: s.t, foes: () => s.alive().filter(i => i !== p.id), live: () => !this.over && !this.outs.includes(p.id) };
+      const via = (d, x) => queueMicrotask(() => this.recv(p.id, { d, ...x }));
+      Object.assign(b, { send: d => via(d), to: (id, d) => via(d, { to: id }), cast: d => via(d, { all: 1 }), score: v => via(null, { s: v }), out: () => via(null, { out: 1 }), snap: m => via(null, { m }) });
+      this.bots.set(p.id, mode.bot(b));
+    }
+    this.logic = mode.server?.(s) ?? {};
+  }
+  /** from -1 : l'arbitre. to null : tout le monde. */
+  post(from, to, d, but = -1) {
+    const o = { t: 'g', f: from, d };
+    if (to === null) { this.h.all(o, but); for (const [id, b] of this.bots) if (id !== but) b.on?.(from, d); }
+    else if (this.bots.has(to)) this.bots.get(to).on?.(from, d); else { const p = this.h.players.find(p => p.id === to); if (p) this.h.tell(p, o); }
+  }
+  recv(id, m) {
+    if (this.dead || !this.ids.includes(id) || (m.n && m.n !== this.n)) return;
+    if (m.s !== undefined && !this.outs.includes(id)) { this.score[id] = +m.s || 0; this.dirty = true; }
+    if (m.m !== undefined) this.h.all({ t: 'mini', f: id, m: m.m }, id);
+    if (m.fin) { this.fin.add(id); return; }
+    if (m.out) this.out(id);
+    if (m.d == null) return;
+    if (m.to !== undefined) this.post(id, m.to, m.d); else if (m.all) this.post(id, null, m.d, id); else if (!this.over) this.logic.on?.(id, m.d);
+  }
+  out(id) { if (this.outs.includes(id) || this.over) return; this.outs.push(id); this.dirty = true; this.logic.lost?.(id); this.flush(); }
+  left(id) { if (!this.ids.includes(id)) return; this.gone.add(id); if (this.mode.last || this.mode.server) this.out(id); this.fin.add(id); }
+  flush() { this.dirty = false; this.sent = this.h.now(); this.h.all({ t: 'sc', s: this.score, o: this.outs }); }
+  close(wait = 0) { if (this.over) return; this.over = this.h.now() + wait * 1000; this.h.all({ t: 'over', wait }); this.flush(); }
+  tick(now) {
+    if (this.dead) return;
+    if (this.over) {
+      const humans = this.h.players.filter(p => p.on && !p.bot && this.ids.includes(p.id));
+      if (now > this.over && (humans.every(p => this.fin.has(p.id)) || now > this.over + 1200)) this.finish(); return;
+    }
+    const t = (now - this.at) / 1000;
+    for (const j of [...this.jobs]) if (now >= j.at) { this.jobs.splice(this.jobs.indexOf(j), 1); if (!this.over) j.f(); }
+    if (t < 0) return;
+    this.logic.tick?.(t); for (const [id, b] of this.bots) if (!this.outs.includes(id)) b.tick?.(t);
+    if (this.dirty && now - (this.sent ?? 0) > 90) this.flush();
+    if (this.secs && t >= this.secs) this.close(0);
+    else if (this.mode.last && this.s.alive().length <= (this.ids.length > 1 ? 1 : 0)) this.close(1.1);
+  }
+  finish() {
+    this.dead = true; const last = this.mode.last, key = i => { const o = this.outs.indexOf(i); return [last ? (o < 0 ? 99 : o) : (this.gone.has(i) ? -1 : 0), this.score[i] ?? 0]; };
+    const l = this.ids.map(id => ({ id, k: key(id), score: this.score[id] ?? 0 })).sort((a, b) => b.k[0] - a.k[0] || b.k[1] - a.k[1]);
+    l.forEach((e, i) => { e.place = i && e.k[0] === l[i - 1].k[0] && e.k[1] === l[i - 1].k[1] ? l[i - 1].place : i + 1; });
+    for (const e of l) { e.pts = l.filter(x => x.place > e.place).length + (e.place === 1 && l.length > 2 ? 1 : 0); delete e.k; }
+    this.h.finished(l);
+  }
+  stop() { this.dead = true; }
+}
