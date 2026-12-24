@@ -1,6 +1,8 @@
 // Les explications : une phrase ou deux et une petite boucle dessinée par jeu, pour l'accueil et le salon.
 import { T, COL, BOMB, block, rrect, text, heart, shade } from './core/theme.js';
 import { clamp, ease, lerp } from './core/util.js';
+import { sweet } from './modes/cascade.js';
+import { power } from './modes/remparts.js';
 
 export const HOW = {
   serpents: 'Ton serpent avance toujours. Mange les lumières pour grandir et coupe la route aux autres : une tête qui touche un corps éclate, et il ne reste qu\'à se servir.',
@@ -15,13 +17,15 @@ export const HOW = {
   noir: 'Les blocs s\'effacent dès qu\'ils sont posés. Il faut se souvenir de la grille pour finir les lignes.',
   silhouette: 'Une forme grise, quelques pièces : remplis-la exactement. Le premier qui finit prend le plus de points.',
   fusion: 'Glisse pour pousser tous les blocs. Deux pareils n\'en font plus qu\'un, qui vaut le double. Un 64 envoie une pierre chez un autre.',
-  remparts: 'Chacun défend son côté avec une raquette. Une balle manquée casse un bloc du mur, la suivante au même endroit te sort. Cinq renvois de suite réparent un bloc.',
+  remparts: 'Chacun défend son côté. Une balle manquée abîme ton mur, et si elle passe par un trou, tu sors. Vise les bonus avec la balle : éclair qui fige les autres, balles en plus, ralenti, grande raquette, bouclier, boule de feu.',
+  piano: 'Les mêmes touches pour tous, au même instant, de plus en plus vite. Touche les courtes, tiens les longues jusqu\'au bout, suis les glissières sans lever le doigt. Une touche ratée ou à côté coûte une vie, et le dernier debout gagne.',
+  'piano-course': 'Le clavier avance à ton rythme. Le premier à cent cinquante points gagne, mais une fausse note t\'arrête une seconde. Les autres montent sur le côté.',
+  cascade: 'Échange deux formes voisines pour en aligner trois. Quatre donnent une fusée, un coude une bombe, cinq une étoile. Les armes et les cascades envoient des pierres chez un autre.',
   ruche: 'Prends les cases à côté des tiennes. Celles des autres se prennent aussi, pour deux fois plus d\'énergie, et tout ce qui n\'est plus relié à une base tombe. Les losanges valent trois.',
   ronde: 'Tu poursuis l\'un, l\'autre te poursuit. Toutes les douze secondes, la ronde s\'inverse. Les éclairs font courir plus vite.',
   trainees: 'Tu avances sans t\'arrêter en laissant une trace qui s\'efface derrière toi, de plus en plus longue. Glisse pour tourner et coupe la route aux autres.',
   corde: 'Un bloc au milieu, une corde pour chacun. Touche en mesure pour tirer. À trois, on s\'allie contre un, puis on se trahit.',
   tour: 'L\'étage va et vient, touche pour le lâcher. Ce qui dépasse tombe et la tour s\'amincit. Raté, tu ne perds qu\'un étage.',
-  eclats: 'Touche un groupe de même couleur pour le faire éclater. Plus il est gros, plus il rapporte.',
   'fusion-sprint': 'Le premier qui fabrique un bloc 256 gagne. Tu vois la grille des autres, chiffres compris, et qui s\'en approche.',
   'fusion-sursis': 'Ton temps fond, de plus en plus vite. Chaque fusion t\'en rend, et à partir de 32 tu en prends à un autre. Le dernier à en avoir gagne.',
   'dix-cible': 'Une seule grille pour tous, et un nombre à faire. Entoure des chiffres qui le donnent : le premier prend les cases, et le nombre change.',
@@ -113,7 +117,7 @@ const D = {
   remparts: [3.6, (c, t) => {
     const V = [0, 1, 2].map(i => { const a = Math.PI / 2 + (i + .5) * Math.PI * 2 / 3; return [50 + Math.cos(a) * 54, 62 + Math.sin(a) * 54]; }), side = i => [V[(i + 2) % 3], V[i]], on = (i, k, d = 0) => { const [a, b] = side(i), m = [lerp(a[0], b[0], k), lerp(a[1], b[1], k)], l = Math.hypot(50 - m[0], 62 - m[1]); return [m[0] + (50 - lerp(a[0], b[0], .5)) / 27 * d, m[1] + (62 - lerp(a[1], b[1], .5)) / 27 * d]; };
     const S = [.5, .62, .4], hitAt = i => on(i, S[i], 11), p = Math.floor(t / 1.2), k = t % 1.2 / 1.2, A = hitAt(p), B = hitAt((p + 1) % 3); for (let i = 0; i < 3; i++) for (let u = 0; u < 5; u++) line(c, COL[DUO[i]], 5, on(i, .06 + u * .178, 1), on(i, .16 + u * .178, 1));
-    for (let i = 0; i < 3; i++) { const w = (i - t / 1.2 + 3.5) % 3 - .5, x = S[i] + Math.sin(clamp(w, 0, 1) * 3.14) * .16; line(c, i ? COL[DUO[i]] : T.ink, 4, on(i, x - .11, 8), on(i, x + .11, 8)); } const x = lerp(A[0], B[0], k), y = lerp(A[1], B[1], k); c.save(); c.translate(x, y); c.rotate(t * 5); block(c, -4.5, -4.5, 9, BOMB); c.restore();
+    for (let i = 0; i < 3; i++) { const w = (i - t / 1.2 + 3.5) % 3 - .5, x = S[i] + Math.sin(clamp(w, 0, 1) * 3.14) * .16; line(c, i ? COL[DUO[i]] : T.ink, 4, on(i, x - .11, 8), on(i, x + .11, 8)); } const x = lerp(A[0], B[0], k), y = lerp(A[1], B[1], k); box(c, 42, 54, 16, 16, 5, COL[3]); power(c, 'eclair', 50, 62, 5.6, '#16181D'); dot(c, x, y, 4.4, COL[DUO[p % 3]]); dot(c, x, y, 3, T.ink);
   }],
   ruche: [4, (c, t) => {
     const L = [[0, 2, 0, 0], [-2, 0, 1, 0], [2, -2, 2, 0], [0, 1, 0, .4], [-1, 0, 1, .55], [1, -1, 2, .7], [1, 1, 0, .9], [-1, 1, 0, 1.2], [-2, 1, 1, 1.35], [0, -1, 2, 1.5], [2, -1, 2, 1.7], [2, 0, 0, 1.9], [-1, -1, 1, 2.1], [1, 0, 0, 2.3], [0, 0, 0, 2.55], [-2, 2, 0, 2.7], [0, -2, 1, 2.8], [1, -2, 2, 2.9], [-1, 2, 0, 3]];
@@ -135,9 +139,21 @@ const D = {
     const F = [[25, 50, 5], [25, 50, 1], [30, 45, 3], [30, 39, 2], [34, 35, 6]], n = Math.min(4, 1 + Math.floor(t / 1.2)), k = (t % 1.2) / 1.2; box(c, 0, 90, 100, 10, 2, T.cell); for (let i = 0; i < n + 1 && i < F.length; i++) { const [x, w, col] = F[i], last = i === n, W = last ? F[i - 1][1] : w, X = last ? x + Math.sin(k * 9.4) * 26 * (1 - io(k, .4, .75)) - (i % 2 && i > 2 ? 0 : 0) : x; if (last && t > 3.6) break; box(c, last ? X : x, 76 - i * 15, W, 14, 1.5, COL[col]); }
     if (n > 2) { const p = t - 2.4, [x, w] = [69, 6]; box(c, x + p * 8, 31 + p * p * 160, w, 13, 1, COL[2]); } if (k > .7 && n < 4) tip(c, 84, 60, 1);
   }],
-  eclats: [2.8, (c, t) => {
-    const M = [[1, 2, 2, 3], [5, 2, 2, 1], [3, 5, 2, 5], [1, 3, 5, 3]]; const k = k01(t, .8, 1.05), f = io(t, 1.05, 1.5); c.save(); c.beginPath(); c.rect(14, 14, 72, 72); c.clip(); for (let x = 0; x < 4; x++) { let gone = 0; for (let y = 3; y >= 0; y--) { const col = M[y][x]; if (col === 2) { block(c, 14 + x * 18, 14 + y * 18, 18, 2, k < .4 ? 1 + k * .3 : 1.1 * (1 - k)); gone++; } else block(c, 14 + x * 18, 14 + (y + gone * f) * 18, 18, col); } for (let i = 0; i < gone; i++) block(c, 14 + x * 18, 14 + (i - gone + gone * f) * 18, 18, [3, 1, 5][(i + x) % 3]); } c.restore();
-    if (t > .4 && t < 1) tip(c, 59, 41, k01(t, .6, .7));
+  cascade: [3.4, (c, t) => {
+    const M = [[1, 3, 5, 2], [4, 1, 2, 3], [2, 2, 5, 4], [5, 3, 1, 2]], q = 23, X = 4, Y = 4, k = io(t, .6, .85), z = 1 - k01(t, 1.05, 1.3), f = ease.io(k01(t, 1.35, 1.75)), put = (x, y, col, s = 1, kind = 0) => { if (s <= 0) return; c.save(); c.translate(X + (x + .5) * q, Y + (y + .5) * q); c.scale(s, s); sweet(c, q, col, kind); c.restore(); };
+    box(c, 1, 1, 98, 98, 10, T.bg); c.save(); c.beginPath(); c.rect(1, 1, 98, 98); c.clip(); for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) { if (y === 2 && x < 3 && x !== 2) { put(x, y, 2, z); continue; } if (y === 1 && x === 2) { put(2, 1 + k, 2, t < 1.05 ? 1 : z); continue; } if (y === 2 && x === 2) { put(2, 2 - k + f, 5); continue; } put(x, y + (x < 3 && y < 2 ? f : 0), M[y][x]); } for (let x = 0; x < 3; x++) if (t > 1.3) put(x, -1 + f, [3, 4, 1][x]); c.restore();
+    if (t > .35 && t < 1.05) tip(c, X + 2.5 * q, Y + (1.5 + k) * q + 4); const p = k01(t, 1.1, 1.9); if (p && p < 1) { c.globalAlpha = 1 - p; text(c, '+30', X + 1.5 * q, Y + 2.5 * q - p * 14, 17, T.ink, { w: 800 }); c.globalAlpha = 1; }
+  }],
+  piano: [3.2, (c, t) => {
+    const N = [0, 2, 1, 3, 1, 2, 0, 3], h = 25, S = t * 2.5, w = 23; c.save(); rrect(c, 4, 2, 92, 96, 8); c.clip(); c.fillStyle = T.bg; c.fillRect(0, 0, 100, 100); c.fillStyle = T.line; for (let i = 1; i < 4; i++) c.fillRect(4 + i * w - .5, 0, 1, 100);
+    // une courte, une longue, une glissière
+    const L = [[0, 0, 1], [1, 2, 2], [3, 0, 1, 1], [4, 1, 1, 1], [5, 2, 1], [6, 3, 1], [7, 1, 1]];
+    for (let r = -8; r < 16; r += 8) for (const [a, l, d, sl] of L) { const i = a + r, yb = 99 - (i - S) * h, y = yb - d * h, x = 4 + l * w, fg = 62, hit = yb > fg + 6, u = k01(yb, fg + 6, fg + 20); if (y > 104 || yb < 0) continue; if (sl) { c.strokeStyle = hit ? COL[1] : T.sub; c.lineWidth = 8; c.lineCap = 'round'; c.globalAlpha = hit ? 1 - u * .6 : .6; c.beginPath(); c.moveTo(x + w / 2, yb - h / 2); c.lineTo(x + w * 1.5, yb - h * 1.5); c.stroke(); c.globalAlpha = 1; } }
+    for (let r = -8; r < 16; r += 8) for (const [a, l, d] of L) { const i = a + r, yb = 99 - (i - S) * h, y = yb - d * h, x = 4 + l * w, fg = 62, hit = yb > fg + 6, u = k01(yb, fg + 6, fg + 20); if (y > 104 || yb < 0) continue; c.globalAlpha = hit && d < 2 ? 1 - u * .72 : 1; box(c, x + 1.2, y + 1.2, w - 2.4, d * h - 2.4, 3, hit && d < 2 ? COL[1] : T.ink); if (d > 1 && hit) box(c, x + 1.2, Math.max(y + 1.2, fg), w - 2.4, yb - Math.max(y + 1.2, fg) - 1.2, 3, COL[1]); c.globalAlpha = 1; if (yb > fg && y < fg) tip(c, x + w / 2, fg + 3); } c.restore();
+  }],
+  'piano-course': [3.2, (c, t) => {
+    const N = [0, 2, 1, 3, 1, 2, 0, 3], h = 25, b = t * 2.5, S = Math.floor(b) + ease.out(k01(b % 1, 0, .5)), w = 18; c.save(); rrect(c, 2, 2, 72, 96, 8); c.clip(); c.fillStyle = T.bg; c.fillRect(0, 0, 100, 100); c.fillStyle = T.line; for (let i = 1; i < 4; i++) c.fillRect(2 + i * w - .5, 0, 1, 100);
+    for (let i = -1; i < 14; i++) { const y = 56 - (i - S) * h, hit = i < b; if (y > 104 || y < -h) continue; const x = 2 + N[(i + 8) % 8] * w; c.globalAlpha = hit ? .3 : 1; box(c, x + 1, y + 1, w - 2, h - 2, 3, hit ? COL[1] : T.ink); c.globalAlpha = 1; } c.restore(); box(c, 85, 6, 4, 88, 2, T.cell); [[2, .62, .1], [3, .5, .22], [1, .78, .02]].forEach(([col, v, o]) => block(c, 80, 84 - (o + t / 3.2 * v) * 80, 14, col));
   }],
   dix: [3, (c, t) => { const N = [[4, 7, 2], [3, 1, 6], [2, 4, 5]], k = io(t, .6, 1.3), z = k01(t, 1.7, 1.95), on = t > .5 && t < 1.7; for (let y = 0; y < 3; y++) for (let x = 0; x < 3; x++) { const hit = y > 0 && x < 2, sel = on && hit && (x < 1 + k + .01 || !x) && (y < 2 || k > .5), s = hit ? 26 * (1 - z) : 26; if (s < 1) continue; const full = sel && k > .95; box(c, 23 + x * 27 - s / 2, 23 + y * 27 - s / 2, s, s, 5, full ? COL[2] : sel ? T.ink : T.cell); text(c, String(N[y][x]), 23 + x * 27, 24 + y * 27, s * .5, full ? '#fff' : sel ? T.bg : T.ink, { w: 700 }); } if (on) tip(c, 23 + k * 27, 50 + k * 27); if (k > .95 && t < 1.7) { box(c, 26, 22, 22, 15, 4, COL[2]); text(c, '10', 37, 30, 11, '#fff', { w: 800 }); } }],
   'dix-cible': [4, (c, t) => {
