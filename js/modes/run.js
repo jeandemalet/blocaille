@@ -7,9 +7,9 @@ const DX = [0, 1, 0, -1], DY = [-1, 0, 1, 0];
 /* ---------- Traînées ----------
  * Chaque téléphone avance le sien sur l'horloge commune : aucun retard sous le doigt.
  * L'hôte tranche : une case appartient à qui y est entré le premier. */
-const TW = 24, TH = 32, ROUNDS = 5, SPEED = [122, 110, 98, 88, 78];
-/** Longueur d'une trace au pas k : elle s'efface par la queue, mais s'allonge avec le temps pour que la manche finisse. */
-const life = k => 20 + (k / 7 | 0);
+const TW = 24, TH = 32, ROUNDS = 4, SPEED = [116, 102, 90, 80];
+/** Longueur d'une trace au pas k : elle s'efface par la queue, mais s'allonge, puis de plus en plus vite, pour que la manche finisse. */
+const len = k => 18 + k / 6 + Math.max(0, k - 50) * .6, life = k => len(k) | 0, tail = k => Math.max(0, k - len(k) - 1);
 function starts(ids, k) {
   const n = ids.length; return ids.map((id, i) => { const a = (i + (k % n)) * 2 * Math.PI / n + (n === 2 ? 0 : -Math.PI / 2), tx = -Math.sin(a), ty = Math.cos(a); return { id, x: Math.round(TW / 2 + Math.cos(a) * TW * .34), y: Math.round(TH / 2 + Math.sin(a) * TH * .34), d: Math.abs(tx) > Math.abs(ty) ? (tx > 0 ? 1 : 3) : (ty > 0 ? 2 : 0) }; });
 }
@@ -91,7 +91,7 @@ class Trails {
       const gone = p.dead ? clamp((performance.now() - p.dead) / 450, 0, 1) : 0; if (gone >= 1) continue; c.globalAlpha = 1 - gone; c.strokeStyle = COL[SLOT[id]]; c.lineCap = 'round'; c.lineJoin = 'round';
       const l = p.l, f = p.wall ? 1 : clamp((now - (R.t0 + (p.k - 1) * R.dt)) / R.dt, 0, 1), e = this.pos(l.at(-1)), b = this.pos(l.at(-2) ?? l[0]), hx = b.x + (e.x - b.x) * f, hy = b.y + (e.y - b.y) * f;
       // La queue glisse sans à-coup et s'affine sur ses dernières cases
-      const from = Math.max(0, p.k - life(p.k) - 1), s0 = Math.min(from, l.length - 1), A0 = this.pos(l[s0]), A1 = this.pos(l[Math.min(s0 + 1, l.length - 1)]), u = from > 0 ? f : 0, thin = from > 0 ? 7 : 0; let ox = A0.x + (A1.x - A0.x) * u, oy = A0.y + (A1.y - A0.y) * u, i = s0 + 1;
+      const from = Math.min(tail(p.k - 1) + (tail(p.k) - tail(p.k - 1)) * f, l.length - 1), s0 = Math.floor(from), A0 = this.pos(l[s0]), A1 = this.pos(l[Math.min(s0 + 1, l.length - 1)]), u = from - s0, thin = from > 0 ? 7 : 0; let ox = A0.x + (A1.x - A0.x) * u, oy = A0.y + (A1.y - A0.y) * u, i = s0 + 1;
       for (; i < l.length - 1 && i <= s0 + thin; i++) { const z = this.pos(l[i]); c.lineWidth = q * (.12 + .62 * clamp((i - s0 - u) / thin, 0, 1)); c.beginPath(); c.moveTo(ox, oy); c.lineTo(z.x, z.y); c.stroke(); ox = z.x; oy = z.y; }
       c.lineWidth = q * .74; c.beginPath(); c.moveTo(ox, oy); for (; i < l.length - 1; i++) { const z = this.pos(l[i]); c.lineTo(z.x, z.y); } c.lineTo(hx + .01, hy); c.stroke();
       c.fillStyle = T.ink; c.beginPath(); c.arc(hx, hy, q * .56, 0, 7); c.fill(); c.fillStyle = COL[SLOT[id]]; c.beginPath(); c.arc(hx, hy, q * .3, 0, 7); c.fill(); c.globalAlpha = 1;

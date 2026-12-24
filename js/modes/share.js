@@ -171,16 +171,17 @@ function task(seed, n) {
 export const patate = {
   id: 'patate', name: 'Patate chaude', rule: 'Finis l\'épreuve pour passer la bombe avant qu\'elle saute.', secs: 0, last: true, referee: true, rounds: true, ownHud: true,
   server(s) {
-    const lives = Object.fromEntries(s.ids.map(i => [i, s.ids.length > 3 ? 2 : 3])); let n = 0, who = s.rng.pick(s.ids), boom = 0, on = false, t0 = 0;
+    const lives = Object.fromEntries(s.ids.map(i => [i, s.ids.length > 2 ? 2 : 3])); let n = 0, who = s.rng.pick(s.ids), boom = 0, on = false, t0 = 0, burst = 0;
     const next = from => { const l = s.alive().filter(i => i !== from); return l.length ? s.rng.pick(l) : from; };
     const give = id => { who = id; n++; s.all({ h: id, n, t0, lives }); };
-    const light = () => { if (!s.alive().length) return; if (!s.alive().includes(who)) who = next(who); on = true; t0 = Math.max(s.now(), s.at); boom = t0 + 9000 + s.rng() * 11000; give(who); };
+    const light = () => { if (!s.alive().length) return; if (!s.alive().includes(who)) who = next(who); on = true; t0 = Math.max(s.now(), s.at); boom = t0 + (7000 + s.rng() * 9000) * Math.max(.4, 1 - burst++ * .1); // la mèche raccourcit à chaque bombe
+      give(who); };
     return {
       init: light, lost: id => { if (on && id === who && s.alive().length > 1) give(next(id)); },
       on(id, d) { if (!on || id !== who || d.n !== n) return; if (d.ok) { s.add(id, 1); give(next(id)); } else if (d.p !== undefined) s.all({ p: d.p, n }); },
       tick() {
         if (!on || s.now() < boom) return; on = false; const x = who; lives[x]--; s.all({ x, lives }); who = next(x); if (lives[x] <= 0) s.out(x);
-        if (s.alive().length > (s.ids.length > 1 ? 1 : 0)) s.after(1.9, light);
+        if (s.alive().length > (s.ids.length > 1 ? 1 : 0)) s.after(1.7, light);
       },
     };
   },
