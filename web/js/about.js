@@ -1,10 +1,14 @@
 // Les explications : une phrase ou deux et une petite boucle dessinée par jeu, pour l'accueil et le salon.
 import { T, COL, BOMB, block, rrect, text, heart, shade } from './core/theme.js';
+import { k01, io, pop, box, slot, grid, dot, line, tip, along, hexa, tri, cube } from './core/mini.js';
+import { byId } from './modes/index.js';
 import { clamp, ease, lerp } from './core/util.js';
 import { sweet } from './modes/cascade.js';
 import { power } from './modes/remparts.js';
 
-export const HOW = {
+/** Ce qu'on fait dans ce jeu, en une ou deux phrases. Les jeux récents portent leur texte et leur boucle eux-mêmes. */
+export const how = id => HOW[id] ?? byId(id)?.how ?? '';
+const HOW = {
   serpents: 'Ton serpent avance toujours. Mange les lumières pour grandir et coupe la route aux autres : une tête qui touche un corps éclate, et il ne reste qu\'à se servir.',
   territoire: 'Sors de chez toi, fais une boucle, reviens : tout ce que tu as entouré est à toi. Mais si quelqu\'un coupe ta trace en chemin, il prend ton terrain.',
   trou: 'Tu es un trou dans une ville. Avale les plots, puis les voitures, puis les immeubles, et enfin les trous plus petits que le tien.',
@@ -39,17 +43,6 @@ export const HOW = {
 };
 
 // --- Boucles : dessinées dans un carré de 100 sur 100, t en secondes ---
-const k01 = (t, a, b) => clamp((t - a) / (b - a), 0, 1), io = (t, a, b) => ease.io(k01(t, a, b)), pop = (t, a, d = .25) => t < a ? 0 : ease.back(k01(t, a, a + d));
-const box = (c, x, y, w, h, r, col) => { c.fillStyle = col; rrect(c, x, y, w, h, r); c.fill(); };
-const slot = (c, x, y, q) => box(c, x + q * .05, y + q * .05, q * .9, q * .9, q * .15, T.cell);
-const grid = (c, X, Y, q, w, h = w) => { for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) slot(c, X + x * q, Y + y * q, q); };
-const dot = (c, x, y, r, col) => { c.fillStyle = col; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); };
-const line = (c, col, w, ...p) => { c.strokeStyle = col; c.lineWidth = w; c.lineCap = c.lineJoin = 'round'; c.beginPath(); p.forEach(([x, y]) => c.lineTo(x, y)); c.stroke(); };
-const tip = (c, x, y, down = 1) => { c.globalAlpha = .3; dot(c, x, y, 9 - down * 2, T.ink); c.globalAlpha = 1; if (down > .5) { c.strokeStyle = T.ink; c.lineWidth = 1.6; c.beginPath(); c.arc(x, y, 7, 0, 7); c.stroke(); } };
-/** Position le long d'une suite de points [t, x, y]. */
-const along = (t, ...p) => { let i = 1; while (i < p.length - 1 && t > p[i][0]) i++; const [a, x, y] = p[i - 1], [b, X, Y] = p[i], k = io(t, a, b); return [lerp(x, X, k), lerp(y, Y, k)]; };
-const hexa = (c, x, y, r, col) => { c.fillStyle = col; c.beginPath(); for (let i = 0; i < 6; i++) { const a = Math.PI / 6 + i * Math.PI / 3; c.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r); } c.fill(); };
-const tri = (i, r, y = 54) => { const a = Math.PI / 2 + i * Math.PI * 2 / 3; return [50 + Math.cos(a) * r, y + Math.sin(a) * r]; };
 const DUO = [2, 1, 3];
 /** Une pièce de deux finit la rangée du bas. */
 function fill(c, t, { X = 20, Y = 4, q = 15, at = 1.35, seen = () => 1 } = {}) {
@@ -58,8 +51,6 @@ function fill(c, t, { X = 20, Y = 4, q = 15, at = 1.35, seen = () => 1 } = {}) {
   const [x, y] = along(t, [0, X + q, 78], [.45, X + q, 78], [at - .1, X + 2 * q, Y + 3 * q]), s = lerp(q * .72, q, io(t, .3, .6)); for (let i = 0; i < 2; i++) block(c, x + i * s, y, s, 1, t < at ? 1 : z(2 + i)); if (t > .15 && t < at) tip(c, x + s, y + s + 7);
 }
 
-/** Bloc en relief : une face, un côté. */
-const cube = (c, x, y, s, h, col, r = 2) => { const f = typeof col === 'string' ? col : COL[col]; box(c, x - s / 2, y - s / 2, s, s, r, shade(f, -.35)); box(c, x - s / 2, y - s / 2 - h / 2, s, s, r, shade(f, -.35)); box(c, x - s / 2, y - s / 2 - h, s, s, r, f); };
 const shape = (c, l, col, dy = 0) => { c.fillStyle = c.strokeStyle = col; c.lineWidth = 7; c.lineJoin = 'round'; c.beginPath(); l.forEach(([x, y]) => c.lineTo(x, y + dy)); c.closePath(); c.fill(); c.stroke(); };
 const plate = (c, l, col, h = 5) => { for (let i = h; i > 0; i--) shape(c, l, shade(COL[col], -.35), i); shape(c, l, COL[col]); };
 /** Serpent : f donne le point au temps u, n anneaux. */
@@ -184,12 +175,12 @@ const D = {
 const on = new Set(), calm = matchMedia('(prefers-reduced-motion: reduce)'); let going = 0;
 const eye = 'IntersectionObserver' in window ? new IntersectionObserver(l => { for (const e of l) e.target.seen = e.isIntersecting; }) : null;
 function paint(cv, now) {
-  const s = Math.min(3, devicePixelRatio || 1) * cv.size, px = Math.round(s); if (cv.width !== px) cv.width = cv.height = px; const c = cv.getContext('2d'), [p, f] = D[cv.id_]; c.setTransform(px / 100, 0, 0, px / 100, 0, 0); c.clearRect(0, 0, 100, 100); c.globalAlpha = 1; f(c, calm.matches ? p * .55 : (now / 1000 + cv.shift) % p);
+  const s = Math.min(3, devicePixelRatio || 1) * cv.size, px = Math.round(s); if (cv.width !== px) cv.width = cv.height = px; const c = cv.getContext('2d'), [p, f] = D[cv.id_] ?? byId(cv.id_).demo; c.setTransform(px / 100, 0, 0, px / 100, 0, 0); c.clearRect(0, 0, 100, 100); c.globalAlpha = 1; f(c, calm.matches ? p * .55 : (now / 1000 + cv.shift) % p);
 }
 function loop(now) { going = 0; for (const cv of on) { if (!cv.isConnected) { if (cv.was) { on.delete(cv); eye?.unobserve(cv); } continue; } cv.was = true; if (cv.seen !== false && !document.hidden) paint(cv, now); } if (on.size) going = requestAnimationFrame(loop); }
 /** Vignette figée à une fraction k de sa boucle. */
-export function still(id, size, k) { const cv = document.createElement('canvas'), px = size * 2, c = cv.getContext('2d'); cv.width = cv.height = px; cv.style.cssText = `width:${size}px;height:${size}px`; c.scale(px / 100, px / 100); D[id][1](c, D[id][0] * k); return cv; }
+export function still(id, size, k) { const cv = document.createElement('canvas'), px = size * 2, c = cv.getContext('2d'); cv.width = cv.height = px; cv.style.cssText = `width:${size}px;height:${size}px`; c.scale(px / 100, px / 100); const [p, f] = D[id] ?? byId(id).demo; f(c, p * k); return cv; }
 /** Vignette animée d'un jeu. */
 export function demo(id, size) {
-  const cv = document.createElement('canvas'); cv.className = 'demo'; cv.size = size; cv.id_ = id; cv.shift = Object.keys(D).indexOf(id) * .37; cv.style.cssText = `width:${size}px;height:${size}px`; cv.setAttribute('aria-hidden', 'true'); on.add(cv); eye?.observe(cv); if (!going) going = requestAnimationFrame(loop); return cv;
+  const cv = document.createElement('canvas'); cv.className = 'demo'; cv.size = size; cv.id_ = id; cv.shift = [...id].reduce((a, x) => a + x.charCodeAt(0), 0) % 40 * .1; cv.style.cssText = `width:${size}px;height:${size}px`; cv.setAttribute('aria-hidden', 'true'); on.add(cv); eye?.observe(cv); if (!going) going = requestAnimationFrame(loop); return cv;
 }

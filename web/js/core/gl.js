@@ -38,9 +38,9 @@ precision highp float; precision highp int; precision highp sampler2DShadow; pre
 `;
 const VERT = HEAD + `
 layout(location=0) in vec3 aC; layout(location=1) in vec3 aD; layout(location=2) in vec4 iP; layout(location=3) in vec4 iS; layout(location=4) in vec4 iQ; layout(location=5) in vec4 iK;
-uniform mat4 uVP, uL; out vec3 vN, vW, vO; out vec4 vK, vL; flat out vec4 vS;
+uniform mat4 uVP, uL; uniform vec3 uBend; out vec3 vN, vW, vO; out vec4 vK, vL; flat out vec4 vS;
 vec3 rot(vec4 q, vec3 v){ return v + 2.*cross(q.xyz, cross(q.xyz, v) + q.w*v); }
-void main(){ vec3 h=iS.xyz*.5; float b=min(iP.w, min(h.x, min(h.y, h.z))); vec3 p=aC*(h-b)+aD*b; p.y+=h.y; vO=p; vN=rot(iQ,aD); vec3 w=rot(iQ,p)+iP.xyz; vW=w; vK=iK; vS=iS; vL=uL*vec4(w+vN*.05,1.); gl_Position=uVP*vec4(w,1.); }`;
+void main(){ vec3 h=iS.xyz*.5; float b=min(iP.w, min(h.x, min(h.y, h.z))); vec3 p=aC*(h-b)+aD*b; p.y+=h.y; vO=p; vN=rot(iQ,aD); vec3 w=rot(iQ,p)+iP.xyz; vW=w; vK=iK; vS=iS; vL=uL*vec4(w+vN*.05,1.); float d=max(0.,uBend.z-w.z); w.y-=d*d*uBend.x; w.x+=d*d*uBend.y; gl_Position=uVP*vec4(w,1.); }`;
 const LIGHT = `
 uniform vec3 uSun, uFog; uniform vec4 uCam; uniform sampler2DShadow uSh; uniform float uDark, uTx;
 float shade(vec4 l){ vec3 p=l.xyz*.5+.5; if(p.x<0.||p.y<0.||p.x>1.||p.y>1.||p.z>1.) return 1.; p.z-=.0016; float s=0.; for(int i=0;i<4;i++){ vec2 o=vec2(i<2?-.75:.75,(i&1)==0?-.75:.75)*uTx; s+=texture(uSh,vec3(p.xy+o,p.z)); } return s*.25; }
@@ -127,7 +127,7 @@ export class Scene {
     this.W = W; this.H = H; this.eye = [x, y + Math.sin(pitch) * dist, z + Math.cos(pitch) * dist]; this.at = [x, y, z]; this.vp = mul(persp(fov, W / H, 1, 260), look(this.eye, this.at)); this.far = dist * 1.9; this.span = dist * .86;
   }
   /** Point du monde vers la toile. */
-  spot(x, y, z) { const m = this.vp, w = m[3] * x + m[7] * y + m[11] * z + m[15]; return { x: ((m[0] * x + m[4] * y + m[8] * z + m[12]) / w * .5 + .5) * this.W, y: (.5 - (m[1] * x + m[5] * y + m[9] * z + m[13]) / w * .5) * this.H, k: this.H / w }; }
+  spot(x, y, z) { if (this.bend) { const d = Math.max(0, this.bend[2] - z); y -= d * d * this.bend[0]; x += d * d * this.bend[1]; } const m = this.vp, w = m[3] * x + m[7] * y + m[11] * z + m[15]; return { x: ((m[0] * x + m[4] * y + m[8] * z + m[12]) / w * .5 + .5) * this.W, y: (.5 - (m[1] * x + m[5] * y + m[9] * z + m[13]) / w * .5) * this.H, k: this.H / w }; }
   /** Propriétaires des cases : deux octets par case, couleur et hauteur. */
   land(n, data) {
     if (dead || !P || gl.isContextLost()) return; const M = n * FINE, make = (m, kind) => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texStorage2D(gl.TEXTURE_2D, 1, kind, m, m); for (const k of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, k, gl.NEAREST); return t; }; gl.activeTexture(gl.TEXTURE1);
@@ -144,13 +144,13 @@ export class Scene {
     const s = this.sun, S = this.span, tx = 2 * S / SHN, eye = [s[0] * 60, s[1] * 60, s[2] * 60], V = look(eye, [0, 0, 0]), a = this.at, lx = V[0] * a[0] + V[4] * a[1] + V[8] * a[2], ly = V[1] * a[0] + V[5] * a[1] + V[9] * a[2]; V[12] -= Math.round(lx / tx) * tx; V[13] -= Math.round(ly / tx) * tx; const L = mul(ortho(S, 1, 160), V);
     gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.disable(gl.BLEND); gl.enable(gl.CULL_FACE); gl.bindFramebuffer(gl.FRAMEBUFFER, sh.f); gl.viewport(0, 0, SHN, SHN); gl.clear(gl.DEPTH_BUFFER_BIT); gl.useProgram(P.s.p); gl.uniformMatrix4fv(P.s.u.uVP, false, L); gl.disable(gl.CULL_FACE); draw(['tube', 'rim', 'halo']);
     gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, w, h); const bg = rgb(T.bg); gl.clearColor(bg[0], bg[1], bg[2], 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-    const common = p => { const u = p.u; gl.useProgram(p.p); gl.uniformMatrix4fv(u.uVP, false, this.vp); gl.uniformMatrix4fv(u.uL, false, L); gl.uniform3fv(u.uSun, s); gl.uniform3fv(u.uFog, bg); gl.uniform4f(u.uCam, a[0], a[1], a[2], this.far); gl.uniform1f(u.uDark, T.dark ? 1 : 0); gl.uniform1f(u.uTx, 1 / SHN); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, sh.t); gl.uniform1i(u.uSh, 0); return u; };
+    const common = p => { const u = p.u; gl.useProgram(p.p); gl.uniformMatrix4fv(u.uVP, false, this.vp); gl.uniformMatrix4fv(u.uL, false, L); gl.uniform3fv(u.uSun, s); gl.uniform3fv(u.uFog, bg); gl.uniform4f(u.uCam, a[0], a[1], a[2], this.far); gl.uniform1f(u.uDark, T.dark ? 1 : 0); gl.uniform1f(u.uTx, 1 / SHN); if (u.uBend) gl.uniform3fv(u.uBend, this.bend ?? [0, 0, 0]); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, sh.t); gl.uniform1i(u.uSh, 0); return u; };
     const G = this.ground, ground = () => {
       const u = common(P.g); gl.uniform3fv(u.uEye, this.eye); gl.uniform1f(u.uR, G.R); gl.uniform1f(u.uTop, G.top); gl.uniform1i(u.uMode, G.mode); gl.uniform3fv(u.uA, G.a); gl.uniform3fv(u.uB, G.b); gl.uniform1i(u.uHoles, G.holes.length); gl.uniform1i(u.uOwn, 1);
       if (G.holes.length) { gl.uniform4fv(u.uH, G.holes.flatMap(o => [o.x, o.z, o.r, o.w])); gl.uniform3fv(u.uHC, G.holes.flatMap(o => o.c)); } if (G.mode === 2 && this.own) { gl.uniform3fv(u.uPal, G.pal.flat()); gl.uniform1f(u.uCell, G.cell / FINE); gl.uniform1f(u.uN, this.n); gl.uniform1f(u.uPx, 2 * Math.tan(.36) / h); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, this.fine); } gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     };
     if (G.mode === 2) { common(P.o); gl.depthMask(false); const [o, q] = at.rim; if (q) { gl.bindVertexArray(geo.rim.a); gl.bindBuffer(gl.ARRAY_BUFFER, buf); for (let i = 0; i < 4; i++) gl.vertexAttribPointer(2 + i, 4, gl.FLOAT, false, FLOATS * 4, (o * FLOATS + i * 4) * 4); gl.drawElementsInstanced(gl.TRIANGLES, geo.rim.n, gl.UNSIGNED_SHORT, 0, q); gl.bindVertexArray(null); } if (this.own) ground(); gl.depthMask(true); common(P.o); draw(['rim', 'halo']); }
-    else { ground(); common(P.o); draw(['halo']); }
+    else { if (G.mode < 3) ground(); common(P.o); draw(['halo']); }
     if (at.halo[1] > 0) { gl.enable(gl.BLEND); gl.blendFuncSeparate(gl.SRC_ALPHA, T.dark ? gl.ONE : gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE); gl.depthMask(false); common(P.o); draw(Object.keys(MESH).filter(k => k !== 'halo')); gl.depthMask(true); gl.disable(gl.BLEND); }
     c.drawImage(cv, 0, 0, W, H); return true;
   }
