@@ -1,4 +1,4 @@
-import { T, COL, SLOT, BOMB, block, rrect, text, shade } from '../core/theme.js';
+import { T, COL, SLOT, block, rrect, text, shade } from '../core/theme.js';
 import { Swipe } from '../core/stage.js';
 import { clamp, ease, lerp } from '../core/util.js';
 import { chord, sfx } from '../core/audio.js';
@@ -223,57 +223,5 @@ class Bluff {
       const l = on(i), b = this.box(i), j = l.indexOf(id), f = ease.io(clamp((e - 80 - j * 60) / 480, 0, 1)), w = Math.min(34, (q - 16) / l.length), x = lerp(s.x, b.cx + (j - (l.length - 1) / 2) * w, f), y = lerp(s.y, b.cy + q * .26, f) - Math.sin(f * 3.14) * 24; block(c, x - z / 2, y - z / 2, z, SLOT[id]);
     }
     if (!this.rev) { const k = clamp((this.end - g.now()) / 7000, 0, 1), w = Math.min(g.W - 60, 300), y = this.y + this.rows * q + 14; c.fillStyle = T.cell; rrect(c, (g.W - w) / 2, y, w, 8, 4); c.fill(); if (k > .01) { c.fillStyle = k < .3 ? COL[1] : T.ink; rrect(c, (g.W - w * k) / 2, y, w * k, 8, 4); c.fill(); } }
-  }
-}
-
-/* ---------- La corde ---------- */
-export const BEATS = (() => { const l = []; let t = 1.2, p = .84; while (t < 75) { l.push(t); t += p; p = Math.max(.48, p - .0055); } return l; })();
-const beat = t => { let k = 0; while (k < BEATS.length - 1 && Math.abs(BEATS[k + 1] - t) <= Math.abs(BEATS[k] - t)) k++; return k; };
-const pull = (n, i) => { const a = Math.PI / 2 + i * TAU / n; return [Math.cos(a), Math.sin(a)]; };
-export const corde = {
-  id: 'corde', name: 'La corde', rule: 'Touche quand les deux carrés se rejoignent. Le bloc vient vers toi.', secs: 60, referee: true, trio: true,
-  server(s) {
-    let x = 0, y = 0, hold = false, dirty = false; const last = {}, n = s.ids.length;
-    return {
-      on(id, d) {
-        const k = d.k; if (hold || !Number.isInteger(k) || last[id] >= k) return; last[id] = k; const f = .075 * (1 + clamp(s.t(), 0, 60) / 45) * clamp(+d.q || 0, 0, 5), u = pull(n, s.ids.indexOf(id)); if (!f) return; x += u[0] * f; y += u[1] * f; const r = Math.hypot(x, y); if (r > 1) { x /= r; y /= r; } dirty = true;
-        const w = s.ids.find((_, i) => { const v = pull(n, i); return x * v[0] + y * v[1] > .94; }); if (w === undefined) return; hold = true; dirty = false; s.add(w, 1); s.all({ won: w, p: [x, y] }); s.after(1.5, () => { x = y = 0; hold = false; s.all({ p: [0, 0], go: 1 }); });
-      },
-      tick() { if (dirty) { dirty = false; s.all({ p: [+x.toFixed(3), +y.toFixed(3)] }); } },
-      /** Au gong, le point va à celui dont le bloc est le plus près. */
-      bell() { if (hold || Math.hypot(x, y) < .08) return; const l = s.alive().map(i => { const v = pull(n, s.ids.indexOf(i)); return [x * v[0] + y * v[1], i]; }).sort((a, b) => b[0] - a[0]); if (l[0] && l[0][0] - (l[1]?.[0] ?? -1) > .04) { s.add(l[0][1], 1); s.all({ won: l[0][1], p: [x, y] }); } },
-    };
-  },
-  client: g => new Rope(g),
-  bot(b) { let k = 0, run = 0, late = b.rng() * .1; return { tick(t) { while (k < BEATS.length && t > BEATS[k] + late) { const r = b.rng() + (b.level - .55) * .55, q = r > .72 ? 3 : r > .34 ? 2 : r > .12 ? 1 : 0; run = q === 3 ? run + 1 : 0; b.send({ k, q: q + (q ? Math.min(2, run * .5) : 0) }); k++; late = b.rng() * .08; } } }; },
-};
-class Rope {
-  constructor(g) { this.g = g; this.me = turnTo(g.ids, g.id); this.x = this.y = this.X = this.Y = 0; this.run = 0; this.last = -1; this.k = 0; this.tug = {}; }
-  layout() {
-    const A = this.g.area; if (this.g.bar) { const P = this.pad = clamp(A.h * .26, 78, 130); this.px = A.w - Math.max(P * .9, A.w * .17); this.py = A.y + A.h / 2; this.r = Math.min((A.h - 92) / 2, (this.px - P * .8 - 90) / 2, 230); this.cx = (this.px - P / 2) / 2; this.cy = A.y + A.h / 2 - (this.g.ids.length % 2 ? this.r * .1 : 0); return; }
-    this.px = A.w / 2; this.pad = clamp(A.h * .15, 62, 92); this.py = A.y + A.h - this.pad * 1.25; this.r = Math.min(A.w * .36, (A.h - this.pad * 2.7 - 50) / 2); this.cx = A.w / 2; this.cy = A.y + 26 + this.r + Math.max(0, A.h - this.pad * 2.7 - 50 - 2 * this.r) * .4;
-  }
-  spin(x, y) { const a = -this.me * TAU / this.g.ids.length, k = Math.cos(a), s = Math.sin(a); return { x: this.cx + (x * k - y * s) * this.r, y: this.cy + (x * s + y * k) * this.r }; }
-  key(e) { if (e.key === ' ') this.down(); }
-  down() {
-    const g = this.g, t = g.t() - .02, k = beat(t); if (k <= this.last) return; this.last = k; const d = Math.abs(t - BEATS[k]), q = d < .055 ? 3 : d < .1 ? 2 : d < .155 ? 1 : 0; this.run = q === 3 ? this.run + 1 : 0; this.res = { q, t: performance.now() };
-    if (!q) { g.sfx('bad', { vol: .6 }); g.buzz('twice'); } else { g.note((q - 1) * 2 + Math.min(this.run, 6), { vol: .95 }); g.buzz(q > 2 ? 'heavy' : 'click'); if (q > 2) { g.fx.ring(this.px, this.py, this.pad, SLOT[g.id]); g.fx.text(this.px, this.py - this.pad * .7, this.run > 1 ? 'Parfait x' + this.run : 'Parfait', { size: 20 + Math.min(this.run, 6) * 2 }); } }
-    g.send({ k, q: q + (q ? Math.min(2, this.run * .5) : 0) });
-  }
-  on(_, d) {
-    const g = this.g; if (d.p) { this.X = d.p[0]; this.Y = d.p[1]; } if (d.go) this.won = null;
-    if (d.won !== undefined) { this.won = d.won; const u = pull(g.ids.length, g.ids.indexOf(d.won)), p = this.spin(u[0], u[1]); g.fx.burst(p.x, p.y, SLOT[d.won], 30, 380, 12); g.fx.ring(p.x, p.y, 120, SLOT[d.won]); if (d.won === g.id) { chord(3, 5, .9); g.buzz('heavy'); g.gain(1, p.x, p.y - 40, { size: 40 }); } else g.sfx('hit', { vol: .7 }); }
-  }
-  draw(c, dt) {
-    const g = this.g, t = g.t(), n = g.ids.length, now = performance.now(), f = Math.min(1, dt * 14); this.x += (this.X - this.x) * f; this.y += (this.Y - this.y) * f; const o = this.spin(this.x, this.y);
-    while (this.k < BEATS.length && t > BEATS[this.k] - .05 && !g.over) { if (t < BEATS[this.k] + .1) sfx('tick', { when: Math.max(0, BEATS[this.k] - t) + .0001, rate: this.k % 4 ? .9 : 1.25, vol: .7 }); this.k++; }
-    const b = beat(t), near = Math.max(0, 1 - Math.abs(t - BEATS[b]) / .16); c.strokeStyle = T.cell; c.lineWidth = 6 + near * 5; c.beginPath(); c.arc(this.cx, this.cy, this.r, 0, 7); c.stroke();
-    g.ids.forEach((id, i) => { const u = pull(n, i), p = this.spin(...u), s = clamp(this.r * .32, 30, 46), dead = g.outs.includes(id); c.globalAlpha = dead ? .3 : 1; c.strokeStyle = COL[SLOT[id]]; c.lineWidth = 7; c.lineCap = 'round'; c.beginPath(); c.moveTo(o.x, o.y); c.lineTo(p.x, p.y); c.stroke(); c.fillStyle = T.bg; rrect(c, p.x - s / 2 - 5, p.y - s / 2 - 5, s + 10, s + 10, 12); c.fill(); block(c, p.x - s / 2, p.y - s / 2, s, SLOT[id]); if (id !== g.id) text(c, g.name(id), clamp(p.x, 38, g.W - 38), p.y + (p.y > this.cy ? 1 : -1) * (s / 2 + 14), 13, T.ink, { max: 90 }); c.globalAlpha = 1; });
-    const s = clamp(this.r * .4, 38, 58) * (1 + near * .07); c.save(); c.translate(o.x, o.y); c.rotate(this.x * .5); block(c, -s / 2, -s / 2, s, this.won != null ? SLOT[this.won] : BOMB); c.restore();
-    // Le carré qui se referme en mesure
-    const P = this.pad, q = this.res && now - this.res.t < 200 ? this.res.q : null, sq = (z, col, w, a) => { c.globalAlpha = a; c.strokeStyle = col; c.lineWidth = w; rrect(c, this.px - z / 2, this.py - z / 2, z, z, 12); c.stroke(); c.globalAlpha = 1; };
-    c.fillStyle = q === null ? T.panel : q ? COL[SLOT[g.id]] : T.cell; const z = P * (q ? 1.08 : 1); rrect(c, this.px - z / 2, this.py - z / 2, z, z, 12); c.fill(); sq(P, T.ink, 4, 1);
-    for (let i = this.last + 1; i < BEATS.length; i++) { const d = BEATS[i] - t; if (d > 1.25) break; if (d < -.12) continue; sq(P * (1 + Math.max(-.06, d) * 1.9), T.ink, 3.2, clamp(1.15 - d, .1, 1) * (d < 0 ? .4 : 1)); }
-    if (t < BEATS[2]) text(c, 'Touche en mesure', this.px, this.py, P * .1 + 5, T.sub, { max: P - 10 });
   }
 }

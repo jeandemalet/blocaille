@@ -1,6 +1,6 @@
 # Blocaille
 
-Vingt-deux petits jeux de blocs à jouer à plusieurs, côte à côte, chacun sur son téléphone. Une manche dure une minute environ. De 1 à 6 joueurs, et des robots pour compléter.
+Vingt et un petits jeux de blocs à jouer à plusieurs, côte à côte, chacun sur son téléphone. Une manche dure une minute environ. De 1 à 6 joueurs, et des robots pour compléter.
 
 ![Le salon, Serpents, Territoire et Trou noir](docs/apercu.png)
 
@@ -39,7 +39,6 @@ Apple n'ouvre pas le Bluetooth aux jeux du web : un iPhone passe donc toujours p
 | Remparts | Garde ton mur avec la raquette, et vise les bonus : éclair, balles en plus, ralenti, bouclier. |
 | Ronde | Attrape celui que tu poursuis, fuis celui qui te suit. Puis tout s'inverse. |
 | Ruche | Prends les cases à côté des tiennes, même celles des autres. Coupées de leur base, elles tombent. |
-| La corde | Touche en mesure pour tirer le bloc vers toi. |
 | Bluff | Choisis un nombre en secret. À deux dessus, personne ne l'a. |
 
 **Les familles**, un même geste et plusieurs façons de jouer.

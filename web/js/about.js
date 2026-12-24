@@ -24,7 +24,6 @@ export const HOW = {
   ruche: 'Prends les cases à côté des tiennes. Celles des autres se prennent aussi, pour deux fois plus d\'énergie, et tout ce qui n\'est plus relié à une base tombe. Les losanges valent trois.',
   ronde: 'Tu poursuis l\'un, l\'autre te poursuit. Toutes les douze secondes, la ronde s\'inverse. Les éclairs font courir plus vite.',
   trainees: 'Tu avances sans t\'arrêter en laissant une trace qui s\'efface derrière toi, de plus en plus longue. Glisse pour tourner et coupe la route aux autres.',
-  corde: 'Un bloc au milieu, une corde pour chacun. Touche en mesure pour tirer. À trois, on s\'allie contre un, puis on se trahit.',
   tour: 'L\'étage va et vient, touche pour le lâcher. Ce qui dépasse tombe et la tour s\'amincit. Raté, tu ne perds qu\'un étage.',
   'fusion-sprint': 'Le premier qui fabrique un bloc 256 gagne. Tu vois la grille des autres, chiffres compris, et qui s\'en approche.',
   'fusion-sursis': 'Ton temps fond, de plus en plus vite. Chaque fusion t\'en rend, et à partir de 32 tu en prends à un autre. Le dernier à en avoir gagne.',
@@ -130,10 +129,6 @@ const D = {
   trainees: [3.2, (c, t) => {
     box(c, 4, 4, 92, 92, 10, T.bg); const run = (col, pts, u) => { const l = [pts[0]]; let r = u; for (let i = 1; i < pts.length && r > 0; i++) { const [a, b] = [pts[i - 1], pts[i]], d = Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]), k = Math.min(1, r / d); l.push([lerp(a[0], b[0], k), lerp(a[1], b[1], k)]); r -= d; } let cut = u - 62; while (cut > 0 && l.length > 1) { const [a, b] = l, d = Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]); if (cut >= d) { l.shift(); cut -= d; } else { l[0] = [lerp(a[0], b[0], cut / d), lerp(a[1], b[1], cut / d)]; cut = 0; } } line(c, col, 6, ...l); dot(c, ...l.at(-1), 5, T.ink); return l.at(-1); };
     const u = Math.min(t, 2.2) * 50; run(COL[2], [[22, 90], [22, 40], [62, 40], [62, 70]], Math.min(t, 2.9) * 50); c.globalAlpha = 1 - k01(t, 2, 2.4); const p = run(COL[1], [[80, 14], [80, 58], [68, 58]], Math.min(u, 54)); c.globalAlpha = 1; const k = k01(t, 1.95, 2.5); if (k && k < 1) for (let i = 0; i < 8; i++) { const a = i * .785 + .3; box(c, p[0] + Math.cos(a) * k * 26 - 2.5, p[1] + Math.sin(a) * k * 26 - 2.5, 5 * (1 - k) + 1, 5 * (1 - k) + 1, 1, COL[1]); }
-  }],
-  corde: [4, (c, t) => {
-    const n = Math.floor(t / .8), f = (t % .8) / .8, G = [[0, 0], [.25, 0], [.42, .1], [.6, .1], [.95, 0], [.95, 0]], a = G[n], b = G[n + 1] ?? a, u = lerp(a[0], b[0], io(f, 0, .5)), Y = 36, O = [50 + (a[1]) * 60, Y + u * 26]; c.strokeStyle = T.cell; c.lineWidth = 3; c.beginPath(); c.arc(50, Y, 29, 0, 7); c.stroke(); for (let i = 0; i < 3; i++) { const p = tri(i, 29, Y); line(c, COL[DUO[i]], 3.4, O, p); block(c, p[0] - 7, p[1] - 7, 14, DUO[i]); } block(c, O[0] - 7, O[1] - 7, 14, BOMB);
-    const z = 1 + (1 - f) * .9; box(c, 41, 78, 18, 18, 4, f < .16 ? COL[2] : T.panel); c.strokeStyle = T.ink; c.lineWidth = 2; rrect(c, 41, 78, 18, 18, 4); c.stroke(); c.globalAlpha = .25 + f * .75; rrect(c, 50 - 9 * z, 87 - 9 * z, 18 * z, 18 * z, 4); c.stroke(); c.globalAlpha = 1;
   }],
   tour: [4, (c, t) => {
     const F = [[25, 50, 5], [25, 50, 1], [30, 45, 3], [30, 39, 2], [34, 35, 6]], n = Math.min(4, 1 + Math.floor(t / 1.2)), k = (t % 1.2) / 1.2; box(c, 0, 90, 100, 10, 2, T.cell); for (let i = 0; i < n + 1 && i < F.length; i++) { const [x, w, col] = F[i], last = i === n, W = last ? F[i - 1][1] : w, X = last ? x + Math.sin(k * 9.4) * 26 * (1 - io(k, .4, .75)) - (i % 2 && i > 2 ? 0 : 0) : x; if (last && t > 3.6) break; box(c, last ? X : x, 76 - i * 15, W, 14, 1.5, COL[col]); }
