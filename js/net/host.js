@@ -26,6 +26,7 @@ export class Host extends Emitter {
     const p = this.players.find(p => p.id === l.id); if (!p || p.link !== link) return;
     if (m.t === 'g') { if (m.q !== undefined) { if (m.q <= p.q) return; p.q = m.q; } this.round?.recv(p.id, m); }
     else if (m.t === 'vote') { p.vote = byId(m.m)?.id ?? null; this.sync(); }
+    else if (m.t === 'name') { p.name = clean(m.name); this.sync(); }
     else if (m.t === 'rtt') p.rtt = Math.round(+m.v) || 0;
     else if (m.t === 'bye') this.drop(p.id);
   }
