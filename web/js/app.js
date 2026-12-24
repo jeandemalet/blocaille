@@ -105,7 +105,7 @@ class App {
   }
   lobby() {
     this.sheetOff('keep'); this.game?.close(); this.game = null; const r = this.client.room; if (!r) return; const H = this.host, me = this.client.id;
-    const folk = r.players.map(p => h('button.chip' + (p.on ? '' : '.off'), { onclick: () => H && p.id !== me && this.player(p) }, h('span', { style: `background:${colorOf(p.id)};color:${onColor(p.id)}` }, p.bot ? 'R' : p.wins ? String(p.wins) : (p.name[0] ?? '').toUpperCase()), h('div', h('b', p.name), h('small', !p.bot && p.id !== me && p.on ? { 'data-ping': p.id } : null, p.bot ? ['Facile', 'Normal', 'Fort'][p.lv ?? 1] : p.id === me ? 'Toi' : !p.on ? 'Déconnecté' : p.rtt ? p.rtt + ' ms' : 'Hôte'))));
+    const folk = r.players.map(p => h('button.chip' + (p.on ? '' : '.off'), { onclick: () => { if (p.id === me) { sfx('tap'); this.askName(); } else if (H) this.player(p); } }, h('span', { style: `background:${colorOf(p.id)};color:${onColor(p.id)}` }, p.bot ? 'R' : p.wins ? String(p.wins) : (p.name[0] ?? '').toUpperCase()), h('div', h('b', p.name), h('small', !p.bot && p.id !== me && p.on ? { 'data-ping': p.id } : null, p.bot ? ['Facile', 'Normal', 'Fort'][p.lv ?? 1] : p.id === me ? 'Toi' : !p.on ? 'Déconnecté' : p.rtt ? p.rtt + ' ms' : 'Hôte'))));
     if (H && r.players.length < 6) folk.push(h('button.chip.add', { onclick: () => { sfx('join', { vol: .6 }); buzz('tick'); H.addBot(); } }, h('span', { html: UI.plus, style: 'width:18px;height:18px;color:inherit' }), 'Robot'));
     const cup = r.cupN > 0, sel = byId(r.sel), pick = m => { this.kind[m.fam.id] = m; if (H) H.select(m.id); else { this.vote = m.id; this.client.send({ t: 'vote', m: m.id }); } }, marks = ok => h('em', r.players.filter(p => p.vote && ok(byId(p.vote))).map(p => h('u', { style: `background:${colorOf(p.id)}` })));
     const three = r.players.length === 3, tile = f => h('button.tile' + (!cup && f === sel.fam ? '.on' : ''), { html: icon(f.id), onclick: () => { sfx('tap'); buzz('tick'); pick(f === sel.fam ? sel : this.kind[f.id] ?? f.at[0]); } }, h('div', f.name), marks(m => m.fam === f));
@@ -157,9 +157,9 @@ class App {
   sheetOff(keep) { if (keep && this.veil?.keep) return; this.veil?.remove(); this.veil = null; this.refreshInvite = null; }
   toast(s) { ui.querySelector('.toast')?.remove(); const t = h('div.toast', { role: 'status' }, s); ui.append(t); setTimeout(() => t.remove(), 3200); }
   askName(then) {
-    const f = h('input.field', { value: this.name, maxLength: 14, placeholder: 'Ton prénom', autocomplete: 'given-name', enterKeyHint: 'done', onkeydown: e => e.key === 'Enter' && ok() });
-    const ok = () => { const v = f.value.trim(); if (!v) return f.focus(); this.name = v; store.set('name', v); this.sheetOff(); if (this.screen === 'home') this.home(); then?.(); };
-    this.sheet(h('h2', 'Comment tu t\'appelles ?'), f, btn('Continuer', ok, '.ink')); setTimeout(() => f.focus(), 250);
+    const f = h('input.field', { value: this.name, maxLength: 14, placeholder: 'Ton prénom', autocomplete: 'given-name', enterKeyHint: 'done', onkeydown: e => { if (e.key === 'Enter') ok(); } }); // rien à renvoyer : « false » bloquerait la touche
+    const ok = () => { const v = f.value.trim(); if (!v) return f.focus(); this.name = v; store.set('name', v); this.sheetOff(); if (this.screen === 'home') this.home(); if (this.client) { this.client.name = v; this.client.send({ t: 'name', name: v }); } then?.(); };
+    this.sheet(h('h2', 'Comment tu t\'appelles ?'), f, btn(this.name ? 'Valider' : 'Continuer', ok, '.ink')); setTimeout(() => { f.focus(); f.select(); }, 250);
   }
   askCode() {
     const f = h('input.field.code', { maxLength: 4, autocapitalize: 'characters', autocomplete: 'off', spellcheck: false, inputMode: 'text', ariaLabel: 'Code', oninput: () => { f.value = f.value.toUpperCase().replace(/[^A-Z]/g, ''); if (f.value.length === 4) { const v = f.value; f.blur(); this.sheetOff(); this.join(v); } } });
@@ -199,9 +199,9 @@ class App {
     this.finder.stop(); unlock(); const H = this.host = new Host({ solo }), [a, b] = pair(); this.count = undefined; H.attach(a);
     const c = new Client({ pid: this.pid, name: this.name }); this.listen(c); c.use(b); if (solo) H.addBot(); if (try_) { if (try_.trio) H.addBot(); H.sel = try_.id; const off = c.on('room', () => { off(); setTimeout(() => this.host === H && H.play(), 60); }); }
     if (!solo) {
-      const card = () => H.players.some(p => p.on) ? { name: this.name, n: H.players.filter(p => p.on).length } : null; let old = 0;
+      const card = () => H.players.some(p => p.on) ? { name: this.name, n: H.players.filter(p => p.on).length } : null; let old = '';
       if (canWeb()) this.web = new WebHost(H.code, card, l => H.attach(l));
-      if (native) { native.cmd({ c: 'host', code: H.code, name: this.name, n: 1 }); H.on('room', () => { if (this.host !== H) return; const n = H.players.filter(p => p.on).length; if (n !== old) { old = n; native.cmd({ c: 'host', code: H.code, name: this.name, n }); } }); }
+      if (native) { native.cmd({ c: 'host', code: H.code, name: this.name, n: 1 }); H.on('room', () => { if (this.host !== H) return; const n = H.players.filter(p => p.on).length, k = n + this.name; if (k !== old) { old = k; native.cmd({ c: 'host', code: H.code, name: this.name, n }); } }); }
       const off = c.on('room', () => { off(); setTimeout(() => this.client === c && this.screen === 'lobby' && this.invite(), 200); });
     }
     native?.cmd({ c: 'keep', on: true }); this.awake();
