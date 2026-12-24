@@ -7,7 +7,7 @@ import { qr } from './core/qr.js';
 import { plural } from './core/util.js';
 import { icon, UI } from './icons.js';
 import { GAMES, byId, full, say } from './modes/index.js';
-import { HOW, demo } from './about.js';
+import { how, demo } from './about.js';
 import { Game } from './game.js';
 import { Host } from './net/host.js';
 import { Client } from './net/client.js';
@@ -87,8 +87,8 @@ class App {
   /** Tous les jeux, montrés et expliqués ; un toucher lance une manche d'essai contre des robots. */
   games() {
     const go = m => () => { sfx('tap'); buzz('tick'); this.named(() => this.create(true, m)); }, fam = id => GAMES.find(f => f.id === id);
-    const row = m => h('button.about', { ariaLabel: 'Essayer ' + full(m), onclick: go(m) }, demo(m.id, 104), h('div', h('h3', m.label), h('p', HOW[m.id])), h('span.try', { html: UI.play }));
-    const land = f => h('div.land', h('button.about', { ariaLabel: 'Essayer ' + f.name, onclick: go(f.at[0]) }, demo(f.id, 104), h('div', h('h3', f.name), h('p', HOW[f.id])), h('span.try', { html: UI.play })), h('div.kinds', f.at.map(m => h('button', { ariaLabel: 'Essayer ' + full(m), onclick: go(m) }, m.label))));
+    const row = m => h('button.about', { ariaLabel: 'Essayer ' + full(m), onclick: go(m) }, demo(m.id, 104), h('div', h('h3', m.label), h('p', how(m.id))), h('span.try', { html: UI.play }));
+    const land = f => h('div.land', h('button.about', { ariaLabel: 'Essayer ' + f.name, onclick: go(f.at[0]) }, demo(f.id, 104), h('div', h('h3', f.name), h('p', how(f.id))), h('span.try', { html: UI.play })), h('div.kinds', f.at.map(m => h('button', { ariaLabel: 'Essayer ' + full(m), onclick: go(m) }, m.label))));
     const part = (title, say, rows) => [h('h2', title), h('p', say), h('div.list', rows)], kin = (id, say) => part(fam(id).name, say, fam(id).at.map(row)), solo = GAMES.filter(f => f.at.length < 2);
     return h('section.games',
       part('Les arènes', 'Tout le monde sur le même terrain. Trois façons d\'y jouer : classique, dernier debout avec une seule vie et un terrain qui rétrécit, ou turbo.', GAMES.filter(f => f.at[0].arena).map(land)),
