@@ -6,7 +6,7 @@ export const k01 = (t, a, b) => clamp((t - a) / (b - a), 0, 1), io = (t, a, b) =
 export const box = (c, x, y, w, h, r, col) => { c.fillStyle = col; rrect(c, x, y, w, h, r); c.fill(); };
 export const slot = (c, x, y, q) => box(c, x + q * .05, y + q * .05, q * .9, q * .9, q * .15, T.cell);
 export const grid = (c, X, Y, q, w, h = w) => { for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) slot(c, X + x * q, Y + y * q, q); };
-export const dot = (c, x, y, r, col) => { c.fillStyle = col; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); };
+export const dot = (c, x, y, r, col) => { c.fillStyle = col; c.beginPath(); c.arc(x, y, Math.max(0, r), 0, 7); c.fill(); };
 export const line = (c, col, w, ...p) => { c.strokeStyle = col; c.lineWidth = w; c.lineCap = c.lineJoin = 'round'; c.beginPath(); p.forEach(([x, y]) => c.lineTo(x, y)); c.stroke(); };
 export const tip = (c, x, y, down = 1) => { c.globalAlpha = .3; dot(c, x, y, 9 - down * 2, T.ink); c.globalAlpha = 1; if (down > .5) { c.strokeStyle = T.ink; c.lineWidth = 1.6; c.beginPath(); c.arc(x, y, 7, 0, 7); c.stroke(); } };
 /** Position le long d'une suite de points [t, x, y]. */
