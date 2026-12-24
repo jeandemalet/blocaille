@@ -6,6 +6,8 @@ import { Arena, Ghost, LATE, kinds, radius, seat, turn, TAU, PAL, tint } from '.
 /* ---------- Territoire ----------
  * On sort de chez soi en laissant une traînée ; de retour, tout ce qu'elle entoure est à soi. L'hôte tient la carte. */
 const CELL = .4, SPEED = 5.5, TOP = .74, REST = 212, BASE = 1.75, SAFE = 1600, VOID = 255, field = n => 12 + n * 1.9;
+/** Voisinage en disque, trois cases de rayon. */
+const NEAR = []; for (let w = -3; w < 4; w++) for (let u = -3; u < 4; u++) if ((u || w) && u * u + w * w < 10.5) NEAR.push([u, w]);
 export class Land {
   constructor(R) { this.n = Math.ceil(R / CELL) * 2 + 6; this.a = new Uint8Array(this.n ** 2); this.R = 1e9; this.clip(R); this.total = this.a.reduce((k, v) => k + (v !== VOID), 0); }
   at(x, z) { const n = this.n, i = Math.floor(x / CELL + n / 2), j = Math.floor(z / CELL + n / 2); return i < 0 || j < 0 || i >= n || j >= n ? 0 : j * n + i; }
@@ -25,6 +27,13 @@ export class Land {
     const seen = new Uint8Array(N), q = [0], go = d => { if (!seen[d] && a[d] !== v) { seen[d] = 1; q.push(d); } }; seen[0] = 1;
     while (q.length) { const c = q.pop(), x = c % n; if (x) go(c - 1); if (x < n - 1) go(c + 1); if (c >= n) go(c - n); if (c < N - n) go(c + n); }
     for (let i = 0; i < N; i++) if (!seen[i] && a[i] !== v && a[i] !== VOID) { a[i] = v; l.push(i); }
+    return this.round(v, l);
+  }
+  /** Les creux se comblent : une case dont le voisinage est en majorité à v passe à v. */
+  round(v, l) {
+    const n = this.n, a = this.a; let x0 = n, x1 = 0, z0 = n, z1 = 0; for (const i of l) { const x = i % n, z = i / n | 0; x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); }
+    x0 = Math.max(3, x0 - 4); z0 = Math.max(3, z0 - 4); x1 = Math.min(n - 4, x1 + 4); z1 = Math.min(n - 4, z1 + 4);
+    for (let k = 0; k < 3; k++) { const add = []; for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) { const i = z * n + x; if (a[i] === v || a[i] === VOID) continue; let c = 0; for (const [u, w] of NEAR) c += a[i + w * n + u] === v; if (c >= 20) add.push(i); } if (!add.length) break; for (const i of add) { a[i] = v; l.push(i); } }
     return l;
   }
   count() { const c = {}; for (const v of this.a) if (v && v !== VOID) c[v - 1] = (c[v - 1] ?? 0) + 1; return c; }
@@ -42,7 +51,7 @@ const gap = (px, pz, ax, az, bx, bz) => { const dx = bx - ax, dz = bz - az, k = 
 const side = (p, q, r) => Math.sign((q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]));
 const cross = (a, b, c, d) => side(a, b, c) !== side(a, b, d) && side(c, d, a) !== side(c, d, b);
 function step(o, want, k, R, dt) {
-  if (want !== null) { const d = turn(o.a, want); o.a += Math.sign(d) * Math.min(Math.abs(d), dt * 8.5 * k.fast); }
+  if (want !== null) { const d = turn(o.a, want); o.a += Math.sign(d) * Math.min(Math.abs(d), dt * 6.4 * k.fast); }
   const v = SPEED * k.fast * dt; o.x += Math.cos(o.a) * v; o.z += Math.sin(o.a) * v; const d = Math.hypot(o.x, o.z), m = R - .55; if (d > m) { o.x *= m / d; o.z *= m / d; }
 }
 
@@ -157,7 +166,7 @@ class Paper extends Arena {
     const risk = me?.on && me.trail.length && g.others.some(i => { const o = this.S[i]; return o.on && me.trail.some(q => Math.hypot(q[0] - o.x, q[1] - o.z) < 2.6); }); if (risk && now - (this.rang ?? 0) > 420) { this.rang = now; g.sfx('warn', { vol: .35 }); g.buzz('click'); }
     const dots = []; for (const id of g.ids) {
       const o = this.S[id]; if (!o.on) continue; const col = this.col(id), safe = gn < o.safe && now / 120 % 2 < 1, l = id === g.id ? [...o.trail] : o.trail.filter(q => q[2] <= gn - LATE), tc = id === g.id && risk && now / 110 % 2 < 1 ? [1, 1, 1] : tint(col, T.dark ? .22 : .3); if (l.length) l.push([o.x, o.z]);
-      for (let i = 1; i < l.length; i++) { const [x, z] = l[i - 1], [X, Z] = l[i], d = Math.hypot(X - x, Z - z), mx = (x + X) / 2, mz = (z + Z) / 2; if (d > .02 && this.seen(mx, mz, 1)) s.put('box', mx, this.high(mx, mz) + .02, mz, d + .16, .15, .62, tc, { b: .05, yaw: -Math.atan2(Z - z, X - x) }); }
+      for (let i = 1; i < l.length; i++) { const [x, z] = l[i - 1], [X, Z] = l[i], d = Math.hypot(X - x, Z - z), mx = (x + X) / 2, mz = (z + Z) / 2; if (d > .02 && this.seen(mx, mz, 1)) { s.put('cyl', X, this.high(X, Z) + .02, Z, .62, .15, .62, tc, { b: .05 }); s.put('box', mx, this.high(mx, mz) + .02, mz, d, .15, .62, tc, { b: .05, yaw: -Math.atan2(Z - z, X - x) }); } }
       dots.push([id, o.x, o.z, id === g.id ? 5 : 4]); o.y = lerp(o.y, this.high(o.x, o.z), Math.min(1, dt * 14)); const z = .98 * ease.back(clamp((now - o.born) / 420, 0, 1)); if (z <= 0) continue;
       const ca = Math.cos(o.a), sa = Math.sin(o.a), y = o.y + .05 + Math.abs(Math.sin(now / 130 + id)) * .07;
       s.put('box', o.x, y, o.z, z, z, z, tint(col, safe ? .5 : -.06), { b: z * .2, yaw: -o.a }); s.put('box', o.x, y + z * .96, o.z, z * .62, z * .2, z * .62, tint(col, .4), { b: z * .07, yaw: -o.a });

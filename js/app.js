@@ -104,7 +104,8 @@ class App {
         native && native.info.bt === false && btn('Chercher aussi en Bluetooth', () => native.cmd({ c: 'perm' }), '', UI.bt)].filter(Boolean)));
   }
   lobby() {
-    this.sheetOff('keep'); this.game?.close(); this.game = null; const r = this.client.room; if (!r) return; const H = this.host, me = this.client.id;
+    if (this.screen !== 'lobby') this.sheetOff('keep'); this.game?.close(); this.game = null; const r = this.client.room; // au salon, une fenêtre ouverte le reste quand quelqu'un arrive
+    if (!r) return; const H = this.host, me = this.client.id;
     const folk = r.players.map(p => h('button.chip' + (p.on ? '' : '.off'), { onclick: () => { if (p.id === me) { sfx('tap'); this.askName(); } else if (H) this.player(p); } }, h('span', { style: `background:${colorOf(p.id)};color:${onColor(p.id)}` }, p.bot ? 'R' : p.wins ? String(p.wins) : (p.name[0] ?? '').toUpperCase()), h('div', h('b', p.name), h('small', !p.bot && p.id !== me && p.on ? { 'data-ping': p.id } : null, p.bot ? ['Facile', 'Normal', 'Fort'][p.lv ?? 1] : p.id === me ? 'Toi' : !p.on ? 'Déconnecté' : p.rtt ? p.rtt + ' ms' : 'Hôte'))));
     if (H && r.players.length < 6) folk.push(h('button.chip.add', { onclick: () => { sfx('join', { vol: .6 }); buzz('tick'); H.addBot(); } }, h('span', { html: UI.plus, style: 'width:18px;height:18px;color:inherit' }), 'Robot'));
     const cup = r.cupN > 0, sel = byId(r.sel), pick = m => { this.kind[m.fam.id] = m; if (H) H.select(m.id); else { this.vote = m.id; this.client.send({ t: 'vote', m: m.id }); } }, marks = ok => h('em', r.players.filter(p => p.vote && ok(byId(p.vote))).map(p => h('u', { style: `background:${colorOf(p.id)}` })));

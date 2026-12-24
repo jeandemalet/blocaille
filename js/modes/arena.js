@@ -18,13 +18,14 @@ export function kinds(base, rules) {
   const l = KINDS.map((k, i) => ({ ...base, trio: true, id: base.id + (k.key && '-' + k.key), label: k.label, secs: k.secs, last: !!k.last, rule: rules[i] })); for (const [i, m] of l.entries()) { const k = { fast: 1, one: false, ...KINDS[i] }; m.server = s => base.server(s, k); m.client = g => base.client(g, k); m.bot = b => base.bot(b, k); } return l;
 }
 /** Rayon de l'arène au temps t : au dernier debout, elle rétrécit. */
-export const radius = (k, R, t) => k.one ? lerp(R, Math.max(6, R * .3), clamp((t - 14) / 80, 0, 1)) : R;
+export const radius = (k, R, t) => k.one ? lerp(R, clamp(R * .3, 6, 8), clamp((t - 12) / 80, 0, 1)) : R;
 
 /** Pouce : la direction va du point touché vers le doigt. Un deuxième doigt, ou le bouton, accélère. */
 export class Thumb {
   constructor(g, boost) { this.g = g; this.boost = boost; this.a = null; this.fast = false; }
-  button() { const A = this.g.area; return { x: this.g.W - this.g.sr - 52, y: A.y + A.h - 54, r: 34 }; }
-  down(p) { const b = this.button(); if (this.boost && (this.o || Math.hypot(p.x - b.x, p.y - b.y) < b.r + 10)) { this.fast = true; this.f = p.id; return; } if (!this.o) this.o = { id: p.id, x: p.x, y: p.y, X: p.x, Y: p.y }; }
+  button() { const A = this.g.area; return { x: this.g.sl + 58, y: A.y + A.h - 58, r: 38 }; }
+  /** Le bouton est à gauche : la main droite conduit, la gauche accélère. */
+  down(p) { const b = this.button(); if (this.boost && (this.o || Math.hypot(p.x - b.x, p.y - b.y) < b.r + 16)) { this.fast = true; this.f = p.id; return; } if (!this.o) this.o = { id: p.id, x: p.x, y: p.y, X: p.x, Y: p.y }; }
   move(p) { const o = this.o; if (!o || o.id !== p.id) return; o.X = p.x; o.Y = p.y; const dx = p.x - o.x, dy = p.y - o.y, d = Math.hypot(dx, dy); if (d > 9) this.a = Math.atan2(dy, dx); if (d > 52) { o.x = p.x - dx / d * 52; o.y = p.y - dy / d * 52; } }
   up(p) { if (p.id === this.f) { this.fast = false; this.f = null; } if (this.o?.id === p.id) this.o = null; }
   get on() { return !!this.o || !!this.keyed; }
@@ -72,9 +73,9 @@ export class Arena {
     const best = g.ids.reduce((a, i) => (g.scores[i] ?? 0) > (g.scores[a] ?? 0) ? i : a, g.ids[0]); for (const [id, x, y, z] of this.tag) { const p = this.sc.spot(x, y, z), top = id === best && g.scores[id] > 0 && g.ids.length > 1; if (p.y < A.y || p.y > g.H) continue; const s = id !== g.id ? g.name(id) : g.t() < 4 ? 'Toi' : ''; if (!s && !top) continue; c.font = '700 14px Lexend, sans-serif'; const w = c.measureText(s).width + (s ? 16 : 11) + (top ? 20 : 0); c.globalAlpha = .92; c.fillStyle = COL[SLOT[id]]; rrect(c, p.x - w / 2, p.y - 12, w, 23, 7); c.fill(); c.globalAlpha = 1; const ink = SLOT[id] === 3 || SLOT[id] === 4 ? '#16181D' : '#fff'; if (top) { const X = p.x - w / 2 + 8, Y = p.y - 6; c.fillStyle = ink; c.beginPath(); for (const [a, b] of [[0, 1], [4, 5], [7.5, 0], [11, 5], [15, 1], [13.500, 11], [1.500, 11]]) c.lineTo(X + a, Y + b); c.fill(); } text(c, s, p.x + (top ? 10 : 0), p.y + .5, 14, ink, { w: 700 }); }
     const y = A.y - (g.land ? 8 : 12), e = g.land ? 18 : 34, f = c.createLinearGradient(0, y, 0, y + e); f.addColorStop(0, T.bg); f.addColorStop(1, T.bg + '00'); c.fillStyle = T.bg; c.fillRect(-20, -20, g.W + 40, y + 20.5); c.fillStyle = f; c.fillRect(-20, y, g.W + 40, e);
   }
-  /** Petite carte en bas à gauche. */
+  /** Petite carte en bas à droite. */
   map(c, dots, under) {
-    const A = this.g.area, r = 40, x = this.g.sl + 14 + r, y = A.y + A.h - r - 6, k = r / this.R0; c.globalAlpha = .9; c.fillStyle = T.panel; c.beginPath(); c.arc(x, y, r + 4, 0, 7); c.fill(); c.globalAlpha = 1; under?.(x, y, r); c.strokeStyle = T.line; c.lineWidth = 2; c.beginPath(); c.arc(x, y, this.R * k, 0, 7); c.stroke();
+    const A = this.g.area, r = 40, x = this.g.W - this.g.sr - 14 - r, y = A.y + A.h - r - 6, k = r / this.R0; c.globalAlpha = .9; c.fillStyle = T.panel; c.beginPath(); c.arc(x, y, r + 4, 0, 7); c.fill(); c.globalAlpha = 1; under?.(x, y, r); c.strokeStyle = T.line; c.lineWidth = 2; c.beginPath(); c.arc(x, y, this.R * k, 0, 7); c.stroke();
     for (const [id, X, Z, s = 4] of dots) { c.fillStyle = T.bg; c.beginPath(); c.arc(x + X * k, y + Z * k, s + 1.6, 0, 7); c.fill(); c.fillStyle = COL[SLOT[id]]; c.beginPath(); c.arc(x + X * k, y + Z * k, s, 0, 7); c.fill(); }
   }
   /** Bandeau d'attente après une chute. */

@@ -3,7 +3,7 @@ import { T, COL, BOMB, block, rrect, text, heart, shade } from './core/theme.js'
 import { clamp, ease, lerp } from './core/util.js';
 
 export const HOW = {
-  serpents: 'Ton serpent avance toujours. Mange les cubes pour grandir et coupe la route aux autres : une tête qui touche un corps éclate, et il ne reste qu\'à se servir.',
+  serpents: 'Ton serpent avance toujours. Mange les lumières pour grandir et coupe la route aux autres : une tête qui touche un corps éclate, et il ne reste qu\'à se servir.',
   territoire: 'Sors de chez toi, fais une boucle, reviens : tout ce que tu as entouré est à toi. Mais si quelqu\'un coupe ta trace en chemin, il prend ton terrain.',
   trou: 'Tu es un trou dans une ville. Avale les plots, puis les voitures, puis les immeubles, et enfin les trous plus petits que le tien.',
   course: 'Glisse les pièces sur ta grille : une ligne ou une colonne pleine disparaît et rapporte. Tout le monde reçoit les mêmes pièces.',
@@ -16,7 +16,7 @@ export const HOW = {
   silhouette: 'Une forme grise, quelques pièces : remplis-la exactement. Le premier qui finit prend le plus de points.',
   fusion: 'Glisse pour pousser tous les blocs. Deux pareils n\'en font plus qu\'un, qui vaut le double. Un 64 envoie une pierre chez un autre.',
   remparts: 'Chacun défend son côté avec une raquette. Une balle manquée casse un bloc du mur, la suivante au même endroit te sort. Cinq renvois de suite réparent un bloc.',
-  ruche: 'Prends les cases voisines des tiennes, une à une. Enferme un vide et il est à toi d\'un coup. Les losanges valent trois.',
+  ruche: 'Prends les cases à côté des tiennes. Celles des autres se prennent aussi, pour deux fois plus d\'énergie, et tout ce qui n\'est plus relié à une base tombe. Les losanges valent trois.',
   ronde: 'Tu poursuis l\'un, l\'autre te poursuit. Toutes les douze secondes, la ronde s\'inverse. Les éclairs font courir plus vite.',
   trainees: 'Tu avances sans t\'arrêter en laissant une trace qui s\'efface derrière toi, de plus en plus longue. Glisse pour tourner et coupe la route aux autres.',
   corde: 'Un bloc au milieu, une corde pour chacun. Touche en mesure pour tirer. À trois, on s\'allie contre un, puis on se trahit.',

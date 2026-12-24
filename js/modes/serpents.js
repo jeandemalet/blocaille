@@ -5,7 +5,7 @@ import { Arena, Ghost, LATE, kinds, radius, seat, turn, TAU, PAL, tint } from '.
 
 /* ---------- Serpents ----------
  * Chacun conduit le sien sans délai et juge lui-même s'il heurte un corps ; l'hôte tient la nourriture et les masses. */
-const SPEED = 5.3, RUSH = 9.4, START = 12, size = m => .4 + Math.min(.55, m * .0042), long = m => 2.4 + m * .17, field = n => 15 + n * 2.3, SAFE = 1800;
+const SPEED = 5.3, RUSH = 9.4, START = 12, size = m => .4 + Math.min(.55, m * .0042), long = m => 2.4 + m * .17, field = n => 18.5 + n * 3, SAFE = 1800;
 /** Points le long d'un corps, tous les « gap », de la tête vers la queue. */
 function nodes(path, len, gap) { const l = []; let need = 0, done = 0, p = path.at(-1); if (!p) return l; l.push([p[0], p[1], 0]); need = gap; for (let i = path.length - 2; i >= 0 && done < len; i--) { const q = path[i], d = Math.hypot(q[0] - p[0], q[1] - p[1]); if (d < 1e-5) continue; const a = Math.atan2(p[1] - q[1], p[0] - q[0]); while (done + d >= need && need <= len) { const k = (need - done) / d; l.push([lerp(p[0], q[0], k), lerp(p[1], q[1], k), a]); need += gap; } done += d; p = q; } if (l[1]) l[0][2] = l[1][2]; return l; }
 const trim = (path, len) => { let d = 0; for (let i = path.length - 1; i > 0; i--) { d += Math.hypot(path[i][0] - path[i - 1][0], path[i][1] - path[i - 1][1]); if (d > len + 1) { path.splice(0, i - 1); return; } } };
@@ -15,9 +15,9 @@ function drive(s, want, rush, k, R, dt) { const r = size(s.m); if (want !== null
 const base = {
   id: 'serpents', name: 'Serpents', arena: true, referee: true,
   server(s, k) {
-    const R0 = field(s.ids.length), food = new Map(), S = {}, want = Math.round(R0 * R0 * .16); let fid = 1, sent = 0, dirty = false, fresh = [];
+    const R0 = field(s.ids.length), food = new Map(), S = {}, want = Math.round(R0 * R0 * .38); let fid = 1, sent = 0, dirty = false, fresh = [];
     for (const i of s.ids) S[i] = { on: false, m: START, path: [], rush: false, lost: 0 };
-    const R = () => radius(k, R0, s.t()), put = (x, z, v, c) => { const f = [fid++, +x.toFixed(2), +z.toFixed(2), v, c]; food.set(f[0], f); fresh.push(f); }, wild = () => { const a = s.rng() * TAU, d = Math.sqrt(s.rng()) * (R() - .8); put(Math.cos(a) * d, Math.sin(a) * d, 1, 1 + s.rng.int(7)); };
+    const R = () => radius(k, R0, s.t()), put = (x, z, v, c) => { const f = [fid++, +x.toFixed(2), +z.toFixed(2), v, c]; food.set(f[0], f); fresh.push(f); }, wild = () => { const a = s.rng() * TAU, d = Math.sqrt(s.rng()) * (R() - .8); put(Math.cos(a) * d, Math.sin(a) * d, s.rng() < .12 ? 3 : 1, 1 + s.rng.int(7)); };
     const birth = (id, first) => {
       let [x, z, a] = seat(s.ids.length, s.ids.indexOf(id), R0 * .62); if (!first) { let top = -1; for (let i = 0; i < 24; i++) { const b = s.rng() * TAU, d = Math.sqrt(s.rng()) * R() * .8, X = Math.cos(b) * d, Z = Math.sin(b) * d; let q = 99; for (const o of s.ids) if (S[o].on) for (let j = 0; j < S[o].path.length; j += 4) q = Math.min(q, Math.hypot(S[o].path[j][0] - X, S[o].path[j][1] - Z)); if (q > top) { top = q; x = X; z = Z; } } a = Math.atan2(-z, -x); }
       Object.assign(S[id], { on: true, m: START, path: [[x, z]], rush: false }); s.all({ b: [id, +x.toFixed(2), +z.toFixed(2), +a.toFixed(2)], t: first ? s.at : s.now() });
@@ -35,7 +35,7 @@ const base = {
         if (d.d !== undefined) die(id, d.d);
       },
       tick(t) {
-        const now = s.now(); if (food.size < want * (k.one ? .5 : 1)) wild(); for (const i of s.ids) { const o = S[i]; if (o.on && o.rush && o.m > 9 && k.fast === 1 && now > o.lost + 230) { o.lost = now; o.m--; dirty = true; const q = nodes(o.path, long(o.m), long(o.m) * .96).at(-1); put(q[0], q[1], 1, SLOT[i]); } }
+        const now = s.now(); if (food.size < want * (k.one ? (R() / R0) ** 2 * .8 + .1 : 1)) wild(); for (const i of s.ids) { const o = S[i]; if (o.on && o.rush && o.m > 9 && k.fast === 1 && now > o.lost + 230) { o.lost = now; o.m--; dirty = true; const q = nodes(o.path, long(o.m), long(o.m) * .96).at(-1); put(q[0], q[1], 1, SLOT[i]); } }
         if (now - sent > 180) { sent = now; flush(); if (dirty) { dirty = false; s.all({ ms: s.ids.map(i => [i, S[i].m]) }); } }
       },
     };
@@ -85,11 +85,11 @@ class Snakes extends Arena {
       if (gn > me.safe) for (const id of g.others) { const o = this.S[id]; if (!o.on || gn < o.safe) continue; const q = (size(o.M) + r) * .8; if (nodes(o.path, long(o.M), .4).some(n => Math.hypot(n[0] - me.x, n[1] - me.z) < q)) { me.on = false; g.send({ d: id }); break; } }
     }
     const eye = me ?? this.S[g.ids[0]], w = g.outs.includes(g.id) || !me ? g.ids.map(i => this.S[i]).find(o => o.on) ?? eye : eye; this.shoot(w.x, w.z, 10.5 + size(w.M) * 5, dt); const s = this.sc; s.ground.mode = 0;
-    for (const f of this.food.values()) { if (!this.seen(f.x, f.z)) continue; const q = ease.back(clamp((now - f.t) / 300, 0, 1)); if (q <= 0) continue; const z = (f.v > 1 ? .34 + Math.min(.26, f.v * .05) : .3) * q; s.put('box', f.x, .1 + Math.sin(now / 320 + f.r) * .06, f.z, z, z, z, PAL[f.c], { b: z * .24, yaw: f.r + now / 900 }); }
-    this.fly = this.fly.filter(f => { const u = (now - f.s) / 130, o = this.S[f.w]; if (u >= 1) return false; const z = .3 * (1 - u * .6); s.put('box', lerp(f.x, o.x, u), .2 + u * .4, lerp(f.z, o.z, u), z, z, z, PAL[f.c], { b: z * .24 }); return true; });
+    for (const f of this.food.values()) { if (!this.seen(f.x, f.z)) continue; const q = ease.back(clamp((now - f.t) / 300, 0, 1)); if (q <= 0) continue; const w = Math.sin(now / 260 + f.r * 3), z = (f.v > 1 ? .46 + Math.min(.3, f.v * .045) : .35) * q * (1 + w * .07); s.put('halo', f.x, .025, f.z, z * 5.4, 0, z * 5.4, PAL[f.c], { b: 0, pat: 6, a: (T.dark ? .5 : .62) * (1 + w * .22) }); s.put('ball', f.x, .1 + Math.sin(now / 320 + f.r) * .05, f.z, z, z, z, PAL[f.c], { b: 0, pat: 5 }); }
+    this.fly = this.fly.filter(f => { const u = (now - f.s) / 130, o = this.S[f.w]; if (u >= 1) return false; const z = .3 * (1 - u * .6); s.put('ball', lerp(f.x, o.x, u), .2 + u * .4, lerp(f.z, o.z, u), z, z, z, PAL[f.c], { b: 0, pat: 5 }); return true; });
     const dots = [], order = g.ids.filter(i => this.S[i].on); for (const id of order) {
       const o = this.S[id], r = size(o.M), col = this.col(id), l = nodes(o.path, long(o.M), r * 1.12), born = clamp((now - o.born) / 450, 0, 1), safe = gn < o.safe && now / 120 % 2 < 1; dots.push([id, o.x, o.z, id === g.id ? 5 : 4]);
-      for (let i = l.length - 1; i > 0; i--) { const [x, z, a] = l[i]; if (!this.seen(x, z)) continue; const u = i / l.length, q = 2 * r * (u > .7 ? 1 - (u - .7) * 1.9 : 1) * ease.back(clamp(born * 2 - u, 0, 1)); if (q <= 0) continue; let h = i % 4 === 2 ? tint(col, .32) : i % 2 ? tint(col, -.1) : col; if (o.rush) h = tint(h, .5 * Math.max(0, Math.sin(i * .55 + now / 60))); if (safe) h = tint(h, .45); s.put('box', x, .04, z, q * 1.02, q * .84, q, h, { b: q * .27, yaw: -a }); }
+      for (let i = l.length - 1; i > 0; i--) { const [x, z, a] = l[i]; if (!this.seen(x, z)) continue; const u = i / l.length, q = 2 * r * (u > .7 ? 1 - (u - .7) * 1.9 : 1) * ease.back(clamp(born * 2 - u, 0, 1)); if (q <= 0) continue; let h = i % 4 === 2 ? tint(col, .32) : i % 2 ? tint(col, -.1) : col; if (o.rush) h = tint(h, .5 * Math.max(0, Math.sin(i * .55 + now / 60))); if (safe) h = tint(h, .45); if (o.rush && i % 3 === 0) s.put('halo', x, .03, z, q * 3.4, 0, q * 3.4, col, { b: 0, pat: 6, a: .5 }); s.put('box', x, .04, z, q * 1.02, q * .84, q, h, { b: q * .27, yaw: -a }); }
       const H = 2.25 * r * ease.back(born), ca = Math.cos(o.a), sa = Math.sin(o.a), y = .05; s.put('box', o.x, y, o.z, H * 1.1, H * .92, H, safe ? tint(col, .45) : col, { b: H * .29, yaw: -o.a }); for (const e of [-1, 1]) { const ex = o.x + ca * H * .36 - sa * e * H * .27, ez = o.z + sa * H * .36 + ca * e * H * .27; s.put('ball', ex, y + H * .62, ez, H * .36, H * .36, H * .36, [1, 1, 1], { b: 0 }); s.put('ball', ex + ca * H * .1, y + H * .7, ez + sa * H * .1, H * .22, H * .24, H * .22, [.07, .08, .1], { b: 0 }); }
       this.name(id, o.x, H + .9, o.z);
     }
