@@ -110,6 +110,7 @@ svg { display: block; width: 100%; height: 100%; }
 .sheet h2 { font-size: 23px; font-weight: 800; line-height: 1.15; text-wrap: balance; }
 .sheet p { color: var(--sub); font-size: 15.5px; text-wrap: pretty; }
 .field { background: var(--panel); border-radius: 14px; min-height: 60px; padding: 0 18px; font-size: 21px; font-weight: 700; width: 100%; user-select: text; -webkit-user-select: text; border: 2.5px solid transparent; }
+.naming { position: relative; } .naming .field { padding-right: 62px; } .wipe { position: absolute; right: 6px; top: 6px; width: 48px; height: 48px; padding: 13px; border-radius: 12px; color: var(--sub); }
 .field:focus { border-color: var(--ink); }
 .field.code { text-align: center; font-size: 38px; letter-spacing: .3em; text-indent: .3em; text-transform: uppercase; min-height: 82px; font-weight: 800; }
 .qr { background: #fff; border-radius: 18px; padding: 16px; width: min(66vw, 38vh, 290px); margin: 0 auto; }

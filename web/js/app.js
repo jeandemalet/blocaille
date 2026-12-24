@@ -1,6 +1,6 @@
 import { VERSION, SITE, REPO } from './version.js';
 import { Stage } from './core/stage.js';
-import { colorOf, onColor, setTheme, setNight } from './core/theme.js';
+import { colorOf, onColor, setTheme, setNight, COL, SKIN, blockURL } from './core/theme.js';
 import { sfx, unlock, setSound } from './core/audio.js';
 import { buzz, setHaptic } from './core/haptic.js';
 import { qr } from './core/qr.js';
@@ -67,10 +67,10 @@ class App {
   home() {
     this.sheetOff(); this.game?.close(); this.game = null; if (!document.hidden && !this.lan) this.finder.start();
     this.near = h('div.near'); this.drawNear(); const old = this.screen === 'home' ? ui.querySelector('.home')?.scrollTop : 0;
-    const L = [...'BLOCAILLE'], col = [2, 1, 3, 5, 4, 6, 7, 2, 1], pal = ['', '#C5402D', '#2C54A6', '#E4AF33', '#E39590', '#4B9AB3', '#6A5196', '#DE7B34'], first = !this.seen; this.seen = true;
+    const L = [...'BLOCAILLE'], col = [2, 1, 3, 5, 4, 6, 7, 2, 1], first = !this.seen; this.seen = true;
     const up = this.update;
     this.show('home', h('main.screen.home', h('section.hero',
-      h('div.logo', { role: 'img', ariaLabel: 'Blocaille' }, L.map((c, i) => h('b', { style: `background:${pal[col[i]]};color:${col[i] === 3 || col[i] === 4 ? '#16181D' : '#fff'};` + (first ? `animation-delay:${(2 - (i / 3 | 0)) * 130 + i % 3 * 55}ms` : 'animation:none') }, c))),
+      h('div.logo', { role: 'img', ariaLabel: 'Blocaille' }, L.map((c, i) => h('b', { style: `background:${SKIN.block ? `url(${blockURL(col[i])}) center/104%` : COL[col[i]]};color:${col[i] === 3 || col[i] === 4 ? '#16181D' : '#fff'};` + (first ? `animation-delay:${(2 - (i / 3 | 0)) * 130 + i % 3 * 55}ms` : 'animation:none') }, c))),
       this.near,
       h('div.stack',
         up?.state === 'new' && btn(`Installer la version ${up.version}`, () => native.cmd({ c: 'update' }), '', UI.down), up?.state === 'load' && h('div.wait', { style: 'min-height:40px' }, `Téléchargement ${Math.round(up.part * 100)} %`), up?.state === 'fail' && btn(up.why + ', réessayer', () => native.cmd({ c: 'update' })),
@@ -158,9 +158,11 @@ class App {
   sheetOff(keep) { if (keep && this.veil?.keep) return; this.veil?.remove(); this.veil = null; this.refreshInvite = null; }
   toast(s) { ui.querySelector('.toast')?.remove(); const t = h('div.toast', { role: 'status' }, s); ui.append(t); setTimeout(() => t.remove(), 3200); }
   askName(then) {
-    const f = h('input.field', { value: this.name, maxLength: 14, placeholder: 'Ton prénom', autocomplete: 'given-name', enterKeyHint: 'done', onkeydown: e => { if (e.key === 'Enter') ok(); } }); // rien à renvoyer : « false » bloquerait la touche
-    const ok = () => { const v = f.value.trim(); if (!v) return f.focus(); this.name = v; store.set('name', v); this.sheetOff(); if (this.screen === 'home') this.home(); if (this.client) { this.client.name = v; this.client.send({ t: 'name', name: v }); } then?.(); };
-    this.sheet(h('h2', 'Comment tu t\'appelles ?'), f, btn(this.name ? 'Valider' : 'Continuer', ok, '.ink')); setTimeout(() => { f.focus(); f.select(); }, 250);
+    const see = () => { wipe.hidden = !f.value; }, f = h('input.field', { value: this.name, placeholder: 'Ton prénom', autocomplete: 'off', autocapitalize: 'words', spellcheck: false, enterKeyHint: 'done', ariaLabel: 'Prénom', oninput: () => see() }); // ni maxLength ni écoute des touches : certains claviers Android n'effacent plus
+    const wipe = h('button.wipe', { type: 'button', html: UI.x, ariaLabel: 'Effacer', onpointerdown: e => e.preventDefault(), onclick: () => { sfx('tap'); f.value = ''; see(); f.focus(); } });
+    const ok = () => { const v = f.value.trim().slice(0, 14).trim(); if (!v) return f.focus(); this.name = v; store.set('name', v); this.sheetOff(); if (this.screen === 'home') this.home(); if (this.client) { this.client.name = v; this.client.send({ t: 'name', name: v }); } then?.(); };
+    const go = btn(this.name ? 'Valider' : 'Continuer', () => { }, '.ink'), no = this.name && btn('Annuler', () => this.sheetOff()); go.type = 'submit'; if (no) no.type = 'button'; see();
+    this.sheet(h('h2', 'Comment tu t\'appelles ?'), h('form.stack', { noValidate: true, onsubmit: e => { e.preventDefault(); ok(); } }, h('div.naming', f, wipe), h('div.row', no, go))); setTimeout(() => { f.focus(); const n = f.value.length; f.setSelectionRange(n, n); }, 250);
   }
   askCode() {
     const f = h('input.field.code', { maxLength: 4, autocapitalize: 'characters', autocomplete: 'off', spellcheck: false, inputMode: 'text', ariaLabel: 'Code', oninput: () => { f.value = f.value.toUpperCase().replace(/[^A-Z]/g, ''); if (f.value.length === 4) { const v = f.value; f.blur(); this.sheetOff(); this.join(v); } } });
