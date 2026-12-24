@@ -1,8 +1,11 @@
 import { course, noir, attaque, bombes, melee, pioche } from './blocs.js';
 import { silhouette } from './silhouette.js';
 import { trainees } from './run.js';
-import { tour, eclats, dix, memoire } from './solo.js';
-import { remparts, ruche, ronde, bluff, corde } from './trio.js';
+import { tour, dix, memoire } from './solo.js';
+import { cascade } from './cascade.js';
+import { pianos } from './piano.js';
+import { remparts } from './remparts.js';
+import { ruche, ronde, bluff, corde } from './trio.js';
 import { cible, balance } from './chiffres.js';
 import { passe, fusion, sprint, sursis, pif } from './plus.js';
 import { reflexe, demineur, patate } from './share.js';
@@ -16,7 +19,7 @@ const one = m => game(m.id, m.name, m);
 export const GAMES = [
   game('serpents', 'Serpents', ...serpents), game('territoire', 'Territoire', ...territoire), game('trou', 'Trou noir', ...trou),
   game('blocs', 'Blocs', course, attaque, bombes, noir), game('partage', 'Blocs partagés', melee, pioche, passe), game('fusion', 'Fusion', fusion, sprint, sursis), game('dix', 'Dix pile', dix, cible, balance),
-  one(remparts), one(ronde), one(ruche), one(corde), one(bluff), one(trainees), one(tour), one(eclats), one(silhouette), one(pif), one(reflexe), one(memoire), one(demineur), one(patate),
+  game('piano', 'Piano', ...pianos), one(cascade), one(remparts), one(ronde), one(ruche), one(corde), one(bluff), one(trainees), one(tour), one(silhouette), one(pif), one(reflexe), one(memoire), one(demineur), one(patate),
 ];
 export const MODES = GAMES.flatMap(f => f.at);
 export const byId = id => MODES.find(m => m.id === id);

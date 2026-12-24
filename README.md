@@ -1,6 +1,6 @@
 # Blocaille
 
-Vingt et un petits jeux de blocs à jouer à plusieurs, côte à côte, chacun sur son téléphone. Une manche dure une minute environ. De 1 à 6 joueurs, et des robots pour compléter.
+Vingt-deux petits jeux de blocs à jouer à plusieurs, côte à côte, chacun sur son téléphone. Une manche dure une minute environ. De 1 à 6 joueurs, et des robots pour compléter.
 
 ![Le salon, Serpents, Territoire et Trou noir](docs/apercu.png)
 
@@ -36,9 +36,9 @@ Apple n'ouvre pas le Bluetooth aux jeux du web : un iPhone passe donc toujours p
 
 | Jeu | Règle |
 | --- | --- |
-| Remparts | Garde ton mur avec la raquette. Une balle passe par un trou : tu sors. |
+| Remparts | Garde ton mur avec la raquette, et vise les bonus : éclair, balles en plus, ralenti, bouclier. |
 | Ronde | Attrape celui que tu poursuis, fuis celui qui te suit. Puis tout s'inverse. |
-| Ruche | Prends les cases voisines des tiennes. Un vide que tu enfermes est à toi. |
+| Ruche | Prends les cases à côté des tiennes, même celles des autres. Coupées de leur base, elles tombent. |
 | La corde | Touche en mesure pour tirer le bloc vers toi. |
 | Bluff | Choisis un nombre en secret. À deux dessus, personne ne l'a. |
 
@@ -55,9 +55,10 @@ Apple n'ouvre pas le Bluetooth aux jeux du web : un iPhone passe donc toujours p
 
 | Jeu | Règle |
 | --- | --- |
+| Piano | Les mêmes touches pour tous, de plus en plus vite, avec des longues à tenir et des glissières : le dernier debout gagne. Ou la course à cent cinquante points, chacun à son rythme. |
+| Cascade | Échange deux formes pour en aligner trois. Les armes et les cascades envoient des pierres. |
 | Traînées | Glisse pour tourner. Ni murs ni traces : elles s'effacent, mais s'allongent. |
 | La tour | Touche pour lâcher l'étage. Ce qui dépasse tombe. |
-| Éclats | Touche les groupes. Six ou plus : des pierres chez un autre. |
 | Silhouette | Remplis la forme avec toutes les pièces. |
 | Au pif | Combien de blocs viennent de passer ? |
 | Réflexe | Touche la forme montrée en haut avant les autres. |

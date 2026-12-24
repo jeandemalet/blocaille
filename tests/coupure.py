@@ -15,12 +15,12 @@ with sync_playwright() as p:
     def phone(name):
         c = b.new_context(viewport={'width': 390, 'height': 800}, has_touch=True); c.add_init_script(f"localStorage.setItem('blocaille.name','\"{name}\"')"); g = c.new_page(); g.on('pageerror', lambda e: errors.append(name + ' ' + str(e.stack)[:500])); g.goto(url); return g
     A = phone('Ada'); A.wait_for_timeout(500); A.evaluate('app.create()'); A.wait_for_timeout(900); B = phone('Bob'); B.wait_for_timeout(500); B.evaluate('c=>{app.join(c)}', A.evaluate('app.client.code')); B.wait_for_function("app.screen==='lobby'", timeout=25000); A.evaluate('app.sheetOff();app.host.addBot()')
-    for m in sys.argv[1:] or ['melee', 'pioche', 'territoire', 'serpents', 'trou', 'ruche', 'demineur', 'dix-cible', 'eclats']:
+    for m in sys.argv[1:] or ['melee', 'pioche', 'territoire', 'serpents', 'trou', 'ruche', 'demineur', 'dix-cible', 'remparts', 'cascade']:
         A.evaluate("m=>{app.host.select(m);app.host.play()}", m); B.wait_for_function("app.game&&app.game.t()>1.5", timeout=20000)
         def play(g, n):
             for _ in range(n): x, y = random.uniform(50, 340), random.uniform(620, 760); g.mouse.move(x, y); g.mouse.down(); g.mouse.move(random.uniform(50, 340), random.uniform(260, 560), steps=4); g.mouse.up(); g.wait_for_timeout(60)
         play(B, 3); B.evaluate("(()=>{const l=app.client.link; l.send=()=>{}; l.onmsg=()=>{}})()"); play(B, 9); B.wait_for_timeout(1200); B.evaluate("window.t0=performance.now();app.client.cut()"); B.wait_for_function("app.client.state==='on'&&app.client.id>=0", timeout=40000); d = B.evaluate('(performance.now()-t0)/1000'); B.wait_for_timeout(1500)
-        A.evaluate("app.host.round.close(0)"); A.wait_for_timeout(250); a, c = A.evaluate(SEEN), B.evaluate(SEEN); bad = [k for k in a if json.dumps(a[k], sort_keys=True) != json.dumps(c.get(k), sort_keys=True)]
+        A.evaluate("app.host.round?.close(0)"); A.wait_for_timeout(250); a, c = A.evaluate(SEEN), B.evaluate(SEEN); bad = [k for k in a if json.dumps(a[k], sort_keys=True) != json.dumps(c.get(k), sort_keys=True)]
         print(m, f'repris en {d:.1f} s', 'écart sur ' + ', '.join(bad) if bad else 'identique : ' + ', '.join(a), a['s'], flush=True)
         for k in bad: errors.append(f'{m} {k} : {str(a[k])[:160]} contre {str(c.get(k))[:160]}')
         A.wait_for_timeout(1500); A.evaluate('app.host.lobby()'); A.wait_for_timeout(500)
