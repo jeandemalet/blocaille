@@ -4,7 +4,7 @@ import { T } from './theme.js';
 export class Stage {
   constructor(cv) {
     this.cv = cv; this.c = cv.getContext('2d', { alpha: false }); this.scene = null; this.idle = null;
-    this.probe = document.createElement('div'); this.probe.style.cssText = 'position:fixed;visibility:hidden;padding:var(--t) 0 var(--b)'; document.body.append(this.probe);
+    this.probe = document.createElement('div'); this.probe.style.cssText = 'position:fixed;visibility:hidden;padding:var(--t) var(--r) var(--b) var(--l)'; document.body.append(this.probe);
     addEventListener('resize', () => this.resize()); visualViewport?.addEventListener('resize', () => this.resize());
     this.resize();
     const at = e => ({ x: e.clientX, y: e.clientY, id: e.pointerId, t: performance.now() });
@@ -28,8 +28,8 @@ export class Stage {
   resize() {
     const W = innerWidth, H = innerHeight, k = Math.min(devicePixelRatio || 1, 2.6);
     const p = getComputedStyle(this.probe), n = v => parseFloat(v) || 0;
-    this.safe = { t: n(p.paddingTop), b: n(p.paddingBottom) };
-    const same = W === this.W && H === this.H && k === this.k; if (same && this.safe.t === this.oldT) return; this.oldT = this.safe.t;
+    this.safe = { t: n(p.paddingTop), r: n(p.paddingRight), b: n(p.paddingBottom), l: n(p.paddingLeft) };
+    const key = [W, H, k, ...Object.values(this.safe)].join(); if (key === this.key) return; this.key = key;
     this.W = W; this.H = H; this.k = k;
     this.cv.width = Math.round(W * k); this.cv.height = Math.round(H * k);
     this.scene?.layout?.(); this.idle?.layout?.();

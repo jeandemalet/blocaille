@@ -1,5 +1,5 @@
 import { Emitter, rng, mix, newSeed } from '../core/util.js';
-import { MODES, byId } from '../modes/index.js';
+import { GAMES, MODES, byId } from '../modes/index.js';
 import { PROTO } from '../version.js';
 
 export const MAX = 6;
@@ -69,8 +69,13 @@ export class Host extends Emitter {
   }
   play() {
     if (this.round) return;
-    if (this.cupN) { for (const p of this.players) p.pts = 0; this.cup = { i: 0, modes: rng(newSeed()).shuffle(MODES.map(m => m.id)).slice(0, this.cupN) }; this.launch(this.cup.modes[0]); }
+    if (this.cupN) { for (const p of this.players) p.pts = 0; this.cup = { i: 0, modes: this.draw() }; this.launch(this.cup.modes[0]); }
     else { this.cup = null; this.launch(this.sel); }
+  }
+  /** Tirage de la coupe : un jeu, puis une de ses variantes. À trois, plus de la moitié sont faits pour trois. */
+  draw() {
+    const r = rng(newSeed()), n = this.cupN, k = this.players.filter(p => p.on || p.bot).length === 3 ? Math.ceil(n * .6) : 0, l = r.shuffle(GAMES.filter(f => f.trio)).slice(0, k);
+    return r.shuffle([...l, ...r.shuffle(GAMES.filter(f => !l.includes(f))).slice(0, n - k)]).map(f => r.pick(l.includes(f) ? f.at.filter(m => m.trio) : f.at).id);
   }
   launch(id) {
     clearTimeout(this.auto); const who = this.players.filter(p => p.on || p.bot); if (!who.length) return;

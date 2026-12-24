@@ -33,9 +33,9 @@ export class Fx {
     for (const t of this.t) {
       t.l += dt / t.dur; const k = Math.min(1, t.l), pop = ease.back(Math.min(1, k * 5));
       c.globalAlpha = k > .7 ? (1 - k) / .3 : 1;
-      c.font = `800 ${t.size * pop}px Lexend, sans-serif`; const w = c.measureText(t.s).width / 2 + 8, x = Math.max(w, Math.min(W - w, t.x));
-      c.lineJoin = 'round'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.strokeStyle = T.bg; c.lineWidth = t.size * .28; c.strokeText(t.s, x, t.y - t.rise * ease.out(k));
-      text(c, t.s, x, t.y - t.rise * ease.out(k), t.size * pop, t.color ?? T.ink, { w: 800 }); c.globalAlpha = 1;
+      c.font = `800 ${t.size * pop}px Lexend, sans-serif`; const w = c.measureText(t.s).width / 2 + 8, x = Math.max(w, Math.min(W - w, t.x)), y = Math.max(t.size * .62, t.y - t.rise * ease.out(k));
+      c.lineJoin = 'round'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.strokeStyle = T.bg; c.lineWidth = t.size * .28; c.strokeText(t.s, x, y);
+      text(c, t.s, x, y, t.size * pop, t.color ?? T.ink, { w: 800 }); c.globalAlpha = 1;
     }
     this.t = this.t.filter(t => t.l < 1);
   }
