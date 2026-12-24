@@ -16,14 +16,29 @@ import { surf } from './surf.js';
 import { chute } from './chute.js';
 import { briques } from './briques.js';
 import { compte, serpentin, signe, vrai, ordre, monnaie, ratures } from './calcul.js';
+import { vingtun, plusun, sept } from './calcul2.js';
+import { eclair, suite, heure, pyramide, sudoku, multiples, devine } from './calcul3.js';
 
+/** Les rayons du salon : leur nom, et ce qu'on y trouve. */
+export const CATS = [
+  ['arenes', 'Arènes', 'Tout le monde sur le même terrain.'],
+  ['blocs', 'Blocs', 'Des pièces à poser, à glisser, à casser. Chacun voit la grille des autres.'],
+  ['calcul', 'Calcul', 'Du calcul tout simple, mais il faut aller vite.'],
+  ['adresse', 'Adresse', 'Du rythme, des réflexes et un pouce qui ne tremble pas.'],
+  ['tete', 'Méninges', 'De la mémoire, de la logique et un peu de bluff.'],
+];
+const IN = Object.fromEntries(Object.entries({
+  arenes: 'serpents territoire trou remparts trainees', blocs: 'chute briques blocs partage fusion cascade silhouette', calcul: 'dix compte serpentin signe vrai ordre monnaie ratures',
+  adresse: 'surf piano tour reflexe patate ronde', tete: 'ruche bluff pif memoire demineur',
+}).flatMap(([c, l]) => l.split(' ').map(id => [id, c])));
 /** Un jeu et ses façons de jouer. at : ses variantes, la première par défaut. */
-const game = (id, name, ...at) => { const f = { id, name, at, trio: at.some(m => m.trio) }; for (const m of at) { m.fam = f; m.label ??= m.name; } return f; };
+const game = (id, name, ...at) => { const f = { id, name, at, cat: IN[id] ?? at[0].cat, trio: at.some(m => m.trio) }; for (const m of at) { m.fam = f; m.label ??= m.name; } return f; };
 const one = m => game(m.id, m.name, m);
 export const GAMES = [
   game('serpents', 'Serpents', ...serpents), game('territoire', 'Territoire', ...territoire), game('trou', 'Trou noir', ...trou),
   one(surf), one(chute), one(briques), game('blocs', 'Blocs', course, attaque, bombes, noir), game('partage', 'Blocs partagés', melee, pioche, passe), game('fusion', 'Fusion', fusion, sprint, sursis), game('dix', 'Dix pile', dix, cible, balance),
   one(compte), one(serpentin), one(signe), one(vrai), one(ordre), one(monnaie), one(ratures),
+  one(plusun), one(sept), one(vingtun), one(devine), one(multiples), one(eclair), one(suite), one(pyramide), one(sudoku), one(heure),
   game('piano', 'Piano', ...pianos), one(cascade), one(remparts), one(ronde), one(ruche), one(bluff), one(trainees), one(tour), one(silhouette), one(pif), one(reflexe), one(memoire), one(demineur), one(patate),
 ];
 export const MODES = GAMES.flatMap(f => f.at);

@@ -23,6 +23,8 @@ export function key(c, b, label, { col = T.panel, ink = T.ink, size = Math.min(b
 export const cell = (c, x, y, q, label, { col = T.cell, ink = T.ink, k = 1, size = .5, h = q } = {}) => { if (k <= .02) return; box(c, x + (q - (q - 3) * k) / 2, y + (h - (h - 3) * k) / 2, (q - 3) * k, (h - 3) * k, Math.min(q, h) * .17, col); if (label !== '' && label !== undefined) text(c, String(label), x + q / 2, y + h * .53, Math.min(q, h) * size * k, ink, { w: 700 }); };
 export const panel = (c, G, m = 7) => box(c, G.x - m, G.y - m, G.w + 2 * m, G.h + 2 * m, 13, T.panel);
 export const inkOn = col => col === 3 || col === 4 ? '#16181D' : '#fff';
+/** Case de couleur avec son nombre. */
+export const gem = (c, x, y, q, v, col, k = 1, size = .46) => cell(c, x, y, q, v, { col: COL[col], ink: inkOn(col), k, size });
 /** Le premier bouton sous le doigt, enfoncé. */
 export const press = (l, p, m = 5) => { const b = l.find(b => inRect(p, b, m)); if (b) b.t = performance.now(); return b; };
 
@@ -48,6 +50,40 @@ export class Quiz {
   draw(c, dt, t) {
     this.lanes.draw(c, dt); const n = performance.now(); if (this.won && n - this.won > this.wait && this.g.live()) this.next(); this.paint(c, this.box, dt, n, ease.out(clamp((n - this.t) / 220, 0, 1)), t);
     if (n < this.stop) { const k = (this.stop - n) / this.long, w = Math.min(220, this.g.W * .5) * k; box(c, this.g.W / 2 - w / 2, this.box.y + this.box.h - 8, w, 6, 3, COL[1]); }
+  }
+}
+/** Une question, des réponses à toucher. make rend { o: réponses, k: la bonne }. ask() dessine la question, lab(i) une réponse. */
+export class Choice extends Quiz {
+  place() {
+    const b = this.box, n = this.q.o.length, lie = b.w > b.h * 1.15, R = Math.ceil(n / 2), g = 12; let X, Y, w, h;
+    if (lie) { w = Math.min(b.w * .46, 420); X = b.x + b.w - w - 14; h = Math.min((b.h - 24) / R - g, 130); Y = b.y + (b.h - R * (h + g) + g) / 2; this.A = { x: b.x + 8, y: b.y, w: X - b.x - 20, h: b.h }; }
+    else { w = Math.min(b.w - 32, 460); X = b.x + (b.w - w) / 2; h = clamp(b.h * (this.tall ?? .17), 58, this.tall ? 170 : 96); Y = b.y + b.h - R * (h + g) - 6; this.A = { x: b.x + 14, y: b.y, w: b.w - 28, h: Y - b.y - 12 }; }
+    this.but = Array.from({ length: n }, (_, i) => ({ x: X + i % 2 * (w + g) / 2, y: Y + (i >> 1) * (h + g), w: (w - g) / 2, h }));
+  }
+  down(p) { if (this.busy || this.shut) return; const b = press(this.but, p); if (b) this.pick(this.but.indexOf(b)); }
+  key(e) { const i = +e.key - 1; if (i >= 0 && i < this.but.length && !this.busy && !this.shut) this.pick(i); }
+  pick(i) { if (i === this.q.k) this.right(); else { this.no = i; this.wrong(); this.fail?.(); } }
+  lab(i) { return String(this.q.o[i]); }
+  paint(c, b, dt, n, k, t) { this.ask(c, this.A, k, dt, n); this.but.forEach((o, i) => key(c, o, this.lab(i), { ...(this.won && i === this.q.k ? { col: COL[2], ink: '#fff' } : n < this.stop && this.no === i ? { col: COL[1], ink: '#fff' } : {}), size: Math.min(o.h * .5, 40), off: !!this.shut })); }
+}
+/** Des cases à remplir au clavier, l'une après l'autre. make rend { nx, ny, l: [{ x, y, v, hid }], d: chiffres, v: points }. */
+export class Fill extends Quiz {
+  fresh() { this.typed = ''; this.fillT = new Map(); this.cur = this.q.l.find(e => e.hid) ?? null; }
+  place() {
+    const b = this.box, n = this.q.d.length, lie = b.w > b.h * 1.15, C = lie ? Math.min(n, n > 6 ? 3 : 2) : n > 6 ? 5 : n, R = Math.ceil(n / C); let s;
+    if (lie) { s = Math.min((b.h - 16) / R, b.w * .36 / C, 92); const w = s * C, x = b.x + b.w - w - 10; this.pad = this.q.d.map((_, i) => ({ x: x + i % C * s, y: b.y + (b.h - R * s) / 2 + (i / C | 0) * s, w: s - 8, h: s - 8 })); this.G = fit({ x: b.x + 6, y: b.y + 4, w: x - b.x - 24, h: b.h - 8 }, this.q.nx, this.q.ny, 84); }
+    else { s = Math.min((b.w - 20) / C, 82, b.h * .3 / R); const w = s * C, y = b.y + b.h - R * s - 8; this.pad = this.q.d.map((_, i) => ({ x: b.x + (b.w - w) / 2 + i % C * s + 4, y: y + (i / C | 0) * s, w: s - 8, h: s - 8 })); this.G = fit({ x: b.x + 16, y: b.y + 8, w: b.w - 32, h: y - b.y - 26 }, this.q.nx, this.q.ny, 84, .4); }
+  }
+  spot(e) { return { x: this.G.x + e.x * this.G.q, y: this.G.y + e.y * this.G.q }; }
+  down(p) { if (this.busy) return; const b = press(this.pad, p, 3); if (b) return this.type(this.q.d[this.pad.indexOf(b)]); const e = this.q.l.find(e => { const s = this.spot(e); return e.hid && !this.fillT.has(e) && inRect(p, { ...s, w: this.G.q, h: this.G.q }); }); if (e && e !== this.cur) { this.cur = e; this.typed = ''; this.g.sfx('pick', { vol: .5 }); this.g.buzz('tick'); } }
+  key(e) { if (!this.busy && this.q.d.includes(+e.key) && e.key !== ' ') this.type(+e.key); }
+  type(d) {
+    const g = this.g, e = this.cur; if (!e) return; this.typed += d; const s = String(e.v); g.buzz('click'); if (!s.startsWith(this.typed)) { this.typed = ''; this.wrong(700); return; } if (s !== this.typed) { g.sfx('tap', { rate: 1.4 }); return; }
+    this.fillT.set(e, performance.now()); this.typed = ''; this.cur = this.q.l.find(x => x.hid && !this.fillT.has(x)) ?? null; const p = this.spot(e), q = this.G.q; if (this.cur) { g.note(this.fillT.size, { vol: .7 }); g.sfx('place', { vol: .4 }); } else this.right(p.x + q / 2, p.y, this.q.v ?? 1);
+  }
+  paint(c, b, dt, n, k) {
+    this.under?.(c); const q = this.G.q; for (const e of this.q.l) { const { x, y } = this.spot(e), f = this.fillT.get(e), on = this.cur === e, z = q * (e.z ?? 1); if (e.hid && f === undefined) { box(c, x + 2, y + 2, z - 4, z - 4, z * .2, on ? T.ink : T.line); box(c, x + 4.5, y + 4.5, z - 9, z - 9, z * .15, T.panel); if (on) text(c, this.typed || '?', x + z / 2, y + z * .49, z * .5, this.typed ? T.ink : T.sub, { w: 700 }); } else cell(c, x, y, z, e.v, { col: f !== undefined ? COL[2] : T.cell, ink: f !== undefined ? '#fff' : T.ink, k: f !== undefined ? .75 + .25 * born(f, 240) : k, size: e.v > 99 ? .36 : .46 }); }
+    this.pad.forEach((o, i) => key(c, o, String(this.q.d[i]), { size: o.h * .46 }));
   }
 }
 /** Robot d'un jeu à questions : tant de secondes par réponse, du plus lent au plus vif. */
