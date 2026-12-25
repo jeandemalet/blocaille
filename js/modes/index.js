@@ -33,6 +33,7 @@ import { assaut } from './assaut.js';
 import { toboggan } from './toboggan.js';
 import { canonnade } from './canonnade.js';
 import { perles } from './perles.js';
+import { pattes } from './pattes.js';
 import { ponts } from './ponts.js';
 import { OEIL } from './juste.js';
 import { VIF } from './vif.js';
@@ -53,7 +54,7 @@ export const CATS = [
 ];
 const IN = Object.fromEntries(Object.entries({
   arenes: 'serpents territoire trou remparts trainees', blocs: 'chute briques blocs partage fusion cascade silhouette', calcul: 'dix compte serpentin signe ordre monnaie ratures',
-  courses: 'surf toboggan perles traversee helice anneaux liane battement cube rebond vague averse voies envers tunnel', adresse: 'piano tour reflexe patate', tete: 'ruche bluff pif memoire demineur',
+  courses: 'surf toboggan pattes perles traversee helice anneaux liane battement cube rebond vague averse voies envers tunnel', adresse: 'piano tour reflexe patate', tete: 'ruche bluff pif memoire demineur',
 }).flatMap(([c, l]) => l.split(' ').map(id => [id, c])));
 /** Un jeu et ses façons de jouer. at : ses variantes, la première par défaut. */
 const game = (id, name, ...at) => { const f = { id, name, at, cat: IN[id] ?? at[0].cat, trio: at.some(m => m.trio) }; for (const m of at) { m.fam = f; m.label ??= m.name; } return f; };
@@ -61,7 +62,7 @@ const one = m => game(m.id, m.name, m);
 export const GAMES = [
   game('serpents', 'Serpents', ...serpents), game('territoire', 'Territoire', ...territoire), game('trou', 'Trou noir', ...trou),
   game('toupies', 'Toupies', ...toupies), game('neige', 'Boule de neige', ...neige), one(couronne), one(ballon), game('chars', 'Chars', ...chars), one(banquise), one(foule), game('lames', 'Lames', ...lames), one(circuit), game('petards', 'Pétards', ...petards), game('cellules', 'Cellules', ...cellules), one(obus), one(cohue), one(assaut), one(ponts),
-  one(surf), one(toboggan), one(perles), one(traversee), one(helice), one(anneaux), one(liane), one(golf), one(quilles), one(tranche), one(couteaux), one(canonnade), one(paniers), one(invasion), one(passerelle), one(taupes), one(soleil), one(chaises), one(centmetres), one(arc), one(echo), one(chute), one(gouttes), one(bulles), one(colonnes), one(briques), one(billes), game('blocs', 'Blocs', course, attaque, bombes, noir), game('partage', 'Blocs partagés', melee, pioche, passe), game('fusion', 'Fusion', fusion, sprint, sursis), game('dix', 'Dix pile', dix, cible, balance),
+  one(surf), one(toboggan), one(pattes), one(perles), one(traversee), one(helice), one(anneaux), one(liane), one(golf), one(quilles), one(tranche), one(couteaux), one(canonnade), one(paniers), one(invasion), one(passerelle), one(taupes), one(soleil), one(chaises), one(centmetres), one(arc), one(echo), one(chute), one(gouttes), one(bulles), one(colonnes), one(briques), one(billes), game('blocs', 'Blocs', course, attaque, bombes, noir), game('partage', 'Blocs partagés', melee, pioche, passe), game('fusion', 'Fusion', fusion, sprint, sursis), game('dix', 'Dix pile', dix, cible, balance),
   one(compte), one(serpentin), one(signe), one(ordre), one(monnaie), one(ratures),
   one(plusun), one(sept), one(vingtun), one(devine), one(multiples), one(eclair), one(pyramide), one(sudoku), one(heure),
   one(battement), one(cube), one(rebond), one(vague), one(averse), one(voies), one(envers), one(tunnel),
