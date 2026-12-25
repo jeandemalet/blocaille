@@ -10,7 +10,7 @@ const quiet = { sfx() { }, note() { }, buzz() { }, fx: { burst() { }, ring() { }
  * down, move, up(v, x, y) en cases, swipe(v, d) ; done(v) ; solve(q) les gestes qui la résolvent, chacun une liste de points.
  * keep : ce que les autres voient de l'état (see(q, s) complète le reste, crop(q) le cadre) ; flip : l'aperçu est en miroir, pour ne pas copier sur le voisin. */
 export const casse = G => ({
-  id: G.id, name: G.name, rule: G.rule, how: G.how, art: G.art, cat: G.cat ?? 'tete', secs: G.secs ?? 90, trio: G.trio,
+  id: G.id, name: G.name, rule: G.rule, how: G.how, art: G.art, cat: G.cat ?? 'tete', secs: G.secs ?? 90, trio: G.trio, apt: G.apt, par: G.par,
   demo: film(G), client: g => new Casse(g, G), bot: paced(G.first ?? G.slow * .8, G.slow, G.fast, { miss: G.miss ?? .1, stun: 2, show: G.keep && show(G) }), puzzle: G, ...G.keep && { mini: [1, 1], peek: peek(G) },
 });
 

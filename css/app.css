@@ -181,6 +181,10 @@ svg { display: block; width: 100%; height: 100%; }
 .tally span { width: 28px; height: 28px; flex: none; } .tally section { min-width: 0; padding: 5px 0; } .tally b, .tally small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; } .tally small { color: var(--sub); font-size: 13px; font-weight: 500; } .tally i { font-style: normal; font-weight: 800; margin-left: auto; font-variant-numeric: tabular-nums; } .tally em { width: 18px; height: 18px; flex: none; color: var(--yellow); } .tally svg { display: block; width: 100%; height: 100%; }
 .owed { grid-column: 1 / -1; display: flex; align-items: center; gap: 9px; min-height: 48px; padding: 0 4px 0 10px; border-radius: 12px; background: var(--panel); } .owed > span { width: 26px; height: 26px; flex: none; } .owed svg { display: block; width: 100%; height: 100%; } .owed b { flex: 1; min-width: 0; font-size: 15px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .owed .stars button { width: 36px; height: 44px; padding: 9px 5px; } .owed .ico { width: 34px; height: 44px; padding: 8px; flex: none; background: none; color: var(--sub); }
+.portrait { align-self: center; width: min(100%, 350px); }
+.portrait svg { display: block; width: 100%; } .portrait text { font-family: inherit; fill: var(--ink); } .portrait .n { font-size: 19px; font-weight: 800; } .portrait .s { font-size: 13px; font-weight: 600; fill: var(--sub); }
+.portrait .grow { transform-origin: 170px 132px; animation: grow .7s cubic-bezier(.3, 1.3, .5, 1) backwards; } @keyframes grow { from { transform: scale(0); } }
+.rank div.seen { box-shadow: inset 0 0 0 3px var(--ink); }
 .dots { display: flex; gap: 6px; justify-content: center; }
 .dots u { width: 16px; height: 16px; border-radius: 4px; background: var(--cell); } .dots u.on { background: var(--yellow); }
 
@@ -203,7 +207,7 @@ svg { display: block; width: 100%; height: 100%; }
   .lobby .bar { grid-area: 1 / 1; } .lobby .folk { grid-area: 2 / 1; align-self: start; } .lobby .rule { grid-area: 3 / 1; margin: 0 0 12px; justify-content: flex-start; min-height: 0; } .lobby > .row, .lobby > .wait { grid-area: 4 / 1; }
   .lobby .cats { grid-area: 1 / 2; margin: 0 0 8px; padding: 0; align-self: center; } .lobby .modes { grid-area: 2 / 2 / 5 / 3; } .lobby:has(> .kinds) .modes { grid-row-end: 4; } .lobby > .kinds { grid-area: 4 / 2; align-self: end; }
   .end { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); grid-template-rows: 1fr auto auto auto 1fr; align-content: center; column-gap: clamp(22px, 5vw, 64px); row-gap: 16px; max-width: 900px; }
-  .end > :first-child { grid-area: 1 / 1; align-self: end; } .end .rank { grid-area: 1 / 2 / 6 / 3; align-self: center; } .end .note { grid-area: 2 / 1; } .end .dots { grid-area: 3 / 1; } .end > .stack, .end > .wait { grid-area: 4 / 1; }
+  .end > :first-child { grid-area: 1 / 1; align-self: end; } .end .rank { grid-area: 1 / 2 / 6 / 3; align-self: center; } .end .note { grid-area: 2 / 1; } .end .portrait { grid-area: 2 / 1; width: min(100%, 60vh); justify-self: center; } .end .dots { grid-area: 3 / 1; } .end > .stack, .end > .wait { grid-area: 4 / 1; }
   .card div { width: min(100%, 510px); display: grid; grid-template-columns: auto 1fr; column-gap: 22px; text-align: left; align-items: center; padding: 24px 26px; }
   .card svg { width: 92px; height: 92px; margin: 0; } .card .demo { margin: 0; }
   .sheet { border-radius: 22px; margin: auto; padding: 22px 24px; max-width: 600px; } @keyframes up { from { transform: translateY(24px); opacity: 0; } }
