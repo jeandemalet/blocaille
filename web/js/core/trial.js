@@ -10,9 +10,10 @@ export const pace = (v0, a, vm) => { const E = (vm - v0) / a, S = v0 * E + a * E
 
 /** Une partie simulée. die() rend vrai si l'on meurt vraiment ; après une vie perdue, on est intouchable un instant. */
 export class Run {
-  constructor(seed, salt) { this.t = 0; this.dead = false; this.score = 0; this.ev = []; this.safe = -1; this.wob = 0; this.r = rng(mix(seed, salt)); }
+  constructor(seed, salt) { this.t = 0; this.dead = false; this.score = 0; this.ev = []; this.safe = -1; this.idle = 2.5; this.wob = 0; this.r = rng(mix(seed, salt)); }
   die() { return this.t >= this.safe && (this.dead = true); }
-  back() { this.dead = false; this.safe = this.t + 1.7; this.reset?.(); }
+  /** idle : jusque-là, les jeux où l'on tombe tout de suite tiennent le joueur en l'air tant qu'il n'a pas touché l'écran. */
+  back() { this.dead = false; this.safe = this.t + 1.7; this.idle = this.t + 1.5; this.reset?.(); }
 }
 export const LIVES = 3;
 /** Sim : t, dead, score, ev, step(dt), auto() qui joue bien, state() à montrer aux autres. */

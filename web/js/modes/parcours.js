@@ -158,7 +158,9 @@ export const anneaux = trial({
  * On s'accroche, on se balance, on lâche. */
 const SG = 92, REACH = 50, LP = pace(24, .8, 66);
 class Swing extends Run {
-  constructor(seed) { super(seed, 6200); this.N = [{ x: 30, y: 16 }]; this.x = 6; this.y = 34; this.vx = 34; this.vy = -18; this.h = -1; this.hold = false; this.i = 0; this.wait = 0; this.node(30); }
+  constructor(seed) { super(seed, 6200); this.N = [{ x: 30, y: 16 }]; this.hold = false; this.i = 0; this.wait = 0; this.node(30); this.hang(0); }
+  /** Pendu à une liane : on part de là, et on y reste un moment tant qu'on n'a rien touché. */
+  hang(i) { const o = this.N[i]; this.h = this.i = i; this.x = o.x - 14; this.y = o.y + 17; this.L = Math.hypot(14, 17); this.vx = 22; this.vy = 16; this.got = this.t; }
   node(i) { const { r, N } = this; while (N.length <= i) { const n = N.length, lv = Math.min(1, n / 40), o = N.at(-1); N.push({ x: o.x + r.range(24, 31) + lv * 12, y: clamp(o.y + r.range(-9, 9), 9, 32) }); } return N[i]; }
   get wall() { return LP.at(this.t - 3.5) - 42; }
   /** La meilleure prise : devant, à portée. */
@@ -167,10 +169,10 @@ class Swing extends Run {
   drop() { if (this.h < 0) return; this.h = -1; this.vx = Math.max(this.vx * 1.04, 22); this.vy = this.vy * 1.04 - 9; this.ev.push('jump'); }
   tap() { this.hold = true; this.grab(); } free() { this.hold = false; this.drop(); }
   step(dt) {
-    this.t += dt; if (this.hold && this.h < 0) this.grab(); this.vy += SG * dt; if (this.h >= 0) { const o = this.N[this.h], s = Math.hypot(this.vx, this.vy); if (this.vx > 0 && s < 74) { this.vx *= 1 + .5 * dt; this.vy *= 1 + .5 * dt; } this.x += this.vx * dt; this.y += this.vy * dt; this.L = Math.max(12, this.L - 5 * dt); const dx = this.x - o.x, dy = this.y - o.y, d = Math.hypot(dx, dy) || 1; if (d > this.L) { const nx = dx / d, ny = dy / d, vr = this.vx * nx + this.vy * ny; this.x = o.x + nx * this.L; this.y = o.y + ny * this.L; if (vr > 0) { this.vx -= vr * nx; this.vy -= vr * ny; } } } else { this.x += this.vx * dt; this.y += this.vy * dt; if (this.vy > 80) this.vy = 80; } if (this.y < 3) { this.y = 3; this.vy = Math.max(0, this.vy); }
+    this.t += dt; if (this.hold && this.h < 0) this.grab(); else if (!this.hold && this.h >= 0 && this.t > this.idle) this.drop(); this.vy += SG * dt; if (this.h >= 0) { const o = this.N[this.h], s = Math.hypot(this.vx, this.vy); if (this.vx > 0 && s < 74) { this.vx *= 1 + .5 * dt; this.vy *= 1 + .5 * dt; } this.x += this.vx * dt; this.y += this.vy * dt; this.L = Math.max(12, this.L - 5 * dt); const dx = this.x - o.x, dy = this.y - o.y, d = Math.hypot(dx, dy) || 1; if (d > this.L) { const nx = dx / d, ny = dy / d, vr = this.vx * nx + this.vy * ny; this.x = o.x + nx * this.L; this.y = o.y + ny * this.L; if (vr > 0) { this.vx -= vr * nx; this.vy -= vr * ny; } } } else { this.x += this.vx * dt; this.y += this.vy * dt; if (this.vy > 80) this.vy = 80; } if (this.y < 3) { this.y = 3; this.vy = Math.max(0, this.vy); }
     this.score = Math.max(this.score, this.x / 10); const p = Math.floor(this.x / 60); if (p > (this.pp ?? 0)) { this.pp = p; this.ev.push('pass'); } if (this.y > 97 || this.x < this.wall) this.die(); if (this.y > 97) { this.y = 97; this.vy = -60; }
   }
-  reset() { this.h = -1; this.x = Math.max(this.x, this.wall + 34); let i = 0; while (this.node(i).x < this.x + 12) i++; this.i = i; this.x = this.N[i].x - 18; this.y = 34; this.vx = 32; this.vy = -22; }
+  reset() { this.hold = false; this.x = Math.max(this.x, this.wall + 34); let i = 0; while (this.node(i).x < this.x + 12) i++; this.hang(i); }
   auto() { if (this.h < 0) { this.hold = false; if (this.t > this.wait && (this.vy > 4 || this.y > 48)) { this.tap(); if (this.h >= 0) this.got = this.t; } } else { const o = this.N[this.h], dx = this.x - o.x; if (dx > this.L * .5 && this.vy < 0 || dx > this.L * .8 || this.vx < 0 && dx > 0 && this.t - this.got > .4) { this.free(); this.wait = this.t + .16; } } }
   /** La tête ailleurs : lâche trop tôt. */
   drift() { if (this.h >= 0 && this.t - this.got > .12) this.free(); }

@@ -12,11 +12,11 @@ export class Flap extends Run {
   col(i) { const r = this.r; while (this.l.length <= i) { const n = this.l.length, o = this.l.at(-1), gap = lerp(31, 20.5, Math.min(1, n / 36)), w = lerp(16, 30, Math.min(1, n / 22)), y = clamp((o?.y ?? 46) + r.range(-Math.min(w, 21), w), 12 + gap / 2, 80 - gap / 2); this.l.push({ d: (o?.d ?? 6) + lerp(38, 50, Math.min(1, n / 40)), y, gap, m: n > 13 && r() < .42 ? r.range(3, 7) : 0, f: r() * 6, c: 1 + r.int(7) }); } return this.l[i]; }
   mid(o, t) { return o.y + (o.m ? Math.sin(t * 1.8 + o.f) * o.m : 0); }
   step(dt) {
-    this.t += dt; this.v += 175 * dt; this.y += this.v * dt; if (this.y < BR) { this.y = BR; this.v = 0; } const s = BP.at(this.t), o = this.col(this.k), e = s - o.d;
-    if (this.y > 90 - BR) { this.y = 90 - BR; this.v = -40; this.die(); } else if (Math.abs(e) < BX / 2 + BR - .4 && Math.abs(this.y - this.mid(o, this.t)) > o.gap / 2 - BR + .5) this.die(); if (e > BX / 2 + BR) { this.k++; this.score++; this.ev.push('pass'); }
+    this.t += dt; const s = BP.at(this.t), o = this.col(this.k), e = s - o.d, calm = this.t < this.idle; if (calm) { this.v = -8; this.y += (this.mid(o, this.t) - this.y) * Math.min(1, dt * 6); } else { this.v += 175 * dt; this.y += this.v * dt; if (this.y < BR) { this.y = BR; this.v = 0; } }
+    if (calm) ; else if (this.y > 90 - BR) { this.y = 90 - BR; this.v = -40; this.die(); } else if (Math.abs(e) < BX / 2 + BR - .4 && Math.abs(this.y - this.mid(o, this.t)) > o.gap / 2 - BR + .5) this.die(); if (e > BX / 2 + BR) { this.k++; this.score++; this.ev.push('pass'); }
   }
   reset() { this.y = this.mid(this.col(this.k), this.t); this.v = -30; }
-  tap() { this.v = -53; this.ev.push('jump'); }
+  tap() { this.idle = 0; this.v = -53; this.ev.push('jump'); }
   auto() { const o = this.col(this.k); if (this.y > this.mid(o, this.t) + o.gap * .5 - BR - 3.2 && this.v > -8) this.tap(); }
   state() { return [this.y, this.v]; }
 }
@@ -50,11 +50,11 @@ export class Wave extends Run {
     const r = this.r; let i = this.k; while (this.l.at(-1).d < d + 1) { const n = this.l.length, o = this.l.at(-1), e = r.range(13, 25), h = lerp(20, 9.5, Math.min(1, n / 60)), y = clamp(o.y + r.pick([-1, 1]) * r.range(.25, .82) * e, 8 + h, 92 - h); this.l.push({ d: o.d + e, y, h, c: 1 + r.int(7) }); }
     while (this.l[i + 1].d <= d) i++; const a = this.l[i], b = this.l[i + 1], k = (d - a.d) / (b.d - a.d); return { y: lerp(a.y, b.y, k), h: lerp(a.h, b.h, k), i };
   }
-  step(dt) { this.t += dt; const v = WP.v(this.t), s = WP.at(this.t); this.y += (this.up ? -1 : 1) * v * WK * dt; const e = this.at(s); if (e.i > this.k + 1) { this.k = e.i - 1; this.ev.push('pass'); } this.score = s / 10; const m = e.h - 1.5; if (Math.abs(this.y - e.y) > m && !this.die()) this.y = clamp(this.y, e.y - m, e.y + m); }
+  step(dt) { this.t += dt; const v = WP.v(this.t), s = WP.at(this.t), e = this.at(s); if (this.t < this.idle) this.y += (e.y - this.y) * Math.min(1, dt * 12); else this.y += (this.up ? -1 : 1) * v * WK * dt; if (e.i > this.k + 1) { this.k = e.i - 1; this.ev.push('pass'); } this.score = s / 10; const m = e.h - 1.5; if (Math.abs(this.y - e.y) > m && !this.die()) this.y = clamp(this.y, e.y - m, e.y + m); }
   reset() { this.y = this.at(WP.at(this.t)).y; }
-  tap() { this.up = true; this.ev.push('tap'); } free() { this.up = false; }
+  tap() { this.idle = 0; this.up = true; this.ev.push('tap'); } free() { this.up = false; }
   auto() { const s = WP.at(this.t), e = this.at(s + 5.5), g = this.at(s), m = (e.y * 2 + g.y) / 3; if (this.y > m + 1.4) this.up = true; else if (this.y < m - 1.4) this.up = false; }
-  state() { return [this.y, this.up ? 1 : 0]; }
+  state() { return [this.y, this.t < this.idle ? .5 : this.up ? 1 : 0]; }
 }
 class Wavy extends Trial {
   place(s, t, n) { return [this.w * .34 + WP.at(t) - WP.at(n), s[0]]; }
@@ -65,7 +65,7 @@ class Wavy extends Trial {
   }
   hero(c, s, id, a, n, t = n) {
     const [x, y] = this.place(s, t, n), h = this.path(id, s, t), col = COL[SLOT[id]]; c.save(); c.globalAlpha = a; c.strokeStyle = col; c.lineWidth = 1.7; c.lineJoin = 'round'; c.beginPath(); for (const [T0, Y] of h) c.lineTo(x + WP.at(T0) - WP.at(t), Y); c.lineTo(x, y); c.stroke();
-    c.translate(x, y); c.rotate(s[1] > .5 ? -.74 : .74); c.fillStyle = col; c.beginPath(); c.moveTo(3.6, 0); c.lineTo(-2.6, -2.7); c.lineTo(-1.3, 0); c.lineTo(-2.6, 2.7); c.fill(); c.strokeStyle = T.ink; c.lineWidth = .7; c.stroke(); c.restore();
+    c.translate(x, y); c.rotate(s[1] > .8 ? -.74 : s[1] < .2 ? .74 : 0); c.fillStyle = col; c.beginPath(); c.moveTo(3.6, 0); c.lineTo(-2.6, -2.7); c.lineTo(-1.3, 0); c.lineTo(-2.6, 2.7); c.fill(); c.strokeStyle = T.ink; c.lineWidth = .7; c.stroke(); c.restore();
   }
   path(id, s, t) { const m = (this.trs ??= {})[id] ??= []; if (m.length && m.at(-1)[0] > t) m.length = 0; if (!m.length || t - m.at(-1)[0] > .03) m.push([t, s[0]]); while (m.length > 60) m.shift(); return m; }
 }

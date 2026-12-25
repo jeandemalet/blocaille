@@ -24,7 +24,7 @@ export const banquise = solo({
     const J = judge(s, k, W, {
       seat: (id, i) => seat(s.ids.length, i, F.N * 1.15), fresh: () => ({ lv: 0, air: 0, drop: 0 }), more: b => [b.lv], ev(e) { if (e[0] === 'jump') s.all({ j: e[1].id }); },
       tick(t, dt) {
-        for (const b of W.l) { b.fly = false; if (b.air > 0) { b.air -= dt; continue; } if (b.drop > 0) { b.drop -= dt; continue; } const i = F.at(b.x, b.z), at = i < 0 ? -9 : hit.get(b.lv * 1000 + i); if (at === undefined) mark(b.lv, i, t); else if (t - at > CRACK) { if (b.lv < FLOORS - 1) { b.lv++; b.drop = FALL; s.all({ l: b.id, lv: b.lv }); } else J.kill(b.id); } }
+        for (const b of W.l) { b.fly = false; if (b.air > 0) { b.air -= dt; continue; } if (b.drop > 0) { b.drop -= dt; continue; } const i = F.at(b.x, b.z), at = i < 0 ? -9 : hit.get(b.lv * 1000 + i); if (at === undefined) { if (t > 3 || Math.hypot(b.vx, b.vz) > .6) mark(b.lv, i, t); } else if (t - at > CRACK) { if (b.lv < FLOORS - 1) { b.lv++; b.drop = FALL; s.all({ l: b.id, lv: b.lv }); } else J.kill(b.id); } }
         for (const i of s.alive()) s.set(i, Math.floor(t)); if (t > next) { next = t + Math.max(.12, .6 - (t - 24) * .012); for (let lv = 0; lv < FLOORS; lv++) mark(lv, s.rng.int(F.l.length), t); }
       },
     }); return J;
