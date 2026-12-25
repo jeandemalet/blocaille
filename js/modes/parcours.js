@@ -9,7 +9,7 @@ const TAU = Math.PI * 2, mod = (a, n) => ((a % n) + n) % n;
 /** Vignette : un robot joue vraiment, la vue suit. w : largeur montrée, top : haut de la fenêtre. */
 const clip = (Sim, View, { seed = 7, from = 2, secs = 5, w = 100, top = 0 } = {}) => {
   let v = null, was = 1e9; const make = () => { const s = new Sim(seed, 3); v = Object.create(View.prototype); Object.assign(v, { s, g: { id: 1, ids: [1], seed, W: 100 }, w, u: 100 / w, demo: true }); while (s.t < from) go(s); }, go = s => { s.auto(); s.step(1 / 120); if (s.dead) s.back(); s.ev.length = 0; };
-  return [secs, (c, t) => { if (t < was) make(); was = t; const s = v.s; while (s.t < from + t) go(s); c.save(); c.beginPath(); c.rect(0, 0, 100, 100); c.clip(); c.scale(100 / w, 100 / w); c.translate(0, -top); v.world(c, s.t, w, .016); v.hero(c, s.state(), 1, 1, s.t, s.t); v.front?.(c, s.t, w, .016); c.restore(); }];
+  return [secs, (c, t) => { if (t < was) make(); if (t - was > .3) v.e = undefined; was = t; const s = v.s; while (s.t < from + t) go(s); c.save(); c.beginPath(); c.rect(0, 0, 100, 100); c.clip(); c.scale(100 / w, 100 / w); c.translate(0, -top); v.world(c, s.t, w, .016); v.hero(c, s.state(), 1, 1, s.t, s.t); v.front?.(c, s.t, w, .016); c.restore(); }];
 };
 
 /* ---------- Traversée ----------
