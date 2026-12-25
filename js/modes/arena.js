@@ -25,6 +25,7 @@ const ICON = {
   bomb(c, x, y, s) { c.beginPath(); c.arc(x - s * .1, y + s * .2, s * .78, 0, 7); c.fill(); c.lineWidth = s * .28; c.lineCap = 'round'; c.beginPath(); c.moveTo(x + s * .4, y - s * .35); c.quadraticCurveTo(x + s * .6, y - s * .95, x + s, y - s * .8); c.stroke(); },
   shot(c, x, y, s) { c.lineWidth = s * .22; c.lineCap = 'round'; c.beginPath(); c.arc(x, y, s * .68, 0, 7); c.stroke(); for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { c.beginPath(); c.moveTo(x + a * s * .5, y + b * s * .5); c.lineTo(x + a * s * 1.08, y + b * s * 1.08); c.stroke(); } },
   jump(c, x, y, s) { c.lineWidth = s * .32; c.lineCap = c.lineJoin = 'round'; c.beginPath(); c.moveTo(x - s * .75, y - s * .1); c.lineTo(x, y - s * .85); c.lineTo(x + s * .75, y - s * .1); c.moveTo(x, y - s * .75); c.lineTo(x, y + s * .9); c.stroke(); },
+  loop(c, x, y, s) { c.lineWidth = s * .3; c.lineCap = c.lineJoin = 'round'; c.beginPath(); c.arc(x, y, s * .72, 2.2, 7.6); c.stroke(); const X = x + Math.cos(7.6) * s * .72, Y = y + Math.sin(7.6) * s * .72; c.beginPath(); c.moveTo(X + s * .5, Y - s * .12); c.lineTo(X - s * .02, Y + s * .04); c.lineTo(X + s * .06, Y - s * .52); c.stroke(); },
   cut(c, x, y, s) { c.beginPath(); c.arc(x - s * .48, y + s * .3, s * .56, 0, 7); c.fill(); c.beginPath(); c.arc(x + s * .55, y - s * .42, s * .56, 0, 7); c.fill(); },
 };
 /** Pouce : la direction va du point touché vers le doigt. Un deuxième doigt, ou le bouton, accélère. */
