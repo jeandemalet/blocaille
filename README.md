@@ -1,6 +1,6 @@
 # Blocaille
 
-185 petits jeux à jouer à plusieurs, côte à côte, chacun sur son téléphone. Une manche dure une minute environ. De 1 à 6 joueurs, et des robots pour compléter.
+186 petits jeux à jouer à plusieurs, côte à côte, chacun sur son téléphone. Une manche dure une minute environ. De 1 à 6 joueurs, et des robots pour compléter.
 
 ![Le salon, Serpents, Territoire et Trou noir](docs/apercu.png)
 
@@ -25,7 +25,7 @@ Apple n'ouvre pas le Bluetooth aux jeux du web : un iPhone passe donc toujours p
 ## Les jeux
 
 <details>
-<summary><b>Arènes</b>, 31 jeux. Tout le monde sur le même terrain.</summary>
+<summary><b>Arènes</b>, 32 jeux. Tout le monde sur le même terrain.</summary>
 
 | Jeu | Règle |
 | --- | --- |
@@ -45,6 +45,7 @@ Apple n'ouvre pas le Bluetooth aux jeux du web : un iPhone passe donc toujours p
 | Escadrille | Donne le cap d'un pouce, l'avion tire tout seul. Un looping te sort d'affaire. Aussi : Dernier debout, Turbo. |
 | Banquise | Chaque dalle tombe après ton passage. Reste debout le dernier. |
 | Foule | Touche les passants, ils te suivent. Le plus grand groupe avale les autres. |
+| Conquête | Glisse de chez toi vers la région à prendre : la moitié de tes troupes y va. |
 | Lames | Ramasse des lames, elles tournent autour de toi. Puis approche-toi des autres. Aussi : Dernier debout, Turbo. |
 | Fléau | Reste appuyé pour faire tourner ta masse, lâche pour l'envoyer sur les autres. Aussi : Dernier debout, Turbo. |
 | Corsaires | Donne le cap, puis tire sur les côtés. Mets-toi de travers. Aussi : Dernier debout, Turbo. |
