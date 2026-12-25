@@ -9,8 +9,8 @@ const gathered = (pc, ms) => Promise.race([sleep(ms), new Promise(r => { if (pc.
 export const canWeb = () => !!(globalThis.crypto?.subtle && globalThis.RTCPeerConnection);
 
 function rtcLink(pc, ch) {
-  const l = { kind: 'direct', send: s => ch.readyState === 'open' && ch.send(s), close() { l.onclose = null; ch.close(); setTimeout(() => pc.close(), 200); } };
-  let over = false; const end = () => { if (over) return; over = true; try { pc.close(); } catch { } l.onclose?.(); };
+  const l = { kind: 'direct', send: s => ch.readyState === 'open' && ch.send(s), close() { l.dead = true; l.onclose = null; ch.close(); setTimeout(() => pc.close(), 200); } };
+  let over = false; const end = () => { if (over) return; over = l.dead = true; try { pc.close(); } catch { } l.onclose?.(); };
   ch.onmessage = e => l.onmsg?.(e.data); ch.onclose = end;
   pc.addEventListener('connectionstatechange', () => ['failed', 'closed'].includes(pc.connectionState) && end());
   return l;
@@ -19,7 +19,7 @@ function rtcLink(pc, ch) {
 function relayLink(post, bye) {
   let out = 0, next = 0; const wait = new Map(); let hole = null;
   const l = {
-    kind: 'relais', send: s => post({ k: 'm', n: out++, d: s }), close() { l.onclose = null; bye(); },
+    kind: 'relais', send: s => post({ k: 'm', n: out++, d: s }), close() { l.dead = true; l.onclose = null; bye(); },
     got(m) { if (m.n < next) return; wait.set(m.n, m.d); l.flush(); if (wait.size && !hole) hole = setTimeout(() => { hole = null; if (wait.size) { next = Math.min(...wait.keys()); l.flush(); } }, 700); },
     flush() { while (wait.has(next)) { const d = wait.get(next); wait.delete(next++); l.onmsg?.(d); } if (!wait.size) { clearTimeout(hole); hole = null; } },
   };
@@ -36,12 +36,14 @@ export class WebHost {
     await hub.ready(15000).catch(() => { }); this.say(); this.t = setInterval(() => this.say(), 4000);
   }
   say() { const c = this.card(); if (c && !this.dead) this.nets?.forEach(n => n.send({ k: 'here', p: PROTO, code: this.code, ...c })); }
+  /** Oublie ceux qui sont partis : chaque reprise se présente sous un nouveau nom. */
+  tidy() { const now = performance.now(); for (const [k, g] of this.g) { const l = g.link ?? g.relay; if (l ? l.dead : now - g.t > 30000) { this.g.delete(k); g.back?.close(); if (!l) g.pc?.close(); } } }
   async got(m) {
     if (!m.f || typeof m.f !== 'string') return;
     let g = this.g.get(m.f);
     if (!g) {
-      if (m.k !== 'offer' && m.k !== 'relay') return; if (this.g.size > 24) return;
-      g = { back: null }; this.g.set(m.f, g); g.ready = hub.chan(this.code, m.f).then(c => g.back = c);
+      if (m.k !== 'offer' && m.k !== 'relay') return; this.tidy(); if (this.g.size > 24) return;
+      g = { back: null, t: performance.now() }; this.g.set(m.f, g); g.ready = hub.chan(this.code, m.f).then(c => g.back = c);
     }
     await g.ready;
     if (m.k === 'offer') {
@@ -54,7 +56,7 @@ export class WebHost {
       g.back.send({ k: 'relay-ok' });
       if (!g.relay) { g.relay = relayLink(o => g.back.send(o), () => g.back.send({ k: 'bye' })); this.attach(g.relay); }
     } else if (m.k === 'm') g.relay?.got(m);
-    else if (m.k === 'bye') { g.relay?.onclose?.(); this.g.delete(m.f); }
+    else if (m.k === 'bye') { if (g.relay) { g.relay.dead = true; g.relay.onclose?.(); } this.g.delete(m.f); g.back.close(); }
   }
   close() { this.dead = true; clearInterval(this.t); this.nets?.forEach(n => { n.send({ k: 'gone', code: this.code }); setTimeout(() => n.close(), 300); }); this.main?.close(); for (const g of this.g.values()) g.back?.close(); }
 }

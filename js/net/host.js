@@ -45,8 +45,8 @@ export class Host extends Emitter {
   }
   gone(link) {
     const l = this.links.get(link); this.links.delete(link); const p = this.players.find(p => p.link === link); if (!l || !p) return;
-    p.on = false; p.link = null; p.off = this.now();
-    if (this.phase === 'lobby') setTimeout(() => { if (!p.on && this.phase === 'lobby') this.drop(p.id); }, 20000);
+    p.on = false; p.link = null; const off = p.off = this.now();
+    if (this.phase === 'lobby') setTimeout(() => { if (!p.on && p.off === off && this.phase === 'lobby') this.drop(p.id); }, 20000);
     this.sync();
   }
   drop(id) {
