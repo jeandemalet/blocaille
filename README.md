@@ -1,6 +1,6 @@
 # Blocaille
 
-155 petits jeux à jouer à plusieurs, côte à côte, chacun sur son téléphone. Une manche dure une minute environ. De 1 à 6 joueurs, et des robots pour compléter.
+157 petits jeux à jouer à plusieurs, côte à côte, chacun sur son téléphone. Une manche dure une minute environ. De 1 à 6 joueurs, et des robots pour compléter.
 
 ![Le salon, Serpents, Territoire et Trou noir](docs/apercu.png)
 
@@ -25,7 +25,7 @@ Apple n'ouvre pas le Bluetooth aux jeux du web : un iPhone passe donc toujours p
 ## Les jeux
 
 <details>
-<summary><b>Arènes</b>, 28 jeux. Tout le monde sur le même terrain.</summary>
+<summary><b>Arènes</b>, 29 jeux. Tout le monde sur le même terrain.</summary>
 
 | Jeu | Règle |
 | --- | --- |
@@ -37,6 +37,7 @@ Apple n'ouvre pas le Bluetooth aux jeux du web : un iPhone passe donc toujours p
 | Couronne | Garde la couronne sur ta tête. Un choc, et elle change de porteur. |
 | Butin | Ramasse des pièces et rapporte-les chez toi. Bouscule ceux qui en portent trop. |
 | Moisson | Fauche le blé, puis ramasse les bottes avant les autres. |
+| Cache-cache | Le chat ne voit que ce que sa lampe éclaire. Cache-toi derrière les murs. |
 | Contagion | Un malade touche, et tu l'es aussi. Reste sain le plus longtemps possible. |
 | Incognito | Personne ne sait qui tu es. Fais sonner les cloches, démasque les autres. |
 | Ballon | Pousse le ballon dans le but d'un autre. Garde le tien. |
@@ -61,13 +62,14 @@ Apple n'ouvre pas le Bluetooth aux jeux du web : un iPhone passe donc toujours p
 </details>
 
 <details>
-<summary><b>Courses</b>, 19 jeux. On avance, on évite, et ça va de plus en plus vite.</summary>
+<summary><b>Courses</b>, 20 jeux. On avance, on évite, et ça va de plus en plus vite.</summary>
 
 | Jeu | Règle |
 | --- | --- |
 | Surf | Glisse : change de voie, saute, roule. Le temps tenu et les pièces font le score. |
 | Toboggan | Glisse jusqu'en bas le premier. Saute par-dessus le bord pour couper au plus court. |
 | Raccourci | Ramasse des planches, puis coupe par l'eau : elles se posent sous tes pieds. |
+| Copeaux | Appuie pour raboter, lâche pour lancer ton copeau sur les caisses. |
 | Échasses | Glisse pour ramasser des cubes. Chaque mur en garde : garde-en toujours un. |
 | Pattes | Dessine des pattes à ton bloc. Elles tournent, il avance. Arrive le premier. |
 | Dunes | Appuie pour plonger dans les descentes, lâche pour t'envoler. Va le plus loin possible. |
