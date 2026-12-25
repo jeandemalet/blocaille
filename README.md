@@ -132,10 +132,11 @@ Apple n'ouvre pas le Bluetooth aux jeux du web : un iPhone passe donc toujours p
 </details>
 
 <details>
-<summary><b>Adresse</b>, 22 jeux. Du rythme, des réflexes et un pouce qui ne tremble pas.</summary>
+<summary><b>Adresse</b>, 23 jeux. Du rythme, des réflexes et un pouce qui ne tremble pas.</summary>
 
 | Jeu | Règle |
 | --- | --- |
+| Pilon | Garde le doigt posé pour traverser les disques. Lâche avant le noir. |
 | Penaltys | Chacun son tour dans les buts. Tous les autres tirent. |
 | Pétanque | Tire en arrière, puis lâche. Les trois boules les plus proches du cochonnet marquent. |
 | Mini-golf | Tire en arrière comme un lance-pierre, puis lâche. Le moins de coups possible. |
