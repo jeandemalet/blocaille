@@ -41,7 +41,7 @@ export class Thumb {
   draw(c, ready = true) {
     if (this.o) { const o = this.o; c.globalAlpha = .16; c.fillStyle = T.ink; c.beginPath(); c.arc(o.x, o.y, 52, 0, 7); c.fill(); c.globalAlpha = .4; c.beginPath(); c.arc(o.X, o.Y, 22, 0, 7); c.fill(); c.globalAlpha = 1; }
     if (this.a === null && !this.o && this.g.t() > .8 && this.g.live()) text(c, 'Glisse ton pouce pour bouger', this.g.W / 2, this.g.area.y + this.g.area.h * .8, 18, T.ink, { w: 700 });
-    if (!this.boost) return; const b = this.button(), s = 15; c.globalAlpha = ready ? .95 : .4; c.fillStyle = this.fast ? COL[3] : T.panel; c.beginPath(); c.arc(b.x, b.y, b.r, 0, 7); c.fill(); c.fillStyle = c.strokeStyle = this.fast ? '#16181D' : T.ink; ICON[this.icon ?? 'bolt'](c, b.x, b.y, s); c.globalAlpha = 1;
+    if (!this.boost || this.g?.plays === false) return; const b = this.button(), s = 15; c.globalAlpha = ready ? .95 : .4; c.fillStyle = this.fast ? COL[3] : T.panel; c.beginPath(); c.arc(b.x, b.y, b.r, 0, 7); c.fill(); c.fillStyle = c.strokeStyle = this.fast ? '#16181D' : T.ink; ICON[this.icon ?? 'bolt'](c, b.x, b.y, s); c.globalAlpha = 1;
   }
 }
 

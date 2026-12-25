@@ -73,7 +73,7 @@ export class Game {
   frame(c, dt, now) {
     const t = this.t(), { W, area: A, ox } = this; this.dt = dt;
     c.save(); c.translate(ox, 0); this.fx.before(c, dt);
-    if (this.outs.includes(this.id) && this.mode.mini) this.watch(c); else this.view.draw(c, dt, t);
+    if ((this.outs.includes(this.id) || !this.plays) && this.mode.mini) this.watch(c); else this.view.draw(c, dt, t);
     c.restore();
     this.hud(c, dt, t); c.save(); c.translate(ox, 0); this.fx.draw(c, dt, W);
     if (t < 0) {
@@ -86,10 +86,10 @@ export class Game {
     if (this.secs && t > this.secs - 10.02 && t < this.secs && !this.over) { const k = Math.ceil(this.secs - t); if (k !== this.beep) { this.beep = k; sfx('tick', { rate: k < 4 ? 1.5 : 1.1, vol: k < 4 ? 1 : .6 }); if (k < 4) buzz('click'); } }
     if (this.outs.includes(this.id) && !this.mode.rounds) this.banner(c, 'Éliminé', A.y + 16);
     else if (this.over && this.plays) this.banner(c, 'Terminé', A.y + A.h * .4);
-    else if (!this.plays) this.banner(c, 'Tu joues à la prochaine', A.y + 16);
+    else if (!this.plays) this.banner(c, this.cl.room?.cup?.tie ? 'Départage' : 'Tu joues à la prochaine', this.mode.mini ? A.y + 24 : A.y + A.h - 48, 17);
     c.restore();
   }
-  banner(c, s, y) { c.font = '800 24px Lexend, sans-serif'; const w = c.measureText(s).width + 44; c.fillStyle = T.ink; rrect(c, (this.W - w) / 2, y, w, 48, 12); c.fill(); text(c, s, this.W / 2, y + 25, 24, T.bg, { w: 800 }); }
+  banner(c, s, y, z = 24) { c.font = `800 ${z}px Lexend, sans-serif`; const w = c.measureText(s).width + z * 1.84; c.fillStyle = T.ink; rrect(c, (this.W - w) / 2, y, w, z * 2, z / 2); c.fill(); text(c, s, this.W / 2, y + z * 1.04, z, T.bg, { w: 800 }); }
   /** Petite grille d'un joueur. */
   grid(c, m, x, y, s, id) {
     if (this.mode.peek) return this.mode.peek(c, m, x, y, s, this, id); let [w, h] = this.mode.mini; if (!w) w = h = Math.sqrt(m?.length || 9); const q = s / Math.max(w, h), ox = x + (s - q * w) / 2, oy = y + (s - q * h) / 2;

@@ -11,7 +11,7 @@ export const newCode = () => Array.from({ length: 4 }, () => 'ABCDEFGHJKLMNPRSTU
 /** La partie, tenue par un seul téléphone : joueurs, manches, scores. Les autres s'y relient. */
 export class Host extends Emitter {
   constructor({ solo = false } = {}) {
-    super(); this.code = newCode(); this.solo = solo; this.players = []; this.links = new Map(); this.phase = 'lobby'; this.sel = MODES[0].id; this.cup = null; this.cupN = 0; this.cupIn = null; this.fav = []; this.rounds = 0;
+    super(); this.code = newCode(); this.solo = solo; this.players = []; this.links = new Map(); this.phase = 'lobby'; this.sel = MODES[0].id; this.cup = null; this.past = new Map(); this.cupN = 0; this.cupIn = null; this.fav = []; this.rounds = 0;
     this.clock = setInterval(() => this.tick(), 33);
   }
   now() { return performance.now(); }
@@ -37,7 +37,8 @@ export class Host extends Emitter {
     if (!p) {
       let id = [...Array(MAX).keys()].find(i => !this.players.some(p => p.id === i));
       if (id === undefined) { const b = this.phase === 'lobby' && this.players.findLast(p => p.bot); if (!b) return no('plein'); id = b.id; this.players = this.players.filter(x => x !== b); }
-      p = { id, pid: m.pid, wins: 0, pts: 0 }; this.players.push(p); this.players.sort((a, b) => a.id - b.id);
+      p = { id, pid: m.pid, wins: 0, pts: 0, ...this.past.get(m.pid) }; this.players.push(p); this.players.sort((a, b) => a.id - b.id); // parti puis revenu : ses victoires l'attendent
+      const R = this.round; if (R?.gone.has(id) && !R.outs.includes(id)) { R.gone.delete(id); R.fin.delete(id); R.score[id] = 0; R.dirty = true; } // une place laissée libre en pleine manche se reprend
     } else if (p.link && p.link !== link) { const old = p.link; this.links.delete(old); old.onclose = null; old.close(); }
     p.name = clean(m.name); p.on = true; p.link = link; p.via = link.kind; l.id = p.id; if (!((m.q ?? 0) >= p.q)) p.q = 0; // page rechargée : ses numéros repartent de zéro
     this.tell(p, { t: 'ok', id: p.id, code: this.code, q: p.q }); this.sync();
@@ -50,8 +51,9 @@ export class Host extends Emitter {
     if (this.phase === 'lobby') setTimeout(() => { if (!p.on && p.off === off && this.phase === 'lobby') this.drop(p.id); }, 20000);
     this.sync();
   }
+  keep(p) { if (!p.bot) this.past.set(p.pid, { wins: p.wins, pts: p.pts }); }
   drop(id) {
-    const p = this.players.find(p => p.id === id); if (!p) return;
+    const p = this.players.find(p => p.id === id); if (!p) return; this.keep(p);
     this.players = this.players.filter(x => x !== p); this.round?.left(id);
     if (p.link) { this.tell(p, { t: 'no', why: 'sorti' }); const k = p.link; this.links.delete(k); k.onclose = null; setTimeout(() => k.close(), 300); }
     this.sync();
@@ -59,7 +61,7 @@ export class Host extends Emitter {
   tell(p, o) { p.link?.send(JSON.stringify(o)); }
   all(o, but = -1) { const s = JSON.stringify(o); for (const p of this.players) if (p.link && p.id !== but) p.link.send(s); }
   sync() {
-    this.all({ t: 'room', code: this.code, solo: this.solo, phase: this.phase, sel: this.sel, cupN: this.cupN, cupIn: this.cupIn, cup: this.cup && { i: this.cup.i, n: this.cup.modes.length }, players: this.players.map(p => ({ id: p.id, name: p.name, bot: !!p.bot, lv: p.lv ?? 1, on: !!p.on || !!p.bot, wins: p.wins, pts: p.pts, vote: p.vote ?? null, via: p.via, rtt: p.rtt ?? 0 })) });
+    this.all({ t: 'room', code: this.code, solo: this.solo, phase: this.phase, sel: this.sel, cupN: this.cupN, cupIn: this.cupIn, cup: this.cup && { i: this.cup.i, n: this.cup.modes.length, tie: !!this.cup.only }, players: this.players.map(p => ({ id: p.id, name: p.name, bot: !!p.bot, lv: p.lv ?? 1, on: !!p.on || !!p.bot, wins: p.wins, pts: p.pts, vote: p.vote ?? null, via: p.via, rtt: p.rtt ?? 0 })) });
     this.emit('room');
   }
   // Commandes de l'hôte
@@ -72,22 +74,26 @@ export class Host extends Emitter {
   }
   play() {
     if (this.round) return;
-    if (this.cupN) { for (const p of this.players) p.pts = 0; this.cup = { i: 0, modes: this.draw() }; this.launch(this.cup.modes[0]); }
+    if (this.cupN) { for (const p of [...this.players, ...this.past.values()]) p.pts = 0; this.cup = { i: 0, modes: this.draw() }; this.launch(this.cup.modes[0]); }
     else { this.cup = null; this.launch(this.sel); }
   }
   /** Tirage de la coupe : un jeu, puis une de ses variantes. À trois, plus de la moitié sont faits pour trois. */
-  draw() {
-    const r = rng(newSeed()), n = this.cupN, I = this.cupIn; let pool = GAMES.filter(f => !I || I.includes(f.cat) || I.includes('favoris') && this.fav.includes(f.id)); if (!pool.length) pool = GAMES;
+  draw(n = this.cupN) {
+    const r = rng(newSeed()), I = this.cupIn; let pool = GAMES.filter(f => !I || I.includes(f.cat) || I.includes('favoris') && this.fav.includes(f.id)); if (!pool.length) pool = GAMES;
     const k = this.players.filter(p => p.on || p.bot).length === 3 ? Math.ceil(n * .6) : 0, l = r.shuffle(pool.filter(f => f.trio)).slice(0, k), out = [...l, ...r.shuffle(pool.filter(f => !l.includes(f)))].slice(0, n); while (out.length < n) out.push(...r.shuffle([...pool]).slice(0, n - out.length));
     const used = new Set(); return r.shuffle(out).map(f => { const all = l.includes(f) ? f.at.filter(m => m.trio) : f.at, left = all.filter(m => !used.has(m.id)), m = r.pick(left.length ? left : all); used.add(m.id); return m.id; });
   }
-  launch(id) {
-    clearTimeout(this.auto); const who = this.players.filter(p => p.on || p.bot); if (!who.length) return;
+  launch(id, only = null) {
+    clearTimeout(this.auto); const who = this.players.filter(p => (p.on || p.bot) && (!only || only.includes(p.id))); if (!who.length) return;
     this.phase = 'play'; for (const p of this.players) p.vote = null; this.round = new Round(this, byId(id), who, ++this.rounds); this.sync(); this.all(this.round.start); this.round.logic.init?.();
   }
   finished(end) {
     const mode = this.round?.mode.id; this.round = null; this.phase = 'end'; let last = false;
-    if (this.cup) { last = this.cup.i >= this.cup.modes.length - 1; for (const e of end) { const p = this.players.find(p => p.id === e.id); if (p) p.pts += e.pts; } }
+    if (this.cup) {
+      for (const e of end) { const p = this.players.find(p => p.id === e.id); if (p) p.pts += e.pts; }
+      last = this.cup.i >= this.cup.modes.length - 1; const top = Math.max(...this.players.map(p => p.pts)), tie = this.players.filter(p => p.pts === top && (p.on || p.bot));
+      if (last && !this.cup.only && tie.length > 1 && tie.some(p => !p.bot)) { this.cup.only = tie.map(p => p.id); this.cup.modes.push(this.draw(1)[0]); last = false; } // à égalité en tête, un dernier jeu entre eux
+    }
     else for (const e of end) { const p = this.players.find(p => p.id === e.id); if (p && e.place === 1 && end.length > 1 && !end.every(x => x.place === 1)) p.wins++; }
     this.sync(); this.all(this.end = { t: 'end', n: this.rounds, m: mode, rank: end, last, wait: this.cup && !last ? 7000 : 0 }); // les points d'abord : le classement de la coupe les lit
     if (this.cup && !last) this.auto = setTimeout(() => this.next(), 7000);
@@ -97,8 +103,8 @@ export class Host extends Emitter {
     if (this.phase !== 'end' || this.cup) return; const r = rng(newSeed()), n = this.players.filter(p => p.on || p.bot).length, l = GAMES.filter(f => !played.includes(f.id)), t = l.filter(f => f.trio), f = r.pick(n === 3 && t.length && r() < .5 ? t : l); this.sel = r.pick(f.at).id; this.launch(this.sel);
   }
   /** Suite de la coupe, revanche, ou retour au salon. */
-  next() { if (this.phase !== 'end') return; if (this.cup) { if (this.cup.i < this.cup.modes.length - 1) this.launch(this.cup.modes[++this.cup.i]); else this.lobby(); } else this.launch(this.sel); }
-  lobby() { clearTimeout(this.auto); this.round?.stop(); this.round = null; this.cup = null; this.phase = 'lobby'; this.players = this.players.filter(p => p.on || p.bot); this.sync(); }
+  next() { if (this.phase !== 'end') return; if (this.cup) { const l = this.cup.only; if (this.cup.i < this.cup.modes.length - 1 && !(l && this.players.filter(p => l.includes(p.id) && (p.on || p.bot)).length < 2)) this.launch(this.cup.modes[++this.cup.i], this.cup.only); else this.lobby(); } else this.launch(this.sel); }
+  lobby() { clearTimeout(this.auto); this.round?.stop(); this.round = null; this.cup = null; this.phase = 'lobby'; for (const p of this.players) this.keep(p); this.players = this.players.filter(p => p.on || p.bot); this.sync(); }
   tick() {
     const now = this.now();
     for (const [link, l] of this.links) if (link.kind !== 'local' && now - l.seen > 9000) { link.onclose = null; try { link.close(); } catch { } this.gone(link); }
