@@ -29,7 +29,7 @@ with sync_playwright() as p:
             if g.evaluate("app.client?.state")!='on' or g.evaluate("app.client?.code")!=code:
                 try: g.evaluate("c=>{app.quit?.();setTimeout(()=>app.join(c),200)}",code); g.wait_for_function("app.client?.state==='on'",timeout=25000); n['rejoint']+=1
                 except Exception as e: print('PAS REJOINT',g.nom,code,'invité',g.evaluate("[app.screen,app.client?.state,app.veil?.innerText,document.querySelector('.toast')?.innerText].join('/')"),'hôte',A.evaluate("[app.screen,app.client?.state,app.host?.code,!!app.web,app.web?.g.size,app.web?.dead,[...(app.web?.g.values()??[])].map(g=>(g.link?'d':'')+(g.relay?'r':'')+(g.pc?.connectionState??'')).join(','),app.host?.players.map(p=>p.name+p.on).join(',')].join('/')"),'\n   ',' | '.join(log),flush=True); n['raté']+=1
-    ids=A.evaluate("import('./js/modes/index.js').then(m=>m.MODES.map(x=>x.id))"); ensure(); k=0
+    ids=A.evaluate("import('./js/modes/index.js').then(m=>m.MODES.filter(x=>!x.series).map(x=>x.id))"); ensure(); k=0
     while time.time()<end:
         k+=1; g=r.choice(P); a=r.random(); t=time.time()
         try:

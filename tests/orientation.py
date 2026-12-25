@@ -16,7 +16,7 @@ with sync_playwright() as p:
     b = p.chromium.launch(args=['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist']); c = b.new_context(viewport={'width': 390, 'height': 844}, has_touch=True); c.add_init_script("localStorage.setItem('blocaille.name','\"Ada\"')")
     g = c.new_page(); m = ''; g.on('pageerror', lambda e: errors.append(m + ' ' + str(e.stack)[:400])); g.on('console', lambda x: x.type in ('error', 'warning') and '404' not in x.text and errors.append(m + ' ' + x.text[:300]))
     g.goto(f'http://localhost:{srv.server_port}/'); g.wait_for_timeout(500); g.evaluate('app.create(true)'); g.evaluate('app.host.addBot()'); g.wait_for_timeout(300)
-    ids = sys.argv[1:] or g.evaluate("import('./js/modes/index.js').then(m=>m.MODES.map(x=>x.id))")
+    ids = sys.argv[1:] or g.evaluate("import('./js/modes/index.js').then(m=>m.MODES.filter(x=>!x.series).map(x=>x.id))")
     for m in ids:
         g.set_viewport_size({'width': 390, 'height': 844}); g.evaluate("m=>{app.host.select(m);app.host.play()}", m); g.wait_for_timeout(2500); out = set()
         for i in range(12):

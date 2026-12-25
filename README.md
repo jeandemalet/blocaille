@@ -1,6 +1,6 @@
 # Blocaille
 
-162 petits jeux à jouer à plusieurs, côte à côte, chacun sur son téléphone. Une manche dure une minute environ. De 1 à 6 joueurs, et des robots pour compléter.
+185 petits jeux à jouer à plusieurs, côte à côte, chacun sur son téléphone. Une manche dure une minute environ. De 1 à 6 joueurs, et des robots pour compléter.
 
 ![Le salon, Serpents, Territoire et Trou noir](docs/apercu.png)
 
@@ -25,7 +25,7 @@ Apple n'ouvre pas le Bluetooth aux jeux du web : un iPhone passe donc toujours p
 ## Les jeux
 
 <details>
-<summary><b>Arènes</b>, 29 jeux. Tout le monde sur le même terrain.</summary>
+<summary><b>Arènes</b>, 31 jeux. Tout le monde sur le même terrain.</summary>
 
 | Jeu | Règle |
 | --- | --- |
@@ -53,6 +53,8 @@ Apple n'ouvre pas le Bluetooth aux jeux du web : un iPhone passe donc toujours p
 | Cellules | Avale plus petit que toi. L'éclair te coupe en deux et lance une moitié. Aussi : Dernier debout, Turbo. |
 | Obus | Tire en arrière et relâche, comme un lance-pierre. Vise les autres canons. |
 | Cohue | Glisse ta foule vers les bonnes portes. La plus grande foule à l'arrivée gagne. |
+| La mine | Le grappin se balance. Touche pour le lancer et remonter le plus d'or. |
+| La horde | Esquive les bestioles, tu tires tout seul. Ramasse leurs pépites avant les autres. |
 | Assaut | Reste appuyé pour tirer. Vise les portes, elles multiplient tes troupes. Le dernier mur debout gagne. |
 | Ponts | Ramasse les briques de ta couleur, bâtis ton pont, et arrive en haut le premier. |
 | Remparts | Garde ton mur. Renvoie la balle dans les bonus pour les prendre. |
@@ -62,7 +64,34 @@ Apple n'ouvre pas le Bluetooth aux jeux du web : un iPhone passe donc toujours p
 </details>
 
 <details>
-<summary><b>Courses</b>, 21 jeux. On avance, on évite, et ça va de plus en plus vite.</summary>
+<summary><b>Tests d'intelligence</b>, 19 jeux. Logique, espace, mémoire, vitesse et mots, comme dans les vrais tests.</summary>
+
+| Jeu | Règle |
+| --- | --- |
+| Le grand test | Cinq épreuves d'une minute au plus, chacune notée sur 100. À la fin, le portrait de chacun. Aussi : Le grand test. |
+| La case vide | Neuf cases, une logique. Trouve le dessin qui manque. |
+| Le pli | On plie la feuille, on fait un trou. Que voit-on en la dépliant ? |
+| Le patron | Replie le cube dans ta tête. Lequel obtient-on ? |
+| Hors la loi | Cinq dessins suivent la même règle. Touche celui qui ne la suit pas. |
+| La pesée | Lis les balances et trouve qui pèse le plus lourd. |
+| Le profil | Place-toi au bout de la flèche. Quelle silhouette vois-tu ? |
+| Le même rapport | Le premier mot est au deuxième ce que le troisième est à… quoi ? |
+| Le mot en trop | Quatre mots vont ensemble. Touche celui qui n'a rien à faire là. |
+| Deux avant | Touche quand la carte est la même que juste avant. Puis que deux avant. |
+| Le code secret | Chaque signe a son chiffre, écrit en haut. Traduis le plus vite possible. |
+| À rebours | Des blocs s'allument. Refais le parcours à l'envers, du dernier au premier. |
+| Barrage | Barre tous les signes identiques au modèle, et rien d'autre. |
+| La mosaïque | Choisis un carreau, pose-le, et refais le dessin du haut. |
+| Les voisins | Lis les indices et range les blocs dans le seul ordre possible. |
+| Trois tiges | Déplace les boules une par une pour refaire le modèle du haut. |
+| La même, tournée | Une seule pièce est la même, simplement tournée. Méfie-toi du miroir. |
+| L'accord | Trois cartes où forme, couleur et nombre sont tous pareils ou tous différents. |
+| Le tas de cubes | Combien de cubes dans le tas ? Ceux de dessous comptent aussi. |
+
+</details>
+
+<details>
+<summary><b>Courses</b>, 22 jeux. On avance, on évite, et ça va de plus en plus vite.</summary>
 
 | Jeu | Règle |
 | --- | --- |
@@ -71,6 +100,7 @@ Apple n'ouvre pas le Bluetooth aux jeux du web : un iPhone passe donc toujours p
 | Raccourci | Ramasse des planches, puis coupe par l'eau : elles se posent sous tes pieds. |
 | Copeaux | Appuie pour raboter, lâche pour lancer ton copeau sur les caisses. |
 | Cabrioles | Touche pour faire sauter le couteau. Tranche tout, sauf le métal. |
+| Dérapages | Appuie pour t'accrocher au poteau, relâche quand la route est droite. |
 | Échasses | Glisse pour ramasser des cubes. Chaque mur en garde : garde-en toujours un. |
 | Pattes | Dessine des pattes à ton bloc. Elles tournent, il avance. Arrive le premier. |
 | Dunes | Appuie pour plonger dans les descentes, lâche pour t'envoler. Va le plus loin possible. |
@@ -120,6 +150,7 @@ Apple n'ouvre pas le Bluetooth aux jeux du web : un iPhone passe donc toujours p
 | Même ou dix | Deux chiffres égaux, ou qui font dix, partent s'ils se voient. |
 | Doublons | Envoie ton nombre dans une colonne. Deux voisins pareils font le double. |
 | Dix au vol | Relie d'un trait des chiffres en l'air qui font dix. |
+| Dix aux billes | Tire en arrière, lâche, et touche la bille qui fait dix avec la tienne. |
 | Ciseaux | Coupe chaque ruban au bon endroit : le bout qui tombe doit faire dix. |
 | La chenille | Lance un chiffre dans la file. Ce qui se suit et fait dix disparaît. |
 | Le coffre | Tourne les anneaux : chaque rayon doit faire le nombre du milieu. |
@@ -141,12 +172,11 @@ Apple n'ouvre pas le Bluetooth aux jeux du web : un iPhone passe donc toujours p
 | Quelle heure | Touche la pendule qui donne l'heure demandée. |
 | L'équilibre | Glisse l'appui sous la planche pour qu'elle ne penche pas. |
 | Sur la ligne | Place le nombre au bon endroit entre les deux bouts. |
-| Le tas de cubes | Combien de cubes dans le tas ? Ceux de dessous comptent aussi. |
 
 </details>
 
 <details>
-<summary><b>Adresse</b>, 25 jeux. Du rythme, des réflexes et un pouce qui ne tremble pas.</summary>
+<summary><b>Adresse</b>, 27 jeux. Du rythme, des réflexes et un pouce qui ne tremble pas.</summary>
 
 | Jeu | Règle |
 | --- | --- |
@@ -156,6 +186,7 @@ Apple n'ouvre pas le Bluetooth aux jeux du web : un iPhone passe donc toujours p
 | Mini-golf | Tire en arrière comme un lance-pierre, puis lâche. Le moins de coups possible. |
 | Quilles | Place la boule, puis lance-la d'un coup de doigt vers le haut. |
 | Billard | Tire en arrière, puis lâche. Vide la table avant les autres. |
+| Catapulte | Tire en arrière, puis lâche. Fais tomber tous les gardes de leur château. |
 | Tranche | Tranche les fruits en l'air d'un coup de doigt. Jamais les bombes. |
 | Couteaux | Touche pour planter un couteau dans la bûche. Jamais sur un autre couteau. |
 | Canonnade | Glisse le chariot, il tire tout seul. Vide les boulets sans te faire toucher. |
@@ -169,6 +200,7 @@ Apple n'ouvre pas le Bluetooth aux jeux du web : un iPhone passe donc toujours p
 | Soleil | Reste appuyé pour avancer. Quand il se retourne, plus personne ne bouge. |
 | Chaises | Quand la musique s'arrête, touche une chaise. Il en manque une. |
 | Cent mètres | Tape à gauche, à droite, à gauche, à droite. Le plus vite possible. |
+| Bûcheron | Touche à gauche ou à droite pour couper de ce côté. Évite les branches. |
 | Tir à l'arc | Glisse pour viser, lâche pour tirer. Compense le vent. |
 | Curling | Lance le palet d'un coup de doigt. Il doit s'arrêter au centre. |
 | Piano | Touche, tiens les longues, suis les glissières. Trois erreurs, tu sors. Aussi : Course. |
@@ -220,7 +252,7 @@ Apple n'ouvre pas le Bluetooth aux jeux du web : un iPhone passe donc toujours p
 </details>
 
 <details>
-<summary><b>Méninges</b>, 23 jeux. De la mémoire, de la logique et un peu de bluff.</summary>
+<summary><b>Méninges</b>, 22 jeux. De la mémoire, de la logique et un peu de bluff.</summary>
 
 | Jeu | Règle |
 | --- | --- |
@@ -228,11 +260,10 @@ Apple n'ouvre pas le Bluetooth aux jeux du web : un iPhone passe donc toujours p
 | Le schéma | Regarde le trait, puis refais-le de mémoire. |
 | Où était-il ? | Des blocs apparaissent puis s'effacent. Remets celui qu'on te donne à sa place. |
 | Qui manque ? | Regarde bien. Ils reviennent mélangés, et l'un a disparu. |
-| La même, tournée | Une seule pièce est la même, simplement tournée. Méfie-toi du miroir. |
-| L'accord | Trois cartes où forme, couleur et nombre sont tous pareils ou tous différents. |
 | Parking | Touche une voiture : elle sort tout droit, si rien ne la bloque. |
 | Le rouleau | Lance la bille de mur en mur jusqu'à peindre toutes les cases. |
 | Trois pareilles | Prends les tuiles du dessus. Trois pareilles dans la main, et elles partent. |
+| Dévisse | Touche les vis pour remplir les caisses de leur couleur. Fais tomber toutes les plaques. |
 | Les liens | Relie les points de même couleur sans croiser les traits. |
 | Tuyaux | Tourne les tuyaux pour que l'eau arrive partout. |
 | Les tubes | Verse les couleurs d'un tube à l'autre, jusqu'à les trier. |

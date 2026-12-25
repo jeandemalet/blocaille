@@ -23,7 +23,7 @@ with sync_playwright() as p:
         for v in (False, True): A.locator('.foot .ico').nth(i).tap(); A.wait_for_timeout(120); ok(f'{k} {v}', A.evaluate(f"JSON.parse(localStorage['blocaille.{k}'])") == v)
     # Les jeux expliqués, puis l'essai d'un jeu depuis l'accueil
     A.locator('.more').tap(); A.wait_for_timeout(1200); ok('défile jusqu\'aux jeux', A.evaluate("document.querySelector('.home').scrollTop") > 300); shot(A, 'jeux')
-    A.locator('.about', has_text='Mémoire').scroll_into_view_if_needed(); A.locator('.about', has_text='Mémoire').tap(); A.wait_for_function("app.screen==='game'"); ok('essai lancé depuis l\'accueil', A.evaluate("app.game.mode.id") == 'memoire'); A.wait_for_timeout(5200)
+    A.locator('#j-memoire').scroll_into_view_if_needed(); A.locator('#j-memoire').tap(); A.wait_for_function("app.screen==='game'"); ok('essai lancé depuis l\'accueil', A.evaluate("app.game.mode.id") == 'memoire'); A.wait_for_timeout(5200)
     A.touchscreen.tap(28, 28); A.get_by_text('Arrêter la manche').wait_for(); A.get_by_text('Continuer', exact=True).tap(); ok('continuer', A.locator('.sheet').count() == 0)
     A.touchscreen.tap(28, 28); A.get_by_role('button', name='Arrêter').tap(); A.wait_for_function("app.screen==='lobby'"); ok('retour au salon'); shot(A, 'salon-robots'); A.get_by_label('Quitter').tap(); A.wait_for_function("app.screen==='home'"); ok('retour à l\'accueil')
     # Une vraie partie : code, invité, vote, robots, coupe

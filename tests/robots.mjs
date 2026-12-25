@@ -4,7 +4,7 @@ globalThis.Image = class { }; globalThis.matchMedia = () => ({ matches: false, a
 const { Host } = await import('../web/js/net/host.js'), { MODES } = await import('../web/js/modes/index.js');
 const [N = '4', ...only] = process.argv.slice(2), flush = () => new Promise(r => real(r, 0)); let bad = 0;
 for (const m of MODES) {
-  if (only.length && !only.includes(m.id)) continue; const row = [];
+  if (m.series || only.length && !only.includes(m.id)) continue; const row = [];
   for (const n of [2, 3, 4, 6]) {
     let len = 0, wins = Array(n).fill(0), pts = Array(n).fill(0), kb = 0;
     for (let k = 0; k < +N; k++) {

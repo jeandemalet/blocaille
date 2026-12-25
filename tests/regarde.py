@@ -13,7 +13,7 @@ with sync_playwright() as p:
     b=p.chromium.launch(args=['--use-angle=d3d11','--enable-gpu','--ignore-gpu-blocklist']); P=[]
     for k in range(3):
         c=b.new_context(viewport={'width':360,'height':640},service_workers='block',color_scheme='light'); c.add_init_script("localStorage.setItem('blocaille.name','\"Ada\"')"); g=c.new_page(); g.cur=''; g.on('pageerror',lambda e,g=g:errs.add((g.cur,e.stack[:260]))); g.goto(f'http://127.0.0.1:{srv.server_port}/'); g.wait_for_selector('.home'); g.evaluate("app.create(true)"); g.wait_for_timeout(300); g.evaluate("app.host.addBot()"); P.append(g)
-    ids=P[0].evaluate("import('/js/modes/index.js').then(m=>m.GAMES.map(f=>f.at[0].id))")
+    ids=P[0].evaluate("import('/js/modes/index.js').then(m=>m.GAMES.filter(f=>!f.at[0].series).map(f=>f.at[0].id))")
     if len(sys.argv)>2: ids=sys.argv[2:]
     for i in range(0,len(ids),3):
         G=list(zip(P,ids[i:i+3]))

@@ -7,6 +7,7 @@ import { qr } from './core/qr.js';
 import { plural } from './core/util.js';
 import { icon, UI } from './icons.js';
 import { GAMES, THREE, CATS, byId, full, say } from './modes/index.js';
+import { APTS, radar, best } from './modes/examen.js';
 import { how, demo } from './about.js';
 import { Game } from './game.js';
 import { Host } from './net/host.js';
@@ -153,7 +154,7 @@ class App {
   startGame(m) {
     this.sheetOff(); this.finder.stop(); this.game?.close(); this.show('game', null); this.game = new Game(this, m); this.awake(); ui.querySelector('.card')?.remove();
     const r = this.client.room, md = byId(m.mode), lead = m.at - this.client.now(); store.set('played', [md.fam.id, ...store.get('played', []).filter(i => i !== md.fam.id)].slice(0, 8)); if (lead < 600) return;
-    const card = h('div.card', h('div', lead > 5000 ? h('span', demo(m.mode, 148, true)) : h('span', { html: icon(m.mode, md.fam.id) }), h('section', r?.cup && h('small', r.cup.tie ? 'Départage' : `Jeu ${r.cup.i + 1} sur ${r.cup.n}`), h('h2', md.name), md.label !== md.name && md.fam.at.length > 1 && h('h3', md.label), h('p', md.rule)))); ui.append(card); sfx('swish', { vol: .6 });
+    const card = h('div.card', h('div', lead > 5000 ? h('span', demo(m.mode, 148, true)) : h('span', { html: icon(m.mode, md.fam.id) }), h('section', r?.cup && h('small', r.cup.tie ? 'Départage' : `${r.cup.exam ? 'Épreuve' : 'Jeu'} ${r.cup.i + 1} sur ${r.cup.n}`), h('h2', md.name), md.label !== md.name && md.fam.at.length > 1 && h('h3', md.label), h('p', md.rule)))); ui.append(card); sfx('swish', { vol: .6 });
     setTimeout(() => { card.classList.add('bye'); setTimeout(() => card.remove(), 220); }, Math.max(0, lead - 3150));
   }
   /** Cinq étoiles pour un jeu fini : un toucher suffit, et on peut changer d'avis. */
@@ -186,31 +187,38 @@ class App {
   results(m) {
     if (this.screen === 'end' && this.last?.n === m.n) return; if (this.game && m.n !== undefined && this.game.start.n !== m.n) { this.game.close(); this.game = null; }
     const mode = m.m ?? this.game?.start.mode ?? this.client.room.sel;
-    this.last = m; this.sheetOff(); const r = this.client.room, me = this.client.id, H = this.host, name = i => r.players.find(p => p.id === i)?.name ?? '?', cup = r.cup, fin = cup && m.last;
+    this.last = m; this.sheetOff(); const r = this.client.room, me = this.client.id, H = this.host, name = i => r.players.find(p => p.id === i)?.name ?? '?', cup = r.cup, fin = cup && m.last, exam = fin && m.apt;
     let l = m.rank; if (fin) { l = r.players.filter(p => p.on).map(p => ({ id: p.id, score: p.pts, place: 0 })).sort((a, b) => b.score - a.score); l.forEach((e, i) => { e.place = i && e.score === l[i - 1].score ? l[i - 1].place : i + 1; }); }
     const owe = m.rank.some(e => e.id === me) && { n: m.n, m: mode, s: 0 }; if (owe) this.due = [owe, ...this.due.filter(e => !e.s && e.m !== mode)].slice(0, 4);
     // Record personnel : seulement là où le score se compare d'une manche à l'autre
-    const mine = m.rank.find(e => e.id === me), key = 'best.' + mode, was = store.get(key), better = !fin && mine && this.game && md0(this.game.mode) && mine.score > (was ?? 0); if (better) store.set(key, mine.score);
+    const mine = (exam ? l : m.rank).find(e => e.id === me), key = 'best.' + (exam ? r.sel : mode), was = store.get(key), better = mine && (exam || !fin && this.game && md0(this.game.mode) && !cup?.exam) && mine.score > (was ?? 0); if (better) store.set(key, mine.score);
     const shot = id => { const G = this.game; if (fin || !G?.mode.mini) return null; const m = id === me ? G.snapped : G.mini[id], s = 40, k = Math.min(3, devicePixelRatio || 1), cv = h('canvas.shot', { width: s * k, height: s * k }), c = cv.getContext('2d'); c.scale(k, k); try { G.grid(c, m, 0, 0, s, id); } catch { return null; } return cv; };
     const top = l.filter(e => e.place === 1), won = top.some(e => e.id === me), draw = top.length > 1 && l.length > 1; const md = byId(mode);
     const pts = n => n + (n > 1 ? ' pts' : ' pt'), line = (e, l, wait, img, ...more) => { const win = e.place === 1 && l.length > 1 && l[1].place > 1, on = `background:${colorOf(e.id)};color:${onColor(e.id)}`; return h('div' + (win ? '.win' : ''), { id: 'r' + e.id, style: `animation-delay:${wait}ms;` + (win ? on : '') }, h('span', { style: on }, String(e.place)), img, h('b', name(e.id)), ...more); };
-    const title = l.length === 1 ? 'Terminé' : draw ? 'Égalité' : won ? (fin ? 'La coupe est pour toi' : 'Gagné') : `${name(top[0].id)} gagne` + (fin ? ' la coupe' : '');
+    const title = l.length === 1 ? 'Terminé' : draw ? 'Égalité' : won ? (exam ? 'Tu finis en tête' : fin ? 'La coupe est pour toi' : 'Gagné') : `${name(top[0].id)} ` + (exam ? 'finit en tête' : 'gagne' + (fin ? ' la coupe' : ''));
     setTimeout(() => { sfx(won || l.length === 1 ? 'win' : 'lose'); buzz(won ? 'heavy' : 'click'); }, 250);
-    const el = h('main.screen.end', h('div', fin && h('div', { html: icon('coupe'), style: 'width:110px;height:110px;margin:0 auto 14px' }), h('h1', title), !fin && h('h3', full(md))),
-      h('div.rank', l.map((e, i) => line(e, l, i * 90, shot(e.id), better && was && e.id === me && h('em', 'Record'), h('i', fin ? pts(e.score) : md.last ? '' : say(md, e.score)), cup && !fin && h('small', '+' + e.pts)))),
+    const el = h('main.screen.end', h('div', fin && !exam && h('div', { html: icon('coupe'), style: 'width:110px;height:110px;margin:0 auto 14px' }), h('h1', title), (!fin || exam) && h('h3', exam ? ' ' : full(md))),
+      h('div.rank', l.map((e, i) => line(e, l, i * 90, shot(e.id), better && was && e.id === me && h('em', 'Record'), exam && e.score > 0 && h('small', APTS[best(exam[e.id])][3]), h('i', fin ? pts(e.score) : md.last ? '' : say(md, e.score)), cup && !fin && h('small', '+' + e.pts)))),
       cup && !fin && h('div.dots', Array.from({ length: cup.n }, (_, i) => h('u' + (i <= cup.i ? '.on' : '')))),
-      owe && this.stars(owe),
-      H ? h('div.stack', cup ? btn(fin ? 'Retour au salon' : 'Jeu suivant', () => fin ? H.lobby() : H.next(), '.ink') : [btn('Rejouer', () => H.next(), '.ink'), h('div.row', btn('Autre jeu', () => H.lobby()), btn('Au hasard', () => H.surprise(store.get('played', []))))]) : h('div.wait', cup && !fin ? 'La suite arrive' : 'À l\'hôte de choisir la suite'));
+      exam && h('div.portrait'), owe && !exam && this.stars(owe),
+      H ? h('div.stack', cup ? btn(fin ? 'Retour au salon' : cup.exam ? 'Épreuve suivante' : 'Jeu suivant', () => fin ? H.lobby() : H.next(), '.ink') : [btn('Rejouer', () => H.next(), '.ink'), h('div.row', btn('Autre jeu', () => H.lobby()), btn('Au hasard', () => H.surprise(store.get('played', []))))]) : h('div.wait', cup && !fin ? 'La suite arrive' : 'À l\'hôte de choisir la suite'));
+    if (exam) this.portrait(el, exam, name);
     this.show('end', el); if (won && !draw && l.length > 1) this.party(el, fin ? 64 : 26);
     // En coupe, le résultat du jeu laisse la place au total : chacun glisse à son rang
     if (cup && !fin) setTimeout(() => {
       if (this.screen !== 'end' || this.last !== m) return; const R = this.client.room.players, box = el.querySelector('.rank'), was = new Map([...box.children].map(e => [e.id, e.offsetTop])), left = cup.n - cup.i - 1;
       const t = m.rank.map(e => ({ id: e.id, got: e.pts, score: R.find(p => p.id === e.id)?.pts ?? 0 })).sort((a, b) => b.score - a.score); t.forEach((e, i) => { e.place = i && e.score === t[i - 1].score ? t[i - 1].place : i + 1; }); const lead = t.filter(e => e.place === 1);
-      box.classList.add('still'); box.replaceChildren(...t.map(e => line(e, t, 0, null, h('i', pts(e.score)), h('small', '+' + e.got)))); el.querySelector('h1').textContent = lead.length > 1 ? 'Égalité' : name(lead[0].id) + ' en tête'; el.querySelector('h3').textContent = cup.tie ? 'Un jeu pour départager' : left > 1 ? `Encore ${left} jeux` : 'Encore un jeu'; sfx('swish', { vol: .5 });
+      box.classList.add('still'); box.replaceChildren(...t.map(e => line(e, t, 0, null, h('i', pts(e.score)), h('small', '+' + e.got)))); el.querySelector('h1').textContent = lead.length > 1 ? 'Égalité' : name(lead[0].id) + ' en tête'; el.querySelector('h3').textContent = cup.tie ? 'Un jeu pour départager' : left > 1 ? `Encore ${left} ${cup.exam ? 'épreuves' : 'jeux'}` : cup.exam ? 'Encore une épreuve' : 'Encore un jeu'; sfx('swish', { vol: .5 });
       if (!matchMedia('(prefers-reduced-motion: reduce)').matches) for (const e of box.children) e.animate([{ transform: `translateY(${(was.get(e.id) ?? e.offsetTop) - e.offsetTop}px)` }, { transform: 'none' }], { duration: 560, easing: 'cubic-bezier(.3, 1.25, .4, 1)' });
     }, 2300);
   }
 
+  /** La fin du grand test : la figure de chacun, et toucher un nom montre la sienne. */
+  portrait(el, exam, name) {
+    const me = this.client.id, all = new Map([...el.querySelectorAll('.rank > div')].map(e => +e.id.slice(1)).filter(i => exam[i]).map(i => [i, exam[i]])), box = el.querySelector('.portrait');
+    const put = i => { box.innerHTML = radar(all, i, colorOf); const l = all.get(i); el.querySelector('h3').textContent = Math.max(...l) ? (i === me ? 'Ton point fort : ' : `Point fort de ${name(i)} : `) + APTS[best(l)][2] : 'Pas un point cette fois'; for (const e of el.querySelectorAll('.rank > div')) e.classList.toggle('seen', all.size > 1 && e.id === 'r' + i); };
+    for (const i of all.keys()) { const e = el.querySelector('#r' + i); e.onclick = () => { sfx('tap'); buzz('tick'); put(i); }; } if (all.size) put(all.has(me) ? me : [...all.keys()][0]);
+  }
   /** Pluie de formes pour le gagnant. */
   party(el, n) {
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return; const cols = ['--red', '--blue', '--yellow', '--teal', '--pink'];

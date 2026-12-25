@@ -19,7 +19,7 @@ with sync_playwright() as p:
     pg = ctx.new_page(); pg.on('pageerror', lambda e: errors.append(str(e.stack)[:600])); pg.on('console', lambda m: m.type == 'error' and 'lan.json' not in m.text and '404' not in m.text and errors.append(m.text))
     pg.goto(url); pg.wait_for_timeout(1200); pg.screenshot(path=out / '00-accueil.png')
     pg.get_by_text('Seul', exact=True).click(); pg.wait_for_timeout(400); pg.evaluate("app.host.addBot(); app.host.addBot(.9)"); pg.wait_for_timeout(300); pg.screenshot(path=out / '01-salon.png')
-    modes = sys.argv[2:] or pg.evaluate("import('./js/modes/index.js').then(m=>m.MODES.map(x=>x.id))")
+    modes = sys.argv[2:] or pg.evaluate("import('./js/modes/index.js').then(m=>m.MODES.filter(x=>!x.series).map(x=>x.id))")
     for i, m in enumerate(modes):
         pg.evaluate("m=>{app.host.select(m);app.host.play()}", m); pg.wait_for_timeout(900)
         if i == 0: pg.screenshot(path=out / '02-carte.png')
