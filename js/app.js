@@ -221,7 +221,7 @@ class App {
 const app = window.app = new App();
 if (!native && 'serviceWorker' in navigator && location.protocol === 'https:') {
   // Une nouvelle version s'installe en arrière-plan ; elle prend la main dès que l'accueil est affiché.
-  const had = !!navigator.serviceWorker.controller; navigator.serviceWorker.register('sw.js').catch(() => { });
+  const had = !!navigator.serviceWorker.controller; navigator.serviceWorker.register('sw.js').then(r => { let seen = Date.now(); document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - seen > 6e4) { seen = Date.now(); r.update().catch(() => { }); } }); }).catch(() => { });
   navigator.serviceWorker.addEventListener('controllerchange', () => { if (had && app.screen === 'home' && !app.veil) location.reload(); });
 }
 console.info('Blocaille', VERSION);

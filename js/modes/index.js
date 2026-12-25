@@ -17,6 +17,7 @@ import { chute } from './chute.js';
 import { briques } from './briques.js';
 import { compte, serpentin, signe, vrai, ordre, monnaie, ratures } from './calcul.js';
 import { vingtun, plusun, sept } from './calcul2.js';
+import { battement, vague, cube, envers, voies, tunnel, averse, rebond } from './courses.js';
 import { eclair, suite, heure, pyramide, sudoku, multiples, devine } from './calcul3.js';
 
 /** Les rayons du salon : leur nom, et ce qu'on y trouve. */
@@ -39,6 +40,7 @@ export const GAMES = [
   one(surf), one(chute), one(briques), game('blocs', 'Blocs', course, attaque, bombes, noir), game('partage', 'Blocs partagés', melee, pioche, passe), game('fusion', 'Fusion', fusion, sprint, sursis), game('dix', 'Dix pile', dix, cible, balance),
   one(compte), one(serpentin), one(signe), one(vrai), one(ordre), one(monnaie), one(ratures),
   one(plusun), one(sept), one(vingtun), one(devine), one(multiples), one(eclair), one(suite), one(pyramide), one(sudoku), one(heure),
+  one(battement), one(cube), one(rebond), one(vague), one(averse), one(voies), one(envers), one(tunnel),
   game('piano', 'Piano', ...pianos), one(cascade), one(remparts), one(ronde), one(ruche), one(bluff), one(trainees), one(tour), one(silhouette), one(pif), one(reflexe), one(memoire), one(demineur), one(patate),
 ];
 export const MODES = GAMES.flatMap(f => f.at);
