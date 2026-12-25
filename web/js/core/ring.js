@@ -60,7 +60,7 @@ export function judge(s, k, W, h = {}) {
 export const pilot = (b, k, W, think, h = {}) => {
   let next = 0, last = ''; const R0 = W.R; return {
     on(_, d) { if (d.b) { const [id, x, z, a] = d.b, o = W.b.get(id) ?? W.add(id, x, z); Object.assign(o, { x, z, dir: a, vx: 0, vz: 0, on: true, born: b.t() }); } if (d.s) for (const [id, x, z, vx, vz, a, f, ...m] of d.s.slice(1)) { const o = W.b.get(id) ?? W.add(id, x, z); Object.assign(o, { x, z, vx, vz, f, on: true }); if (a !== null) o.dir = a; h.more?.(o, m); } if (d.x !== undefined && W.b.has(d.x)) W.b.get(d.x).on = false; h.on?.(d, W); },
-    tick(t) { const me = W.b.get(b.id); if (!W.fix) W.R = radius(k, R0, t); if (t < next || !b.live() || !me?.on) return; next = t + (h.pace ?? .11 + (1 - b.level) * .16); const l = think(me, W.l.filter(o => o !== me), t, b); if (!l) return; let [a, f] = l; if (a !== null) { if (!h.raw) { a = avoid(W, me, a); a += (b.rng() - .5) * (1 - b.level) * .5; } a = r2(a); } const s = a + '|' + (f ? 1 : 0); if (s !== last) { last = s; b.send({ i: [a, f ? 1 : 0] }); } },
+    tick(t) { const me = W.b.get(b.id); if (!W.fix) W.R = radius(k, R0, t); if (t < next || !b.live() || !me?.on) return; next = t + (h.pace ?? .11 + (1 - b.level) * .16); const l = think(me, W.l.filter(o => o !== me), t, b); if (!l) return; let [a, f] = l; if (!h.raw && !f && b.rng() < (.9 - b.level) * .22) a = null; if (a !== null) { if (!h.raw) { a = avoid(W, me, a); a += (b.rng() - .5) * (1 - b.level) * .5; } a = r2(a); } const s = a + '|' + (f ? 1 : 0); if (s !== last) { last = s; b.send({ i: [a, f ? 1 : 0] }); } },
   };
 };
 export const aim = (a, b, k = 0) => Math.atan2(b.z + (b.vz ?? 0) * k - a.z, b.x + (b.vx ?? 0) * k - a.x);

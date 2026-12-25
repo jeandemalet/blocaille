@@ -25,8 +25,8 @@ with sync_playwright() as p:
     A.evaluate("app.sheetOff()"); A.screenshot(path=sys.argv[1] + '/r-salon.png') if len(sys.argv) > 1 else None
     A.evaluate("app.host.select('trainees');app.host.play()"); A.wait_for_timeout(1200)
     s = [g.evaluate("({t:app.game.t(),at:performance.timeOrigin+performance.now()})") for g in (A, B, C)]; z = [x['t'] - x['at'] / 1000 for x in s]; print('écart des horloges ms', [round((x - z[0]) * 1000, 1) for x in z])
-    A.wait_for_timeout(5200); [g.keyboard.press(k) for g, k in ((A, 'ArrowUp'), (B, 'ArrowDown'), (C, 'ArrowLeft'))]; A.wait_for_timeout(900)
-    print('cases vues', [g.evaluate("[...app.game.view.R.p].map(([i,p])=>i+':'+p.l.length+(p.on?'':'x')).join(' ')") for g in (A, B, C)])
+    A.wait_for_function('app.game.t()>1.1'); [g.keyboard.press(k) for g, k in ((A, 'ArrowUp'), (B, 'ArrowDown'), (C, 'ArrowLeft'))]; A.wait_for_timeout(400)
+    print('à', round(A.evaluate('app.game.t()'), 1), 's, cases vues', [g.evaluate("[...app.game.view.R1.p].map(([i,p])=>i+':'+p.l.length+(p.on?'':'x')).join(' ')") for g in (A, B, C)])
     # Coupure de B puis reprise
     B.evaluate("app.client.link.close(); app.client.cut()"); t = time.time(); B.wait_for_function("app.client.state==='on'&&app.client.link", timeout=30000); print(f'repris en {time.time()-t:.1f} s')
     A.evaluate("app.host.round?.close(0)"); A.wait_for_timeout(2500); print('écrans', [g.evaluate("app.screen") for g in (A, B, C)])

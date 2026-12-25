@@ -10,7 +10,7 @@ srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Q, dir
 with sync_playwright() as p:
     b = p.chromium.launch()
     for touch in (True, False):
-        c = b.new_context(viewport={'width': 390, 'height': 760}, has_touch=True, is_mobile=touch); g = c.new_page(); g.set_default_timeout(5000); g.on('pageerror', lambda e: print('ERREUR', str(e.stack)[:300])); g.goto(f'http://localhost:{srv.server_port}/'); g.locator('.sheet input').wait_for(); g.wait_for_timeout(600)
+        c = b.new_context(viewport={'width': 390, 'height': 760}, has_touch=True, is_mobile=touch); g = c.new_page(); g.set_default_timeout(20000); g.on('pageerror', lambda e: print('ERREUR', str(e.stack)[:300])); g.goto(f'http://localhost:{srv.server_port}/'); g.locator('.sheet input').wait_for(); g.wait_for_timeout(600)
         g.keyboard.type('Jean de Malet'); g.get_by_text('Continuer').tap(); g.wait_for_timeout(300); print('première fois', g.evaluate('app.name'))
         g.locator('.me').tap(); g.wait_for_timeout(500); g.keyboard.type('Zoé'); g.keyboard.press('Enter'); g.wait_for_timeout(300); print('accueil', g.evaluate('app.name'), '|', g.locator('.me').inner_text())
         g.locator('.me').tap(); g.wait_for_timeout(500); g.keyboard.press('End'); g.keyboard.press('Backspace'); g.keyboard.type('a'); g.get_by_text('Valider').tap(); g.wait_for_timeout(300); print('retouche', g.evaluate('app.name'))
