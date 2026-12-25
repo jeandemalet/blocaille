@@ -95,7 +95,7 @@ class App {
   games() {
     const go = m => () => { sfx('tap'); buzz('tick'); this.named(() => this.create(true, m)); };
     const row = (m, i) => h('button.about', { id: 'j-' + (i ? m.id : m.fam.id), ariaLabel: 'Essayer ' + full(m), onclick: go(m) }, demo(m.id, 104, false, true), h('div', h('h3', m.label), h('p', how(m.id))), h('span.try', { html: UI.play }));
-    const land = f => h('div.land', { id: 'j-' + f.id }, h('button.about', { ariaLabel: 'Essayer ' + f.name, onclick: go(f.at[0]) }, demo(f.id, 104, false, true), h('div', h('h3', f.name), h('p', how(f.id))), h('span.try', { html: UI.play })), h('div.kinds', f.at.map(m => h('button', { ariaLabel: 'Essayer ' + full(m), onclick: go(m) }, m.label))));
+    const land = f => h('div.land', { id: 'j-' + f.id }, h('button.about', { ariaLabel: 'Essayer ' + f.name, onclick: go(f.at[0]) }, demo(f.id, 104, false, true), h('div', h('h3', f.name), h('p', how(f.id))), h('span.try', { html: UI.play })), f.at.length > 1 && h('div.kinds', f.at.map(m => h('button', { ariaLabel: 'Essayer ' + full(m), onclick: go(m) }, m.label))));
     const seek = f => { const e = ui.querySelector('#j-' + f.id); e.scrollIntoView({ block: 'center' }); e.classList.add('here'); setTimeout(() => e.classList.remove('here'), 1400); };
     return h('section.games', btn('Chercher un jeu', () => this.look(seek), '.hunt', UI.find), CATS.flatMap(([id, name, say]) => [h('h2', name), h('p', say), h('div.list', GAMES.filter(f => f.cat === id).flatMap(f => f.at[0].arena ? land(f) : f.at.map(row)))]));
   }
