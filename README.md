@@ -231,7 +231,7 @@ Aucun compte, aucune mesure d'audience, aucun serveur à moi. Quand Internet est
 
 - `web/` : tout le jeu, en modules JavaScript sans dépendance ni compilation. `js/net` relie les joueurs, `js/modes` contient les jeux, `js/core` le dessin, le relief (WebGL 2), le son et les pièces.
 - `android/` : l'application, qui embarque `web/` et ajoute le Wi-Fi local, le Bluetooth (Nearby Connections), le vibreur et les mises à jour.
-- `tests/` : manches de robots en temps simulé (`node tests/robots.mjs`), parties contre les robots, à trois navigateurs, puis entre deux Android et un navigateur, téléphone tourné et thème changé en pleine manche (`python tests/orientation.py`), planches d'écrans et de vignettes.
+- `tests/` : manches de robots en temps simulé (`node tests/robots.mjs`), parties contre les robots, à trois navigateurs, puis entre deux Android et un navigateur, téléphone tourné et thème changé en pleine manche (`python tests/orientation.py`), gestes au hasard sur trois téléphones (`python tests/singe.py`), coupures répétées (`python tests/reprises.py`), planches d'écrans et de vignettes.
 - `tools/release.py` : construit, signe et publie.
 
 Pour essayer sur un ordinateur : `python -m http.server -d web 8000`, puis `http://localhost:8000`.

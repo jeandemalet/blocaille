@@ -153,7 +153,7 @@ export class Flip extends Run {
 class Flipped extends Trial {
   place(s, t, n) { return [this.w * .28 + GP.at(t) - GP.at(n), s[0]]; }
   world(c, n, w) {
-    const s = GP.at(n), x0 = w * .28; this.s.until(n + 5); for (const [y, h] of [[LOW, 30], [-12, HIGH + 12]]) { c.fillStyle = T.line; c.fillRect(-2, y, w + 4, h); c.fillStyle = T.cell; for (let i = Math.floor(s / 12); i * 12 - s < w + 12; i++) c.fillRect(i * 12 - s, y > 0 ? LOW + 1.6 : HIGH - 11.1, 9.5, 9.5); }
+    const s = GP.at(n), x0 = w * .28; this.s.until(n + 5); for (let i = Math.floor(s * .3 / 21) - 1; i * 21 - s * .3 < w + 21; i++) box(c, i * 21 - s * .3, HIGH + 7 + ((i * 7919 % 7) + 7) % 7 * 5.6, 13.5, 13.5, 2.2, T.bg); for (const [y, h] of [[LOW, 30], [-12, HIGH + 12]]) { c.fillStyle = T.line; c.fillRect(-2, y, w + 4, h); c.fillStyle = T.cell; for (let i = Math.floor(s / 12); i * 12 - s < w + 12; i++) c.fillRect(i * 12 - s, y > 0 ? LOW + 1.6 : HIGH - 11.1, 9.5, 9.5); }
     for (const o of this.s.l) { const x = x0 + o.d - s; if (x > w + 4 || x + o.w < -8) continue; if (o.hole) { c.fillStyle = T.panel; o.side > 0 ? c.fillRect(x, LOW - .3, o.w, 40) : c.fillRect(x, -20, o.w, HIGH + 20.3); } else { const y = o.side > 0 ? LOW - o.h : HIGH - 3, k = COL[o.c]; box(c, x, y, o.w, o.h + 3, 1.4, k); c.fillStyle = shade(k, -.17); c.fillRect(x + .8, o.side > 0 ? y + 2 : HIGH + o.h - 2.9, o.w - 1.6, .9); } }
   }
   hero(c, s, id, a, n, t = n) { const [x, y] = this.place(s, t, n); c.save(); c.translate(x, y); if (s[1] < 0) c.scale(1, -1); guy(this, c, 0, 0, GS, id, a); c.restore(); }
@@ -271,7 +271,7 @@ class Rainy extends Trial {
   move(p) { const f = this.f, s = this.s, k = 1.25 / this.u; if (f?.id !== p.id || s.dead) return; s.go(s.x + (p.x - f.x) * k, s.y + (p.y - f.y) * k); f.x = p.x; f.y = p.y; }
   up(p) { if (this.f?.id === p.id) this.f = null; } cancel() { this.f = null; }
   key(e) { const d = { ArrowLeft: [-5, 0], ArrowRight: [5, 0], ArrowUp: [0, -5], ArrowDown: [0, 5] }[e.key]; if (d) this.s.go(this.s.x + d[0], this.s.y + d[1]); }
-  world(c, n) { const S = this.s; S.until(n + .1); for (const o of S.l) { if (n < o.t) continue; const [x, y] = S.pos(o, n); if (y > 114) continue; if (o.w === o.h) this.bl(c, x - o.w / 2, y - o.h / 2, o.w, o.c); else box(c, x - o.w / 2, y - o.h / 2, o.w, o.h, 1.6, o.c === 9 ? T.ink : COL[o.c]); } }
+  world(c, n, w) { const S = this.s; S.until(n + .1); for (let i = 0; i < 16; i++) box(c, (i * .618 % 1) * w, (i * 45.1 + n * (19 + i * 5 % 7 * 2.3)) % 118 - 16, 1.3, 9 + i % 3 * 2.5, .6, T.bg); for (const o of S.l) { if (n < o.t) continue; const [x, y] = S.pos(o, n); if (y > 114) continue; if (o.w === o.h) this.bl(c, x - o.w / 2, y - o.h / 2, o.w, o.c); else box(c, x - o.w / 2, y - o.h / 2, o.w, o.h, 1.6, o.c === 9 ? T.ink : COL[o.c]); } }
   hero(c, s, id, a) { guy(this, c, s[0], s[1], 6.6, id, a); }
 }
 export const averse = trial({

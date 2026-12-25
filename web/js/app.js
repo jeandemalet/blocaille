@@ -30,6 +30,8 @@ const ico = (html, f, label, cls = '') => h('button.ico' + cls, { html, ariaLabe
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('blocaille.' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('blocaille.' + k, JSON.stringify(v)); } catch { } } };
 const ua = navigator.userAgent, isIOS = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1), isAndroid = /Android/.test(ua);
 const installed = !!native || matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+// Le retour du téléphone ne doit pas fermer une partie. Sur iPhone installé, ce geste n'existe pas : on ne le crée pas.
+const guard = !native && (!isIOS || !installed && history.length > 1);
 const WHY = { version: 'Vos versions sont différentes. Mettez le jeu à jour tous les deux.', plein: 'La partie est complète.', fini: 'La partie est fermée.', sorti: 'Tu as été retiré de la partie.', 'coupé': 'Connexion perdue.', introuvable: 'Aucune partie avec ce code.', injoignable: 'Impossible de rejoindre cette partie.', 'hors ligne': 'Pas de connexion Internet.' };
 
 /** Le score de ce jeu se compare-t-il d'une manche à l'autre ? */
@@ -43,6 +45,7 @@ class App {
     document.addEventListener('visibilitychange', () => { if (document.hidden) { if (!this.client) this.finder.stop(); } else { unlock(); this.awake(); if (this.screen === 'home') this.finder.start(); } });
     document.addEventListener('gesturestart', e => e.preventDefault()); document.addEventListener('contextmenu', e => e.preventDefault()); document.addEventListener('dblclick', e => e.preventDefault());
     if (native) { native.on('back', () => this.back()); native.on('open', m => { if (m.host && this.host) this.host.attach(m.link); }); native.on('update', m => { this.update = m; if (this.screen === 'home' && !this.veil && !ui.querySelector('.home')?.scrollTop) this.home(); }); native.on('net', () => { this.refreshInvite?.(); this.drawNear(); }); native.on('ready', () => this.drawNear()); native.on('insets', m => { const s = document.documentElement.style; s.setProperty('--t', m.t + 'px'); s.setProperty('--b', m.b + 'px'); s.setProperty('--l', (m.l ?? 0) + 'px'); s.setProperty('--r', (m.r ?? 0) + 'px'); this.stage.resize(); }); native.on('night', m => setNight(m.on)); native.cmd({ c: 'theme', k: this.theme }); native.on('link', m => this.openCode(m.code)); }
+    this.held = history.state === 1; if (guard) addEventListener('popstate', () => { this.held = false; if (this.screen === 'home' && !this.veil) return; this.back(); this.hold(); });
     this.boot();
   }
   async boot() {
@@ -63,7 +66,9 @@ class App {
   named(f) { this.name ? f() : this.askName(f); }
 
   // --- Écrans ---
-  show(name, el) { this.screen = name; ui.querySelector('.screen')?.remove(); if (el) ui.prepend(el); document.getElementById('cv').style.visibility = el ? 'hidden' : 'visible'; }
+  /** Une étape d'avance dans l'historique, que le retour consomme à la place de la page. */
+  hold() { if (guard && !this.held && (this.screen !== 'home' || this.veil)) { this.held = true; history.pushState(1, ''); } }
+  show(name, el) { this.screen = name; this.hold(); ui.querySelector('.screen')?.remove(); if (el) ui.prepend(el); document.getElementById('cv').style.visibility = el ? 'hidden' : 'visible'; }
   home() {
     this.sheetOff(); this.game?.close(); this.game = null; if (!document.hidden && !this.lan) this.finder.start();
     this.near = h('div.near'); this.drawNear(); const old = this.screen === 'home' ? ui.querySelector('.home')?.scrollTop : 0;
@@ -108,7 +113,7 @@ class App {
     const tiles = [...!cup || shelves.includes('favoris') ? shelf('favoris', 'Préférés', fans) : [], ...cup ? [] : shelf('joues', 'Joués récemment', last), ...cup ? [] : shelf('trio', 'Faits pour trois', trio), ...CATS.flatMap(([id, name]) => !cup || shelves.includes(id) ? shelf(id, name, GAMES.filter(f => f.cat === id)) : [])];
     /** Le tirage de la coupe : chaque rayon s'y met ou s'en retire, il en reste toujours un. */
     const mix = id => { const now = H.cupIn ?? CATS.map(c => c[0]), l = now.includes(id) ? now.filter(i => i !== id) : [...now, id]; if (!l.length) { sfx('bad', { vol: .5 }); return; } sfx('tap'); buzz('tick'); store.set('cup', l); H.setCup(H.cupN, l, fav); };
-    const cats = h('div.cats' + (cup ? '.mix' : ''), H && !cup && h('button', { onclick: () => { sfx('pick'); buzz('click'); const l = GAMES.filter(f => f !== sel.fam); pick(l[Math.random() * l.length | 0].at[0]); this.seek = true; } }, 'Au hasard'), [...fans.length || cup && shelves.includes('favoris') ? [['favoris', 'Préférés']] : [], ...CATS].map(([id, name]) => h('button' + (cup && shelves.includes(id) ? '.on' : ''), { ariaPressed: cup ? String(shelves.includes(id)) : null, disabled: cup && !H, onclick: () => { if (cup) return mix(id); sfx('tap'); const m = ui.querySelector('.modes'); m.scrollTo({ top: m.querySelector('#s-' + id).offsetTop - 8, behavior: 'smooth' }); } }, name)));
+    const cats = h('div.cats' + (cup ? '.mix' : ''), H && !cup && h('button', { onclick: () => { sfx('pick'); buzz('click'); const l = GAMES.filter(f => f !== sel.fam); pick(l[Math.random() * l.length | 0].at[0]); this.seek = true; } }, 'Au hasard'), !cup && h('button.seek', { html: UI.find, ariaLabel: 'Chercher un jeu', onclick: () => { sfx('tap'); this.look(f => { this.seek = true; pick(this.kind[f.id] ?? f.at[0]); }); } }), [...fans.length || cup && shelves.includes('favoris') ? [['favoris', 'Préférés']] : [], ...CATS].map(([id, name]) => h('button' + (cup && shelves.includes(id) ? '.on' : ''), { ariaPressed: cup ? String(shelves.includes(id)) : null, disabled: cup && !H, onclick: () => { if (cup) return mix(id); sfx('tap'); const m = ui.querySelector('.modes'); m.scrollTo({ top: m.querySelector('#s-' + id).offsetTop - 8, behavior: 'smooth' }); } }, name)));
     const host = r.players.find(p => p.via === 'local'), solo = r.players.length < 2;
     const left = this.screen === 'lobby' ? ui.querySelector('.cats')?.scrollLeft : 0;
     this.show('lobby', h('main.screen.lobby',
@@ -119,6 +124,14 @@ class App {
       H ? h('div.row', h('button.btn.cup' + (cup ? '.on' : ''), { onclick: () => { sfx('tap'); buzz('tick'); this.top = 0; const m = ui.querySelector('.modes'); if (m) m.scrollTop = 0; H.setCup({ 0: 3, 3: 5, 5: 8 }[r.cupN] ?? 0, store.get('cup', null)?.filter(i => i !== 'favoris' || fav.length) ?? null, fav); } }, h('span', { html: icon('coupe'), style: 'width:26px;height:26px' }), cup ? String(r.cupN) : 'Coupe'), btn(solo && !r.solo ? 'Jouer seul' : 'Jouer', () => H.play(), '.ink'))
         : h('div.wait', `${host?.name ?? 'L\'hôte'} choisit. Touche un jeu pour le proposer.`)));
     if (left) ui.querySelector('.cats').scrollLeft = left; if (top) ui.querySelector('.modes').scrollTop = top; const cur = ui.querySelector('.tile.on'), box = ui.querySelector('.modes'); if (cur && (this.seek || !top) && (cur.offsetTop < box.scrollTop || cur.offsetTop + cur.offsetHeight > box.scrollTop + box.clientHeight)) box.scrollTop = cur.offsetTop - box.clientHeight / 2; this.seek = false;
+  }
+  /** Retrouver un jeu par son nom, sinon par ce qu'on y fait. Les réponses sont au-dessus du champ, le clavier ne les cache pas. */
+  look(then) {
+    const flat = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(), all = GAMES.map(f => ({ f, name: flat(f.name), text: flat([f.name, CATS.find(c => c[0] === f.cat)?.[1], ...f.at.map(m => m.label + ' ' + m.rule), how(f.id)].join(' ')) })), box = h('div.found');
+    const some = GAMES.filter(f => !store.get('played', []).includes(f.id)).map(f => [Math.random(), f]).sort((a, b) => a[0] - b[0]).slice(0, 8).map(e => e[1]), take = f => { sfx('pick'); buzz('click'); this.sheetOff(); then(f); };
+    const list = () => { const w = flat(q.value).split(/[^a-z0-9]+/).filter(Boolean); return w.length ? all.map(o => ({ f: o.f, k: w.reduce((k, x) => k && (o.name.startsWith(x) ? k + 9 : o.name.includes(x) ? k + 4 : (' ' + o.text).includes(' ' + x) ? k + 1 : 0), 1) })).filter(o => o.k).sort((a, b) => b.k - a.k).slice(0, 8).map(o => o.f) : some; };
+    const draw = () => { const l = list(); box.replaceChildren(...l.length ? l.map(f => h('button.tile', { html: icon(f.id), onclick: () => take(f) }, h('div', f.name))) : [h('p', 'Aucun jeu ne porte ce nom.')]); }, q = h('input.field', { placeholder: 'Chercher un jeu', autocomplete: 'off', spellcheck: false, enterKeyHint: 'go', ariaLabel: 'Chercher un jeu', oninput: () => draw() });
+    draw(); this.sheet(box, h('form', { noValidate: true, onsubmit: e => { e.preventDefault(); const l = list(); if (q.value.trim() && l.length) take(l[0]); } }, q)); setTimeout(() => q.focus(), 250);
   }
   player(p) {
     const H = this.host, x = H.players.find(q => q.id === p.id); if (!x) return;
@@ -153,7 +166,7 @@ class App {
   }
 
   // --- Fenêtres ---
-  sheet(...kids) { this.sheetOff(); this.veil = h('div.veil', { onclick: e => { if (e.target === this.veil && !this.veil.fixed) this.sheetOff(); } }, h('div.sheet', kids)); ui.append(this.veil); }
+  sheet(...kids) { this.sheetOff(); this.veil = h('div.veil', { onclick: e => { if (e.target === this.veil && !this.veil.fixed) this.sheetOff(); } }, h('div.sheet', kids)); ui.append(this.veil); this.hold(); }
   sheetOff(keep) { if (keep && this.veil?.keep) return; this.veil?.remove(); this.veil = null; this.refreshInvite = null; }
   toast(s) { ui.querySelector('.toast')?.remove(); const t = h('div.toast', { role: 'status' }, s); ui.append(t); setTimeout(() => t.remove(), 3200); }
   askName(then) {

@@ -43,5 +43,5 @@ export class Client extends Emitter {
     if (this.state === 'cut') { this.state = 'off'; this.emit('no', 'coupé'); }
   }
   leave() { this.send({ t: 'bye' }); const l = this.link; if (l) l.onclose = null; this.close(false); setTimeout(() => l?.close(), 250); }
-  close(shut = true) { this.state = 'off'; clearInterval(this.pt); if (this.link) { this.link.onclose = null; if (shut) this.link.close(); } this.link = null; }
+  close(shut = true) { this.state = 'off'; clearInterval(this.pt); if (this.link) { this.link.onclose = this.link.onmsg = null; if (shut) this.link.close(); } this.link = null; }
 }
