@@ -125,9 +125,9 @@ export class Scene {
     const m = this.l[mesh]; let d = m.d; if ((m.n + 1) * FLOATS > d.length) { d = new Float32Array(m.d.length * 2); d.set(m.d); m.d = d; } const i = m.n++ * FLOATS;
     d[i] = x; d[i + 1] = y; d[i + 2] = z; d[i + 3] = b; d[i + 4] = sx; d[i + 5] = sy; d[i + 6] = sz; d[i + 7] = pat; if (q) { d[i + 8] = q[0]; d[i + 9] = q[1]; d[i + 10] = q[2]; d[i + 11] = q[3]; } else { d[i + 8] = 0; d[i + 9] = Math.sin(yaw / 2); d[i + 10] = 0; d[i + 11] = Math.cos(yaw / 2); } d[i + 12] = c[0]; d[i + 13] = c[1]; d[i + 14] = c[2]; d[i + 15] = a;
   }
-  /** Caméra inclinée au-dessus d'un point. */
-  view(x, y, z, dist, pitch, W, H, fov = .72) {
-    this.W = W; this.H = H; this.eye = [x, y + Math.sin(pitch) * dist, z + Math.cos(pitch) * dist]; this.at = [x, y, z]; this.vp = mul(persp(fov, W / H, 1, 260), look(this.eye, this.at)); this.far = dist * 1.9; this.span = dist * .86;
+  /** Caméra inclinée au-dessus d'un point, et tournée de side vers la gauche. */
+  view(x, y, z, dist, pitch, W, H, fov = .72, side = 0) {
+    this.W = W; this.H = H; const r = Math.cos(pitch) * dist; this.eye = [x - Math.sin(side) * r, y + Math.sin(pitch) * dist, z + Math.cos(side) * r]; this.at = [x, y, z]; this.vp = mul(persp(fov, W / H, 1, 260), look(this.eye, this.at)); this.far = dist * 1.9; this.span = dist * .86;
   }
   /** Point du monde vers la toile. */
   spot(x, y, z) { if (this.bend) { const d = Math.max(0, this.bend[2] - z); y -= d * d * this.bend[0]; x += d * d * this.bend[1]; } const m = this.vp, w = m[3] * x + m[7] * y + m[11] * z + m[15]; return { x: ((m[0] * x + m[4] * y + m[8] * z + m[12]) / w * .5 + .5) * this.W, y: (.5 - (m[1] * x + m[5] * y + m[9] * z + m[13]) / w * .5) * this.H, k: this.H / w }; }
