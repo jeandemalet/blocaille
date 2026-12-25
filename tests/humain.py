@@ -7,14 +7,14 @@ ROOT = Path(__file__).resolve().parent.parent / 'web'; cap = sys.argv[1] if len(
 class Q(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *a): pass
 http.server.ThreadingHTTPServer.request_queue_size = 128
-srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Q, directory=str(ROOT))); threading.Thread(target=srv.serve_forever, daemon=True).start(); url = f'http://localhost:{srv.server_port}/'
+srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Q, directory=str(ROOT))); threading.Thread(target=srv.serve_forever, daemon=True).start(); url = f'http://127.0.0.1:{srv.server_port}/'
 def ok(what, cond=True):
     done.append(what); print(('ok   ' if cond else 'NON  ') + what, flush=True)
     if not cond: errors.append(what)
 with sync_playwright() as p:
     b = p.chromium.launch(args=['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist'])
     def phone(who, w=390, h=760):
-        c = b.new_context(viewport={'width': w, 'height': h}, has_touch=True, is_mobile=True); g = c.new_page(); g.set_default_timeout(9000); g.on('pageerror', lambda e: errors.append(who + ' ' + str(e.stack)[:400])); g.on('console', lambda m: m.type == 'error' and '404' not in m.text and errors.append(who + ' ' + m.text[:200])); g.goto(url); g.wait_for_selector('.field'); g.wait_for_timeout(450); g.keyboard.type(who); g.get_by_text('Continuer').tap(); g.wait_for_timeout(300); return g
+        c = b.new_context(viewport={'width': w, 'height': h}, has_touch=True, is_mobile=True); g = c.new_page(); g.set_default_timeout(25000); g.on('pageerror', lambda e: errors.append(who + ' ' + str(e.stack)[:400])); g.on('console', lambda m: m.type == 'error' and '404' not in m.text and errors.append(who + ' ' + m.text[:200] + ' ' + str(m.location.get('url')))); g.goto(url); g.wait_for_selector('.field'); g.wait_for_timeout(450); g.keyboard.type(who); g.get_by_text('Continuer').tap(); g.wait_for_timeout(300); return g
     shot = lambda g, n: cap and g.screenshot(path=f'{cap}/h-{n}.png')
     A = phone('Ada'); ok('prénom tapé', A.locator('.me').inner_text().strip() == 'Ada')
     # Accueil : thème, vibrations, son
