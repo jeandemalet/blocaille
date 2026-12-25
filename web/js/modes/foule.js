@@ -89,6 +89,11 @@ export const foule = solo({
     }, { more(o, [n, bomb]) { o.n = n; o.bomb = bomb; }, on(d) { if (d.crowd) for (let i = 0; i < d.crowd.length; i += 2) M[i / 2] = stroll(W, d.crowd[i], d.crowd[i + 1]); if (d.g) for (const i of d.g) if (M[i]) M[i].on = false; if (d.r !== undefined) M[d.r] = stroll(W, d.x, d.z); if (d.bo) B.set(d.bo, { x: d.x, z: d.z }); if (d.bp) B.delete(d.bp); if (d.bx !== undefined) for (let i = 0; i < d.l.length; i += 3) M[d.l[i]] = stroll(W, d.l[i + 1], d.l[i + 2]); } });
   },
 });
+/** Quelqu'un : deux jambes qui marchent, un corps, une tête. */
+export function person(sc, x, z, a, col, t, run, y = 0, s = 1.25, legs = true) {
+  const p = t * 11, u = Math.abs(Math.sin(p)) * .09 * run + y, ca = Math.cos(a), sa = Math.sin(a), h = .15 * s; if (legs) for (const d of [-1, 1]) { const f = Math.sin(p) * d * .13 * s * run, e = d * .085 * s; sc.put('box', x + ca * f - sa * e, y + Math.max(0, Math.cos(p) * d) * .07 * run, z + sa * f + ca * e, .13 * s, .2 * s, .12 * s, tint(col, -.38), { b: .03, yaw: -a }); }
+  sc.put('box', x + ca * .03 * run, u + h, z + sa * .03 * run, .3 * s, .36 * s, .36 * s, col, { b: .11, yaw: -a + Math.sin(p) * .16 * run }); sc.put('ball', x + ca * .07 * run, u + h + .33 * s, z + sa * .07 * run, .3 * s, .3 * s, .3 * s, tint(col, .55), { b: 0 });
+}
 class Crowd extends Ring {
   constructor(g, k) { super(g, k, town(g.seed, g.ids.length), false); this.M = []; this.F = {}; this.B = new Map(); this.combo = 0; }
   body() { return { n: 0, r: .5, ghost: true }; } born(b) { if (!this.F[b.id]) this.F[b.id] = []; b.n ??= 0; b.bomb = 0; } more(b, [n, bomb]) { b.n = n; b.bomb = bomb; }
@@ -99,11 +104,7 @@ class Crowd extends Ring {
     if (d.v) { const [a, b] = d.v, m = a === g.id || b === g.id; if (m) { g.sfx(a === g.id ? 'pop' : 'steal', { vol: .5 }); g.buzz(a === g.id ? 'tick' : 'click'); if (b === g.id) g.fx.shake(5); } const p = this.W.b.get(b); if (p) this.boom(p.x, .5, p.z, this.col(b), 3, 4, .2); }
   }
   fell(b, d) { this.boom(b.x, .5, b.z, this.col(b.id), 18, 6, .3); this.gone.length = 0; this.F[b.id] = []; b.n = 0; if (d.by === this.g.id) { chord(3, 7, .9); this.g.gain(5, this.g.W / 2, this.g.area.y + this.g.area.h * .34, { size: 42 }); } }
-  /** Quelqu'un : deux jambes qui marchent, un corps, une tête. */
-  person(x, z, a, col, t, run, y = 0, s = 1.25, legs = true) {
-    const { sc } = this, p = t * 11, u = Math.abs(Math.sin(p)) * .09 * run + y, ca = Math.cos(a), sa = Math.sin(a), h = .15 * s; if (legs) for (const d of [-1, 1]) { const f = Math.sin(p) * d * .13 * s * run, e = d * .085 * s; sc.put('box', x + ca * f - sa * e, y + Math.max(0, Math.cos(p) * d) * .07 * run, z + sa * f + ca * e, .13 * s, .2 * s, .12 * s, tint(col, -.38), { b: .03, yaw: -a }); }
-    sc.put('box', x + ca * .03 * run, u + h, z + sa * .03 * run, .3 * s, .36 * s, .36 * s, col, { b: .11, yaw: -a + Math.sin(p) * .16 * run }); sc.put('ball', x + ca * .07 * run, u + h + .33 * s, z + sa * .07 * run, .3 * s, .3 * s, .3 * s, tint(col, .55), { b: 0 });
-  }
+  person(...l) { person(this.sc, ...l); }
   /** La bombe, au sol ou portée. */
   bomb(x, y, z, now, s = 1, a = 1) { const { sc } = this, k = s * (1 + Math.sin(now / 110) * .05); sc.put('ball', x, y, z, .95 * k, .95 * k, .95 * k, [.12, .13, .16], { b: 0, a }); sc.put('cyl', x, y + .86 * k, z, .3 * k, .16 * k, .3 * k, [.45, .48, .54], { b: .03, a }); sc.put('box', x + .08 * k, y + .98 * k, z, .07 * k, .26 * k, .07 * k, [.8, .66, .42], { b: .02, a }); if (now % 200 < 130) sc.put('ball', x + .1 * k, y + 1.18 * k, z, .2 * k, .2 * k, .2 * k, [1, .72, .2], { b: 0, pat: 5, a }); }
   draw(c, dt, t) {
@@ -130,7 +131,7 @@ const lame = {
   server(s, k) {
     const W = yard(s.ids.length, k), G = new Map(); let id = 0, next = 0; const want = 9 + s.ids.length * 3, drop = (n, at) => { const l = []; for (let i = 0; i < n; i++) { const [x, z] = at ? [at.x + (s.rng() - .5) * 4, at.z + (s.rng() - .5) * 4] : (() => { const a = s.rng() * TAU, d = Math.sqrt(s.rng()) * (W.R - 1); return [Math.cos(a) * d, Math.sin(a) * d]; })(), m = Math.hypot(x, z), q = m > W.R - .6 ? (W.R - .6) / m : 1, e = [r2(x * q), r2(z * q)]; G.set(++id, e); l.push([id, ...e]); } if (l.length) s.all({ p: l }); };
     const J = judge(s, k, W, {
-      fresh: () => ({ n: 4, r: .62, br: 0 }), more: b => [b.n], init() { drop(want); }, dead(i, by, b) { if (by !== null && by !== undefined) s.add(by, 5); drop(Math.min(9, b.n + 1), b); },
+      fresh: b => ({ n: clamp(Math.round(Math.max(0, ...W.l.filter(o => o.id !== b.id).map(o => o.n ?? 0)) * .6), 4, 9), r: .62, br: 0 }), born: b => ({ n: b.n }), more: b => [b.n], init() { drop(want); }, dead(i, by, b) { if (by !== null && by !== undefined) s.add(by, 5); drop(Math.min(9, b.n + 1), b); },
       tick(t) {
         const gt = s.now() / 1000, l = W.l; for (const b of l) for (const [i, [x, z]] of G) if (b.n < 14 && Math.hypot(b.x - x, b.z - z) < b.r + .75) { G.delete(i); b.n++; s.add(b.id, 1); s.all({ e: i, w: b.id, n: b.n }); }
         for (let i = 0; i < l.length; i++) for (let j = i + 1; j < l.length; j++) {
@@ -152,7 +153,7 @@ const lame = {
 export const lames = kinds({ ...lame, demo: reel(() => lames[0], { span: 9.5, seed: 5, secs: 9 }) }, ['Ramasse des lames, elles tournent autour de toi. Puis approche-toi des autres.', 'Trois vies, et le terrain rétrécit. Le dernier entier gagne.', 'Tout va plus vite, une minute seulement.']);
 class Blades extends Ring {
   constructor(g, k) { super(g, k, yard(g.ids.length, k), true); this.G = new Map(); }
-  body() { return { n: 4, r: .62 }; } born(b) { b.n = 4; } more(b, [n]) { b.n = n; }
+  body() { return { n: 4, r: .62 }; } born(b, d) { b.n = d.n ?? 4; } more(b, [n]) { b.n = n; }
   hear(d, now) {
     const { g, W } = this; if (d.p) for (const [i, x, z] of d.p) this.G.set(i, { x, z, t: now, a: i * 1.9 }); if (d.e) { this.G.delete(d.e); const b = W.b.get(d.w); if (b) b.n = d.n; if (d.w === g.id) { g.note(Math.min(14, d.n - 3), { vol: .6 }); g.sfx('place', { vol: .3 }); g.buzz('tick'); } }
     if (d.k) { const [a, b, n, m] = d.k, A = W.b.get(a), B = W.b.get(b); if (A) A.n = n; if (B) B.n = m; for (let i = 0; i < 6; i++) this.boom(d.x2, .7, d.z2, i % 2 ? [1, .9, .55] : STEEL, 1, 6, .2); const me = a === g.id || b === g.id; g.sfx('slice', { vol: me ? .8 : .25 }); if (me) { g.buzz('heavy'); g.fx.shake(6); } }

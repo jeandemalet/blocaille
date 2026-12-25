@@ -1,6 +1,6 @@
 # Blocaille
 
-186 petits jeux à jouer à plusieurs, côte à côte, chacun sur son téléphone. Une manche dure une minute environ. De 1 à 6 joueurs, et des robots pour compléter.
+192 petits jeux à jouer à plusieurs, côte à côte, chacun sur son téléphone. Une manche dure une minute environ. De 1 à 6 joueurs, et des robots pour compléter.
 
 ![Le salon, Serpents, Territoire et Trou noir](docs/apercu.png)
 
@@ -142,7 +142,7 @@ Apple n'ouvre pas le Bluetooth aux jeux du web : un iPhone passe donc toujours p
 </details>
 
 <details>
-<summary><b>Calcul</b>, 27 jeux. Du calcul tout simple, mais il faut aller vite.</summary>
+<summary><b>Calcul</b>, 28 jeux. Du calcul tout simple, mais il faut aller vite.</summary>
 
 | Jeu | Règle |
 | --- | --- |
@@ -151,6 +151,7 @@ Apple n'ouvre pas le Bluetooth aux jeux du web : un iPhone passe donc toujours p
 | Même ou dix | Deux chiffres égaux, ou qui font dix, partent s'ils se voient. |
 | Doublons | Envoie ton nombre dans une colonne. Deux voisins pareils font le double. |
 | Dix au vol | Relie d'un trait des chiffres en l'air qui font dix. |
+| Les portes | Glisse ta troupe vers la porte qui te laisse le plus de monde. |
 | Dix aux billes | Tire en arrière, lâche, et touche la bille qui fait dix avec la tienne. |
 | Ciseaux | Coupe chaque ruban au bon endroit : le bout qui tombe doit faire dix. |
 | La chenille | Lance un chiffre dans la file. Ce qui se suit et fait dix disparaît. |
@@ -235,6 +236,21 @@ Apple n'ouvre pas le Bluetooth aux jeux du web : un iPhone passe donc toujours p
 </details>
 
 <details>
+<summary><b>Entre nous</b>, 7 jeux. On se devine, on se trahit, et on choisit tous en secret.</summary>
+
+| Jeu | Règle |
+| --- | --- |
+| Qui de nous | Vote pour la personne que les autres vont choisir. |
+| Télépathie | Réponds comme les autres, sans vous parler. |
+| Juste en dessous | Tu gagnes ton nombre, sauf si quelqu'un a joué juste en dessous. |
+| Partager ou voler | Partager le trésor, ou tout voler ? Un seul voleur prend tout, deux perdent tout. |
+| Enchères | Mise en secret. Le plus offrant paie et emporte les points du lot. |
+| Bluff | Choisis un nombre en secret. À deux dessus, personne ne l'a. |
+| Au pif | Un tas de blocs passe en un éclair. Combien ? Le plus proche gagne. |
+
+</details>
+
+<details>
 <summary><b>Culture</b>, 10 jeux. Des choses à savoir, et à dire avant les autres.</summary>
 
 | Jeu | Règle |
@@ -253,7 +269,7 @@ Apple n'ouvre pas le Bluetooth aux jeux du web : un iPhone passe donc toujours p
 </details>
 
 <details>
-<summary><b>Méninges</b>, 22 jeux. De la mémoire, de la logique et un peu de bluff.</summary>
+<summary><b>Méninges</b>, 20 jeux. De la mémoire, de la logique et de la patience.</summary>
 
 | Jeu | Règle |
 | --- | --- |
@@ -275,8 +291,6 @@ Apple n'ouvre pas le Bluetooth aux jeux du web : un iPhone passe donc toujours p
 | Inondation | Change la couleur du coin et avale tout, en peu de coups. |
 | Le taquin | Glisse les pièces pour remettre les nombres dans l'ordre. |
 | Logigramme | Les nombres disent combien de cases se suivent. Remplis les bonnes. |
-| Bluff | Choisis un nombre en secret. À deux dessus, personne ne l'a. |
-| Au pif | Un tas de blocs passe en un éclair. Combien ? Le plus proche gagne. |
 | Mémoire | Retiens les cases allumées, puis retrouve-les toutes. |
 | Démineur | Un champ pour tous. Appui long : drapeau, +3. Mine : −5. |
 
