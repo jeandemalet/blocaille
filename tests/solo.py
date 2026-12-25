@@ -7,6 +7,7 @@ ROOT = Path(__file__).resolve().parent.parent / 'web'
 out = Path(sys.argv[1]); out.mkdir(parents=True, exist_ok=True)
 class Q(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *a): pass
+http.server.ThreadingHTTPServer.request_queue_size = 128
 srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Q, directory=str(ROOT)))
 threading.Thread(target=srv.serve_forever, daemon=True).start()
 url = f'http://localhost:{srv.server_port}/'

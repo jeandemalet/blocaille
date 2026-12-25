@@ -6,6 +6,7 @@ from playwright.sync_api import sync_playwright
 ROOT = Path(__file__).resolve().parent.parent / 'web'; errors = []
 class Q(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *a): pass
+http.server.ThreadingHTTPServer.request_queue_size = 128
 srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Q, directory=str(ROOT))); threading.Thread(target=srv.serve_forever, daemon=True).start(); url = f'http://localhost:{srv.server_port}/'
 # Ce qui doit être identique chez tous : le terrain commun, les scores, les éliminés.
 SEEN = """()=>{const g=app.game,v=g.view,o={s:g.scores,o:[...g.outs].sort()},L=v.L?.a??v.land?.a; if(L)o.terrain=[...L].join(''); if(v.food)o.repas=[...v.food.keys()].sort((a,b)=>a-b).join(' '); if(Array.isArray(v.L))o.ville=v.L.filter(e=>e.t).map(e=>e.i).join(' ');

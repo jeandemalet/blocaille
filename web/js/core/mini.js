@@ -15,3 +15,5 @@ export const hexa = (c, x, y, r, col) => { c.fillStyle = col; c.beginPath(); for
 export const tri = (i, r, y = 54) => { const a = Math.PI / 2 + i * Math.PI * 2 / 3; return [50 + Math.cos(a) * r, y + Math.sin(a) * r]; };
 /** Bloc en relief : une face, un côté. */
 export const cube = (c, x, y, s, h, col, r = 2) => { const f = typeof col === 'string' ? col : COL[col]; box(c, x - s / 2, y - s / 2, s, s, r, shade(f, -.35)); box(c, x - s / 2, y - s / 2 - h / 2, s, s, r, shade(f, -.35)); box(c, x - s / 2, y - s / 2 - h, s, s, r, f); };
+/** Deux yeux qui regardent vers (dx, dy). */
+export const eyes = (c, x, y, r, dx = 0, dy = 0, shut = false) => { for (const q of [-1, 1]) { if (shut) { line(c, '#16181D', r * .3, [x + q * r - r * .5, y], [x + q * r + r * .5, y]); continue; } dot(c, x + q * r, y, r * .72, '#fff'); dot(c, x + q * r + dx * r * .26, y + dy * r * .26, r * .38, '#16181D'); } };

@@ -2,6 +2,7 @@
 import { T, COL, SLOT, block, rrect, shade } from './theme.js';
 import { rng, mix, clamp, lerp } from './util.js';
 import { Ghosts, fell, dot } from './kit.js';
+import { eyes } from './mini.js';
 
 export const DT = 1 / 120;
 /** Vitesse qui grandit puis plafonne : at(t) la distance, v(t) la vitesse, when(s) l'instant. */
@@ -45,9 +46,9 @@ export class Trial {
   }
   bl(c, x, y, s, col, k, a) { const u = this.u; c.save(); c.scale(1 / u, 1 / u); block(c, x * u, y * u, s * u, col, k, a); c.restore(); }
 }
-/** Un joueur : son bloc, deux yeux. (x, y) au centre. */
+/** Un joueur : son bloc, deux yeux, de face si look vaut 2. (x, y) au centre. */
 export function guy(v, c, x, y, s, id, a = 1, rot = 0, look = 1) {
-  c.save(); c.globalAlpha *= a; c.translate(x, y); if (rot) c.rotate(rot); v.bl(c, -s / 2, -s / 2, s, SLOT[id]); if (look) for (const k of [-.02, .26]) { dot(c, (k * look) * s, -.1 * s, s * .13, '#fff'); dot(c, (k * look + .04 * look) * s, -.09 * s, s * .065, '#16181D'); } c.restore();
+  c.save(); c.globalAlpha *= a; c.translate(x, y); if (rot) c.rotate(rot); v.bl(c, -s / 2, -s / 2, s, SLOT[id]); if (look === 2) eyes(c, 0, -.1 * s, s * .17, 0, .3); else if (look) for (const k of [-.02, .26]) { dot(c, (k * look) * s, -.1 * s, s * .13, '#fff'); dot(c, (k * look + .04 * look) * s, -.09 * s, s * .065, '#16181D'); } c.restore();
 }
 /** Vignette tirée du vrai jeu : un robot joue, la vignette suit le bloc de près. */
 export const film = (Sim, View, { seed = 7, from = 2, secs = 4, zoom = 1.7, wide = 0, at = .5 } = {}) => {

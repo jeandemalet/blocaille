@@ -6,6 +6,7 @@ from playwright.sync_api import sync_playwright
 out = Path(sys.argv[1]); theme = sys.argv[2] if len(sys.argv) > 2 else 'light'; only = sys.argv[3:]; ROOT = Path(__file__).resolve().parent.parent / 'web'
 class Q(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *a): pass
+http.server.ThreadingHTTPServer.request_queue_size = 128
 srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Q, directory=str(ROOT))); threading.Thread(target=srv.serve_forever, daemon=True).start(); errors = []
 with sync_playwright() as p:
     b = p.chromium.launch(); g = b.new_page(viewport={'width': 1500, 'height': 400}, color_scheme=theme); g.on('pageerror', lambda e: errors.append(str(e.stack)[:400])); g.goto(f'http://localhost:{srv.server_port}/'); g.wait_for_selector('.home')

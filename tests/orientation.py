@@ -6,6 +6,7 @@ from playwright.sync_api import sync_playwright
 ROOT = Path(__file__).resolve().parent.parent / 'web'; errors = []; SIZES = [(390, 844), (844, 390), (360, 640), (568, 320), (820, 1180), (1280, 720)]
 class Q(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *a): pass
+http.server.ThreadingHTTPServer.request_queue_size = 128
 srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Q, directory=str(ROOT))); threading.Thread(target=srv.serve_forever, daemon=True).start()
 # La partie utile du terrain, en coordonnées d'écran, pour les vues qui ont une grille
 BOX = """()=>{const g=app.game,v=g?.view; if(!v||g.over)return null; const o=g.ox??0,l=[]; const add=(n,x,y,w,h)=>[x,y,w,h].every(Number.isFinite)&&l.push([n,x+o,y,w,h]);

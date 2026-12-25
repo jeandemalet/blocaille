@@ -6,6 +6,7 @@ from playwright.sync_api import sync_playwright, expect
 ROOT = Path(__file__).resolve().parent.parent / 'web'; cap = sys.argv[1] if len(sys.argv) > 1 else None; errors = []; done = []
 class Q(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *a): pass
+http.server.ThreadingHTTPServer.request_queue_size = 128
 srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Q, directory=str(ROOT))); threading.Thread(target=srv.serve_forever, daemon=True).start(); url = f'http://localhost:{srv.server_port}/'
 def ok(what, cond=True):
     done.append(what); print(('ok   ' if cond else 'NON  ') + what, flush=True)

@@ -7,6 +7,7 @@ from PIL import Image
 out, W, H, theme, n = Path(sys.argv[1]), int(sys.argv[2]), int(sys.argv[3]), sys.argv[4], int(sys.argv[5]); ROOT = Path(__file__).resolve().parent.parent / 'web'
 class Q(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *a): pass
+http.server.ThreadingHTTPServer.request_queue_size = 128
 srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Q, directory=str(ROOT))); threading.Thread(target=srv.serve_forever, daemon=True).start(); errors = []; shots = []
 with sync_playwright() as p:
     b = p.chromium.launch(args=['--autoplay-policy=no-user-gesture-required']); c = b.new_context(viewport={'width': W, 'height': H}, has_touch=True, color_scheme=theme); c.add_init_script("localStorage.setItem('blocaille.name','\"Ada\"')")
