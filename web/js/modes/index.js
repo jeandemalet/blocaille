@@ -24,14 +24,14 @@ import { golf, quilles } from './pistes.js';
 import { surf } from './surf.js';
 import { chute } from './chute.js';
 import { briques } from './briques.js';
-import { compte, serpentin, signe, vrai, ordre, monnaie, ratures } from './calcul.js';
+import { compte, serpentin, signe, ordre, monnaie, ratures } from './calcul.js';
 import { vingtun, plusun, sept } from './calcul2.js';
 import { battement, vague, cube, envers, voies, tunnel, averse, rebond } from './courses.js';
 import { OEIL } from './juste.js';
 import { VIF } from './vif.js';
 import { SAVOIR } from './savoir.js';
 import { TETES } from './tetes.js';
-import { eclair, suite, heure, pyramide, sudoku, multiples, devine } from './calcul3.js';
+import { eclair, heure, pyramide, sudoku, multiples, devine } from './calcul3.js';
 
 /** Les rayons du salon : leur nom, et ce qu'on y trouve. */
 export const CATS = [
@@ -45,7 +45,7 @@ export const CATS = [
   ['tete', 'Méninges', 'De la mémoire, de la logique et un peu de bluff.'],
 ];
 const IN = Object.fromEntries(Object.entries({
-  arenes: 'serpents territoire trou remparts trainees', blocs: 'chute briques blocs partage fusion cascade silhouette', calcul: 'dix compte serpentin signe vrai ordre monnaie ratures',
+  arenes: 'serpents territoire trou remparts trainees', blocs: 'chute briques blocs partage fusion cascade silhouette', calcul: 'dix compte serpentin signe ordre monnaie ratures',
   courses: 'surf traversee helice anneaux liane battement cube rebond vague averse voies envers tunnel', adresse: 'piano tour reflexe patate', tete: 'ruche bluff pif memoire demineur',
 }).flatMap(([c, l]) => l.split(' ').map(id => [id, c])));
 /** Un jeu et ses façons de jouer. at : ses variantes, la première par défaut. */
@@ -55,8 +55,8 @@ export const GAMES = [
   game('serpents', 'Serpents', ...serpents), game('territoire', 'Territoire', ...territoire), game('trou', 'Trou noir', ...trou),
   game('toupies', 'Toupies', ...toupies), one(couronne), one(ballon), game('chars', 'Chars', ...chars), one(banquise), one(foule), game('lames', 'Lames', ...lames), one(circuit), game('petards', 'Pétards', ...petards), game('cellules', 'Cellules', ...cellules), one(obus),
   one(surf), one(traversee), one(helice), one(anneaux), one(liane), one(golf), one(quilles), one(tranche), one(couteaux), one(paniers), one(invasion), one(passerelle), one(taupes), one(soleil), one(chaises), one(centmetres), one(arc), one(echo), one(chute), one(gouttes), one(bulles), one(colonnes), one(briques), one(billes), game('blocs', 'Blocs', course, attaque, bombes, noir), game('partage', 'Blocs partagés', melee, pioche, passe), game('fusion', 'Fusion', fusion, sprint, sursis), game('dix', 'Dix pile', dix, cible, balance),
-  one(compte), one(serpentin), one(signe), one(vrai), one(ordre), one(monnaie), one(ratures),
-  one(plusun), one(sept), one(vingtun), one(devine), one(multiples), one(eclair), one(suite), one(pyramide), one(sudoku), one(heure),
+  one(compte), one(serpentin), one(signe), one(ordre), one(monnaie), one(ratures),
+  one(plusun), one(sept), one(vingtun), one(devine), one(multiples), one(eclair), one(pyramide), one(sudoku), one(heure),
   one(battement), one(cube), one(rebond), one(vague), one(averse), one(voies), one(envers), one(tunnel),
   ...OEIL.map(one), ...VIF.map(one), ...SAVOIR.map(one), ...TETES.map(one),
   game('piano', 'Piano', ...pianos), one(cascade), one(remparts), one(ronde), one(ruche), one(bluff), one(trainees), one(tour), one(silhouette), one(pif), one(reflexe), one(memoire), one(demineur), one(patate),

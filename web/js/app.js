@@ -14,6 +14,7 @@ import { Client } from './net/client.js';
 import { pair, wsLink } from './net/links.js';
 import { native } from './net/native.js';
 import { WebHost, canWeb } from './net/web.js';
+import { hub } from './net/mqtt.js';
 import { Finder, reach } from './net/finder.js';
 
 const ui = document.getElementById('ui');
@@ -47,9 +48,9 @@ class App {
     this.stage = new Stage(document.getElementById('cv')); this.kind = {}; this.name = store.get('name', ''); this.pid = store.get('pid') ?? (() => { const p = Math.random().toString(36).slice(2) + Date.now().toString(36); store.set('pid', p); return p; })();
     this.sound = store.get('sound', true); this.vib = store.get('vib', true); setSound(this.sound); setHaptic(this.vib); this.theme = store.get('theme', 'auto'); setTheme(this.theme); this.finder = new Finder(); this.finder.on('change', () => this.drawNear()); this.lan = null;
     for (const e of ['pointerdown', 'touchend', 'click', 'keydown']) addEventListener(e, unlock, { capture: true, passive: true });
-    document.addEventListener('visibilitychange', () => { if (document.hidden) { if (!this.client) this.finder.stop(); } else { unlock(); this.awake(); if (this.screen === 'home') this.finder.start(); } });
+    document.addEventListener('visibilitychange', () => { this.drums(document.hidden); if (document.hidden) { this.slept = Date.now(); if (!this.client) this.finder.stop(); } else { if (this.client && Date.now() - this.slept > 5000) hub.kick(); unlock(); this.awake(); if (this.screen === 'home') this.finder.start(); } });
     document.addEventListener('gesturestart', e => e.preventDefault()); document.addEventListener('contextmenu', e => e.preventDefault()); document.addEventListener('dblclick', e => e.preventDefault());
-    if (native) { native.on('back', () => this.back()); native.on('open', m => { if (m.host && this.host) this.host.attach(m.link); }); native.on('update', m => { this.update = m; if (this.screen === 'home' && !this.veil && !ui.querySelector('.home')?.scrollTop) this.home(); }); native.on('net', () => { this.refreshInvite?.(); this.drawNear(); }); native.on('ready', () => this.drawNear()); native.on('insets', m => { const s = document.documentElement.style; s.setProperty('--t', m.t + 'px'); s.setProperty('--b', m.b + 'px'); s.setProperty('--l', (m.l ?? 0) + 'px'); s.setProperty('--r', (m.r ?? 0) + 'px'); this.stage.resize(); }); native.on('night', m => setNight(m.on)); native.cmd({ c: 'theme', k: this.theme }); native.on('link', m => this.openCode(m.code)); }
+    if (native) { native.on('back', () => this.back()); native.on('open', m => { if (m.host && this.host) this.host.attach(m.link); }); native.on('update', m => { this.update = m; if (this.screen === 'home' && !this.veil && !ui.querySelector('.home')?.scrollTop) this.home(); }); native.on('net', () => { this.refreshInvite?.(); this.drawNear(); }); native.on('ready', () => this.drawNear()); native.on('insets', m => { const s = document.documentElement.style; s.setProperty('--t', m.t + 'px'); s.setProperty('--b', m.b + 'px'); s.setProperty('--l', (m.l ?? 0) + 'px'); s.setProperty('--r', (m.r ?? 0) + 'px'); this.stage.resize(); }); native.on('night', m => setNight(m.on)); native.on('away', m => { globalThis.away = m.on; setSound(!m.on && this.sound); setHaptic(!m.on && this.vib); if (!m.on) unlock(); }); /* l'hôte passé dans une autre application continue de tenir la partie, sans bruit ni image */ native.cmd({ c: 'theme', k: this.theme }); native.on('link', m => this.openCode(m.code)); }
     this.held = history.state === 1; if (guard) addEventListener('popstate', () => { this.held = false; if (this.screen === 'home' && !this.veil) return; this.back(); this.hold(); });
     this.boot();
   }
@@ -59,6 +60,7 @@ class App {
     this.home();
     const code = location.hash.slice(1).toUpperCase(); if (/^[A-Z]{4}$/.test(code) && code !== this.lan?.code) { history.replaceState(null, '', location.pathname); this.openCode(code); } else if (this.lan) this.openLan();
     else if (!this.name) this.askName();
+    else if (Date.now() - (store.get('hosted')?.t ?? 0) < 360000) this.create(false, null, store.get('hosted')); // le téléphone a fermé la page de l'hôte : la partie rouvre, les autres reviennent seuls
     else { const l = store.get('last'); store.set('last', null); if (l && Date.now() - l.t < 60000) this.join(l.code); } // fermé en pleine partie : on y retourne
   }
   openCode(code) {
@@ -244,18 +246,19 @@ class App {
     c.on('room', r => { const n = r.players.filter(p => p.on).length; if (this.count !== undefined && n > this.count) { sfx('join', { vol: .8 }); buzz('click'); } else if (this.count !== undefined && n < this.count) sfx('leave', { vol: .5 }); this.count = n; if (r.phase !== 'lobby') { this.sig = null; return; } const sig = JSON.stringify([r.sel, r.cupN, r.cupIn, r.players.map(p => [p.id, p.name, p.on, p.wins, p.vote, p.lv])]); if (sig !== this.sig || this.screen !== 'lobby') { this.sig = sig; this.lobby(); } else for (const p of r.players) { const s = ui.querySelector(`[data-ping="${p.id}"]`); if (s && p.rtt) s.textContent = p.rtt + ' ms'; } });
     c.on('start', m => { if (this.game?.start.n === m.n) return; this.startGame(m); });
     c.on('end', m => { this.results(m); });
-    c.on('cut', () => { ui.querySelector('.lost')?.remove(); ui.append(h('div.lost', 'Reconnexion')); this.finder.start(); }); c.on('back', () => { ui.querySelector('.lost')?.remove(); this.finder.stop(); });
+    c.on('cut', () => { ui.querySelector('.lost')?.remove(); const w = h('div.lost', 'Reconnexion'), name = c.room?.players.find(p => p.via === 'local')?.name; ui.append(w); this.finder.start(); setTimeout(() => { if (name) w.replaceChildren(h('p', 'On attend ' + name), h('small', 'La partie reprend dès son retour.'), btn('Quitter', () => this.quit(true))); }, 7000); }); c.on('back', () => { ui.querySelector('.lost')?.remove(); this.finder.stop(); });
     c.on('no', why => { this.quit(true); this.toast(WHY[why] ?? 'Partie terminée.'); });
   }
   /** Ouvre une partie. try_ : un jeu à essayer tout de suite, avec assez de robots. */
-  create(solo = false, try_ = null) {
-    this.finder.stop(); unlock(); const H = this.host = new Host({ solo }), [a, b] = pair(); this.count = undefined; H.on('note', keepNote); H.attach(a);
+  create(solo = false, try_ = null, memo = null) {
+    this.finder.stop(); unlock(); const H = this.host = new Host({ solo, memo }), [a, b] = pair(); this.count = undefined; H.on('note', keepNote); H.attach(a);
     const c = new Client({ pid: this.pid, name: this.name }); this.listen(c); c.use(b); if (solo) H.addBot(); if (try_) { if (try_.trio) H.addBot(); H.sel = try_.id; const off = c.on('room', () => { off(); setTimeout(() => this.host === H && H.play(), 60); }); }
     if (!solo) {
       const card = () => H.players.some(p => p.on) ? { name: this.name, n: H.players.filter(p => p.on).length } : null; let old = '';
       if (canWeb()) this.web = new WebHost(H.code, card, l => H.attach(l));
       if (native) { native.cmd({ c: 'host', code: H.code, name: this.name, n: 1 }); H.on('room', () => { if (this.host !== H) return; const n = H.players.filter(p => p.on).length, k = n + this.name; if (k !== old) { old = k; native.cmd({ c: 'host', code: H.code, name: this.name, n }); } }); }
-      const off = c.on('room', () => { off(); setTimeout(() => this.client === c && this.screen === 'lobby' && this.invite(), 200); });
+      H.on('woke', gap => gap > 4000 && hub.kick()); clearInterval(this.memo); this.memo = setInterval(() => { if (this.host === H && H.players.some(p => !p.bot && p.via !== 'local')) store.set('hosted', { ...H.memo(), t: Date.now() }); }, 3000);
+      if (!memo) { const off = c.on('room', () => { off(); setTimeout(() => this.client === c && this.screen === 'lobby' && this.invite(), 200); }); }
     }
     native?.cmd({ c: 'keep', on: true }); this.awake();
   }
@@ -266,8 +269,13 @@ class App {
     catch (e) { this.sheetOff(); this.toast(WHY[e.message] ?? WHY.injoignable); if (this.screen === 'home') this.finder.start(); }
   }
   quit(silent) {
-    clearInterval(this.mark); store.set('last', null); const c = this.client, H = this.host; this.client = null; this.host = null; if (c && !silent) c.leave(); this.web?.close(); this.web = null;
+    clearInterval(this.mark); clearInterval(this.memo); store.set('last', null); store.set('hosted', null); this.drums(false); const c = this.client, H = this.host; this.client = null; this.host = null; if (c && !silent) c.leave(); this.web?.close(); this.web = null;
     if (H) { H.close(); native?.cmd({ c: 'unhost' }); } ui.querySelector('.lost')?.remove(); ui.querySelector('.card')?.remove(); native?.cmd({ c: 'keep', on: false }); this.wake?.release().catch(() => { }); this.wake = null; this.home();
+  }
+  /** Page cachée : le navigateur ralentit ses horloges à un battement par seconde, celle d'un fil à part non. L'hôte garde ainsi la cadence. */
+  drums(on) {
+    this.drum?.terminate(); this.drum = null; if (!on || !this.host || this.host.solo || !window.Worker) return;
+    try { this.drum = new Worker(URL.createObjectURL(new Blob(['setInterval(() => postMessage(0), 33)'], { type: 'text/javascript' }))); this.drum.onmessage = () => this.host?.tick(); } catch { }
   }
   async awake() { if (this.client && !native && navigator.wakeLock && !document.hidden) { try { this.wake = await navigator.wakeLock.request('screen'); } catch { } } }
 }

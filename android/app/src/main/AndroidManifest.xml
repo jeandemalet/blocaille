@@ -9,6 +9,11 @@
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION" />
 
+    <!-- L'hôte peut quitter l'application un moment : la partie continue pour les autres. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+
     <!-- Bluetooth et appareils proches, demandés seulement quand on cherche ou ouvre une partie. -->
     <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />
     <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" android:maxSdkVersion="30" />
@@ -47,6 +52,7 @@
                 <data android:scheme="blocaille" android:host="join" />
             </intent-filter>
         </activity>
+        <service android:name=".Keep" android:exported="false" android:foregroundServiceType="connectedDevice" />
         <receiver android:name=".InstallReceiver" android:exported="false" />
         <provider
             android:name="androidx.core.content.FileProvider"

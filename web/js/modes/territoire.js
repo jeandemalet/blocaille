@@ -1,7 +1,7 @@
 import { T, SLOT } from '../core/theme.js';
 import { clamp, lerp, ease } from '../core/util.js';
 import { chord } from '../core/audio.js';
-import { Arena, Ghost, LATE, kinds, radius, seat, turn, TAU, PAL, tint } from './arena.js';
+import { Arena, Ghost, kinds, radius, seat, turn, TAU, PAL, tint } from './arena.js';
 
 /* ---------- Territoire ----------
  * On sort de chez soi en laissant une traînée ; de retour, tout ce qu'elle entoure est à soi. L'hôte tient la carte. */
@@ -155,7 +155,7 @@ class Paper extends Arena {
   }
   draw(c, dt, t) {
     const g = this.g, me = this.S[g.id], now = performance.now(), gn = g.now(), k = this.k, L = this.L; this.R = radius(k, this.R0, t);
-    for (const id of g.ids) { const o = this.S[id]; if (id === g.id || !o.on) continue; const p = o.gh.at(gn - LATE); if (p) { o.x = p[1]; o.z = p[2]; o.a = p[3]; } }
+    for (const id of g.ids) { const o = this.S[id]; if (id === g.id || !o.on) continue; const p = o.gh.read(gn); if (p) { o.x = p[1]; o.z = p[2]; o.a = p[3]; } }
     if (me?.on && g.live()) {
       step(me, this.th.a, k, this.R, dt); const l = me.trail, q = l.at(-1);
       if (L.who(me.x, me.z) === g.id + 1) { me.in ??= now; if (l.length && me.in < now - 260) me.trail = []; } else { me.in = null; if (!q) g.sfx('swish', { vol: .22, rate: 1.5 }); if (!q || Math.hypot(q[0] - me.x, q[1] - me.z) > .3) l.push([me.x, me.z, 0]); }
@@ -165,7 +165,7 @@ class Paper extends Arena {
     // Quelqu'un approche de ma traînée : elle clignote
     const risk = me?.on && me.trail.length && g.others.some(i => { const o = this.S[i]; return o.on && me.trail.some(q => Math.hypot(q[0] - o.x, q[1] - o.z) < 2.6); }); if (risk && now - (this.rang ?? 0) > 420) { this.rang = now; g.sfx('warn', { vol: .35 }); g.buzz('click'); }
     const dots = []; for (const id of g.ids) {
-      const o = this.S[id]; if (!o.on) continue; const col = this.col(id), safe = gn < o.safe && now / 120 % 2 < 1, l = id === g.id ? [...o.trail] : o.trail.filter(q => q[2] <= gn - LATE), tc = id === g.id && risk && now / 110 % 2 < 1 ? [1, 1, 1] : tint(col, T.dark ? .22 : .3); if (l.length) l.push([o.x, o.z]);
+      const o = this.S[id]; if (!o.on) continue; const col = this.col(id), safe = gn < o.safe && now / 120 % 2 < 1, l = id === g.id ? [...o.trail] : o.trail.filter(q => q[2] <= gn - o.gh.late), tc = id === g.id && risk && now / 110 % 2 < 1 ? [1, 1, 1] : tint(col, T.dark ? .22 : .3); if (l.length) l.push([o.x, o.z]);
       for (let i = 1; i < l.length; i++) { const [x, z] = l[i - 1], [X, Z] = l[i], d = Math.hypot(X - x, Z - z), mx = (x + X) / 2, mz = (z + Z) / 2; if (d > .02 && this.seen(mx, mz, 1)) { s.put('cyl', X, this.high(X, Z) + .02, Z, .62, .15, .62, tc, { b: .05 }); s.put('box', mx, this.high(mx, mz) + .02, mz, d, .15, .62, tc, { b: .05, yaw: -Math.atan2(Z - z, X - x) }); } }
       dots.push([id, o.x, o.z, id === g.id ? 5 : 4]); o.y = lerp(o.y, this.high(o.x, o.z), Math.min(1, dt * 14)); const z = .98 * ease.back(clamp((now - o.born) / 420, 0, 1)); if (z <= 0) continue;
       const ca = Math.cos(o.a), sa = Math.sin(o.a), y = o.y + .05 + Math.abs(Math.sin(now / 130 + id)) * .07;

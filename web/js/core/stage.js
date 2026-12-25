@@ -1,4 +1,5 @@
 import { T } from './theme.js';
+import { clamp } from './util.js';
 
 /** Toile plein écran : taille, densité, marges de l'encoche, doigts, boucle d'images. */
 export class Stage {
@@ -15,10 +16,10 @@ export class Stage {
     for (const t of ['touchstart', 'touchmove']) cv.addEventListener(t, e => e.preventDefault(), { passive: false });
     addEventListener('keydown', e => this.scene?.key?.(e));
     let old = performance.now();
-    const loop = () => {
+    const loop = ts => {
       requestAnimationFrame(loop);
-      const now = performance.now(), dt = Math.min(.05, (now - old) / 1000); old = now;
-      const s = this.scene ?? this.idle; if (!s) return;
+      const now = performance.now(), dt = clamp((ts - old) / 1000, 0, .05); old = ts; // l'heure de l'écran : des pas réguliers, donc aucun à-coup
+      const s = this.scene ?? this.idle; if (!s || globalThis.away) return; // away : l'hôte est dans une autre application
       const c = this.c; c.setTransform(this.k, 0, 0, this.k, 0, 0); c.globalAlpha = 1;
       c.fillStyle = T.bg; c.fillRect(0, 0, this.W, this.H);
       s.frame(c, dt, now);

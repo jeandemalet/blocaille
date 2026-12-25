@@ -3,6 +3,7 @@ import { Swipe } from '../core/stage.js';
 import { clamp, lerp } from '../core/util.js';
 import { rgb } from '../core/gl.js';
 import { Arena, reel, craft, turn, tint } from '../core/ring.js';
+import { fine } from './arena.js';
 
 const DX = [0, 1, 0, -1], DY = [-1, 0, 1, 0];
 
@@ -104,7 +105,7 @@ class Trails extends Arena {
     put('box', -.22, .58, lean * .16, .62, .66, .66, dk, { b: .16 }); put('box', -.16, 1.02, lean * .24, .66, .56, .68, col, { b: .18 }); for (const d of [-.17, .17]) { put('ball', .13, 1.14, d + lean * .24, .22, .28, .24, [1, 1, 1], { b: 0 }); put('ball', .21, 1.2, d + lean * .24, .11, .16, .13, INK, { b: 0 }); }
   }
   draw(c, dt) {
-    const { g, sc, R1: R } = this; if (!this.eye) this.layout(); this.lag = lerp(this.lag, dt, .03); if (!this.demo && this.lag > .0225 && this.q > 1.01) { this.q = Math.max(1, this.q - .3); this.lag = .016; } if (g.live()) this.walk();
+    const { g, sc, R1: R } = this; if (!this.eye) this.layout(); if (!this.demo) fine.feel(dt); if (g.live()) this.walk();
     sc.view(0, 0, this.eye[0], this.eye[1], TILT, g.W, g.H); sc.clear(); Object.assign(sc.ground, { R: 0, a: INK, b: INK }); this.tag = []; this.floor(); if (!this.demo) g.side = R ? `${R.r + 1} sur ${ROUNDS}` : ''; const now = g.now(), pn = performance.now();
     if (R) for (const [id, p] of R.p) {
       const gone = p.dead ? clamp((pn - p.dead) / 380, 0, 1) : 0; if (gone >= 1) continue; const col = this.col(id), hi = tint(col, .45), H = WALL * (1 - gone), l = p.l, f = p.wall ? 1 : clamp((now - (R.t0 + (p.k - 1) * R.dt)) / R.dt, 0, 1), e = this.at(l.at(-1)), b = this.at(l.at(-2) ?? l[0]), h = { x: lerp(b.x, e.x, f), z: lerp(b.z, e.z, f) };

@@ -5,16 +5,19 @@ import android.annotation.SuppressLint
 import android.app.UiModeManager
 import android.bluetooth.BluetoothAdapter
 import android.bluetooth.BluetoothManager
+import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.graphics.Rect
 import android.graphics.drawable.ColorDrawable
 import android.net.Uri
+import android.net.wifi.WifiManager
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.os.PowerManager
 import android.util.Log
 import android.view.View
 import android.view.WindowManager
@@ -73,7 +76,7 @@ class MainActivity : ComponentActivity() {
     @SuppressLint("SetJavaScriptEnabled")
     private fun build() {
         if (0 != applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) WebView.setWebContentsDebuggingEnabled(true)
-        web = WebView(this).apply {
+        web = Page(this).apply {
             setBackgroundColor(ContextCompat.getColor(context, R.color.fond)); overScrollMode = View.OVER_SCROLL_NEVER; isVerticalScrollBarEnabled = false; isHapticFeedbackEnabled = false
             settings.apply { javaScriptEnabled = true; domStorageEnabled = true; mediaPlaybackRequiresUserGesture = false; textZoom = 100; setSupportZoom(false); allowFileAccess = false; allowContentAccess = false }
             webViewClient = object : WebViewClient() {
@@ -96,6 +99,24 @@ class MainActivity : ComponentActivity() {
         WebViewCompat.addWebMessageListener(web, "Native", setOf("https://$HOST")) { _, m, _, top, reply -> if (top) { page = reply; m.data?.let(::heard) } }
         web.loadUrl("https://$HOST/index.html")
     }
+    /** Hôte d'une partie : la page se croit toujours visible, sinon ses horloges tombent à un battement par seconde quand on sort de l'application. */
+    private inner class Page(c: Context) : WebView(c) { override fun onWindowVisibilityChanged(v: Int) { if (hosted == null || v == View.VISIBLE) super.onWindowVisibilityChanged(v); if (hosted != null) away(v != View.VISIBLE) } }
+    /** Dit à la page de ne plus rien dessiner : sans écran, chaque image la bloquerait. */
+    private fun away(on: Boolean) = emit(JSONObject().put("e", "away").put("on", on))
+
+    // --- L'hôte s'absente ---
+    private var cpu: PowerManager.WakeLock? = null; private var wifi: WifiManager.WifiLock? = null
+    private val tired = Runnable { rest(); Keep.stop(this) }
+    @Suppress("DEPRECATION")
+    private fun hold() {
+        try { cpu = getSystemService(PowerManager::class.java).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "blocaille:partie").apply { acquire(AWAY) } } catch (e: Exception) { Log.w(LanHost.TAG, "veille", e) }
+        try { wifi = (applicationContext.getSystemService(WIFI_SERVICE) as WifiManager).createWifiLock(WifiManager.WIFI_MODE_FULL_HIGH_PERF, "blocaille:partie").apply { acquire() } } catch (e: Exception) { Log.w(LanHost.TAG, "wifi", e) }
+        main.postDelayed(tired, AWAY)
+    }
+    private fun rest() { main.removeCallbacks(tired); try { cpu?.takeIf { it.isHeld }?.release(); wifi?.takeIf { it.isHeld }?.release() } catch (_: Exception) { }; cpu = null; wifi = null }
+    override fun onStop() { super.onStop(); if (hosted != null) { hold(); away(true) } }
+    override fun onStart() { super.onStart(); rest(); if (hosted != null) { Keep.start(this); away(false) } }
+
     private var inset = listOf(0f, 0f, 0f, 0f)
     private fun insets() = emit(JSONObject().put("e", "insets").apply { listOf("t", "r", "b", "l").forEachIndexed { i, k -> put(k, inset[i].toDouble()) } })
 
@@ -144,9 +165,9 @@ class MainActivity : ComponentActivity() {
         val fresh = hosted?.first != c; hosted = c to name
         if (lan == null) lan = LanHost(applicationContext, { opened(it, true, "") }, ::got, ::gone)
         lan?.card = JSONObject().put("code", c).put("name", name).put("n", n)
-        if (fresh) { if (!granted() && !btAsked) askBluetooth() else radio(true); watch() }
+        if (fresh) { Keep.start(this); if (!granted() && !btAsked) askBluetooth() else radio(true); watch() }
     }
-    private fun unhost() { hosted = null; lan?.close(); lan = null; radio(); main.removeCallbacks(look) }
+    private fun unhost() { hosted = null; rest(); Keep.stop(this); lan?.close(); lan = null; radio(); main.removeCallbacks(look) }
     private fun quiet() { scan?.close(); scan = null; scanning = false; unhost(); wires.values.forEach { it.close() }; wires.clear(); back.clear(); near?.stop() }
     private fun join(ref: String) {
         if (ref.startsWith("bt:")) { near?.join(ref); return }
@@ -182,5 +203,5 @@ class MainActivity : ComponentActivity() {
     override fun onWindowFocusChanged(on: Boolean) { super.onWindowFocusChanged(on); if (on) bars() }
     override fun onDestroy() { quiet(); near?.unhost(); near?.unscan(); super.onDestroy() }
 
-    private companion object { const val HOST = "appassets.androidplatform.net" }
+    private companion object { const val HOST = "appassets.androidplatform.net"; const val AWAY = 20 * 60_000L /* au-delà, le téléphone se repose */ }
 }

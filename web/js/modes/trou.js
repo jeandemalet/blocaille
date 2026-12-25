@@ -1,13 +1,19 @@
-import { T, SLOT } from '../core/theme.js';
+import { T, COL, SLOT, rrect, text } from '../core/theme.js';
 import { rng, mix, clamp, lerp, ease } from '../core/util.js';
 import { chord } from '../core/audio.js';
-import { Arena, Ghost, LATE, kinds, radius, seat, TAU, PAL, tint, tilt, rgb } from './arena.js';
+import { Arena, Ghost, kinds, radius, seat, TAU, PAL, tint, tilt, rgb } from './arena.js';
 
 /* ---------- Trou noir ----------
  * Chaque joueur est un trou qui avale la ville, du plot au gratte-ciel. La ville naît de la graine ; l'hôte dit qui a eu quoi. */
-const field = n => 27 + n * 3.6, SAFE = 1800, FALL = 620;
-export const wide = m => Math.min(6, .8 + .086 * Math.sqrt(m));
+const field = n => 40 + n * 6, SAFE = 1800, FALL = 620, PITCH = .98;
+export const wide = m => Math.min(8, .8 + .08 * Math.sqrt(m));
 const pace = r => 4.9 + r * .55;
+/** Le plus gros avale l'autre : 5 % de points d'avance suffisent, et au dernier debout, passé une minute, un seul point. */
+const beats = (a, b, k, t) => a.m > (k.one && t > 60 ? b.m : b.m * 1.05 + 1);
+/** Le trou avalé, c'est celui dont le centre passe sous l'autre. */
+const under = (a, b, ra) => Math.hypot(a.x - b.x, a.z - b.z) < ra * .95;
+/** Un peu d'élan quand une proie est tout près : sinon, à tailles voisines, on se court après sans fin. */
+const rush = (a, l, k, t) => l.some(b => beats(a, b, k, t) && Math.hypot(a.x - b.x, a.z - b.z) < wide(a.m) + wide(b.m) + 4) ? 1.18 : 1;
 /** need : rayon de trou nécessaire. v : points. */
 const KIND = {
   plot: { need: .24, v: 1 }, caisse: { need: .34, v: 1 }, parasol: { need: .78, v: 3 }, fontaine: { need: 1.5, v: 14 }, reservoir: { need: 2, v: 28 }, borne: { need: .26, v: 1 }, poubelle: { need: .3, v: 1 }, buisson: { need: .5, v: 2 }, lampe: { need: .55, v: 2 }, banc: { need: .7, v: 2 }, arbre: { need: .82, v: 3 }, sapin: { need: .9, v: 4 },
@@ -27,16 +33,20 @@ export function city(seed, R) {
     add('lampe', X - 2.55, Z - 2.55); add('lampe', X + 2.55, Z + 2.55, Math.PI);
     for (const e of [0, 1]) { const f = r.range(-2, 2), on = r(), x = e ? X + f : X - 3.45, z = e ? Z - 3.45 : Z + f, a = e ? 0 : Math.PI / 2; if (on < .42) add('auto', x, z, a); else if (on < .52) add('camion', x, z, a); else if (on < .8) for (let n = -1; n < 2; n++) add('plot', e ? x + n * .7 : x, e ? z : z + n * .7); else add('poubelle', x, z); }
     // Les trottoirs : de quoi manger dès le départ, en petits tas
-    for (let n = 0; n < 3; n++) { const e = r.int(4) * Math.PI / 2, f = r.range(-1.9, 1.9), x = X + Math.cos(e) * 2.62 - Math.sin(e) * f, z = Z + Math.sin(e) * 2.62 + Math.cos(e) * f, k = r.pick(['caisse', 'caisse', 'plot', 'borne', 'buisson']); add(k, x, z, r() * TAU); if (k !== 'buisson') { add(k, x - Math.sin(e) * .55, z + Math.cos(e) * .55, r() * TAU); if (r() < .5) add(k, x + Math.sin(e) * .55, z - Math.cos(e) * .55, r() * TAU); } }
+    for (let n = 0; n < 5; n++) { const e = r.int(4) * Math.PI / 2, f = r.range(-1.9, 1.9), x = X + Math.cos(e) * 2.62 - Math.sin(e) * f, z = Z + Math.sin(e) * 2.62 + Math.cos(e) * f, k = r.pick(['caisse', 'caisse', 'plot', 'borne', 'buisson']); add(k, x, z, r() * TAU); if (k !== 'buisson') { add(k, x - Math.sin(e) * .55, z + Math.cos(e) * .55, r() * TAU); if (r() < .5) add(k, x + Math.sin(e) * .55, z - Math.cos(e) * .55, r() * TAU); } }
   }
+  // Rangée par pâtés : on ne regarde que ce qui est tout près, jamais la ville entière
+  const C = new Map(); for (const o of l) { const x = Math.round(o.x / 8) * 8, z = Math.round(o.z / 8) * 8, q = x * 1000 + z; if (!C.has(q)) C.set(q, { x, z, l: [] }); C.get(q).l.push(o); } l.cells = [...C.values()];
   return l;
 }
+/** Les objets des pâtés à moins de r d'un point. */
+function* around(L, x, z, r) { for (const c of L.cells) if (Math.abs(c.x - x) < r + 4.1 && Math.abs(c.z - z) < r + 4.1) yield* c.l; }
 const fits = (o, r, x, z) => o.need <= r && Math.hypot(o.x - x, o.z - z) < r - o.need * .3;
 
 const base = {
   id: 'trou', name: 'Trou noir', arena: true, referee: true,
   server(s, k) {
-    const R0 = field(s.ids.length), L = city(s.seed, R0), gone = new Set(), S = {}; let grow = 0; for (const i of s.ids) S[i] = { on: false, m: 0, x: 0, z: 0, safe: 0 };
+    const R0 = field(s.ids.length), L = city(s.seed, R0), gone = new Map(), S = {}; let grow = 0, edge = 0; for (const i of s.ids) S[i] = { on: false, m: 0, x: 0, z: 0, safe: 0 };
     const birth = (id, first) => {
       let [x, z] = seat(s.ids.length, s.ids.indexOf(id), R0 * .62); x = Math.round(x / 8) * 8; z = Math.round(z / 8) * 8;
       if (!first) { let top = -1; for (let i = 0; i < 24; i++) { const b = s.rng() * TAU, d = Math.sqrt(s.rng()) * (radius(k, R0, s.t()) - 2), X = Math.cos(b) * d, Z = Math.sin(b) * d, q = Math.min(99, ...s.ids.filter(o => S[o].on).map(o => Math.hypot(S[o].x - X, S[o].z - Z) - wide(S[o].m))); if (q > top) { top = q; x = X; z = Z; } } }
@@ -50,14 +60,16 @@ const base = {
     return {
       init() { for (const i of s.ids) birth(i, true); }, lost: id => S[id].on && die(id, null),
       on(id, d) {
-        const o = S[id]; if (!o.on) return; if (d.p) { o.x = d.p[1]; o.z = d.p[2]; s.all({ p: d.p, w: id }); }
-        if (d.e) { const l = []; for (const i of d.e) { const e = L[i]; if (!e || gone.has(i) || e.need > wide(o.m) + .05) continue; gone.add(i); l.push(i); o.m += e.v; } s.set(id, o.m); s.all({ e: l, w: id, m: o.m }); }
+        const o = S[id]; if (!o.on) { if (d.e) s.to(id, { u: d.e.filter(i => !gone.has(i)) }); return; } if (d.p) { o.x = d.p[1]; o.z = d.p[2]; s.all({ p: d.p, w: id }); }
+        if (d.e) { const l = []; for (const i of d.e) { const e = L[i]; if (!e || gone.has(i) || e.need > wide(o.m) + .05) continue; gone.set(i, s.t()); l.push(i); o.m += e.v; } s.set(id, o.m); s.all({ e: l, w: id, m: o.m }); }
       },
       tick(t) {
-        const R = radius(k, R0, t), now = s.now(), l = s.ids.filter(i => S[i].on); if (k.one) for (const o of L) if (Math.hypot(o.x, o.z) > R) gone.add(o.i);
-        for (const a of l) for (const b of l) { const A = S[a], B = S[b], ra = wide(A.m), rb = wide(B.m); if (a !== b && A.on && B.on && ra > rb * 1.1 && now > B.safe && Math.hypot(A.x - B.x, A.z - B.z) < ra - rb * .3) die(b, a); }
-        if (t > grow) { grow = t + .5; const n = L.filter(o => gone.has(o.i) && Math.hypot(o.x, o.z) < R - 1 && l.every(i => Math.hypot(S[i].x - o.x, S[i].z - o.z) > wide(S[i].m) + 5)); if (n.length > L.length * .1) { const u = s.rng.shuffle(n).slice(0, 3 + s.ids.length).map(o => o.i); // la ville repousse, loin des trous
-          for (const i of u) gone.delete(i); s.all({ u }); } }
+        const R = radius(k, R0, t), now = s.now(), l = s.ids.filter(i => S[i].on); if (k.one && t > edge) { edge = t + .25; for (const o of L) if (!gone.has(o.i) && Math.hypot(o.x, o.z) > R) gone.set(o.i, t); }
+        for (const a of l) for (const b of l) { const A = S[a], B = S[b]; if (a !== b && A.on && B.on && now > B.safe && beats(A, B, k, t) && under(A, B, wide(A.m))) die(b, a); }
+        if (t > grow) { // la ville repousse sans cesse, à l'écart des trous : le petit matériel d'abord, les tours un peu après
+          grow = t + .4; const u = []; for (const [i, at] of gone) { const o = L[i]; if (t - at > 5 + o.v * .05 && Math.hypot(o.x, o.z) < R - 1 && l.every(i => Math.hypot(S[i].x - o.x, S[i].z - o.z) > wide(S[i].m) + 2.5)) { u.push(i); if (u.length > 40) break; } }
+          if (u.length) { for (const i of u) gone.delete(i); s.all({ u }); }
+        }
       },
     };
   },
@@ -72,20 +84,29 @@ const base = {
       tick(t) {
         const now = b.now(), dt = Math.min(.1, old ? (now - old) / 1000 : 0); old = now; if (!b.live() || !me.on || now < wait) return; const R = radius(k, R0, t), r = wide(me.m), foe = b.ids.filter(i => i !== b.id && O[i].on).map(i => O[i]);
         if (now > think) {
-          think = now + 170 + (1 - b.level) * 320; let top = 0; to = null; for (const o of L) { if (gone.has(o.i) || o.need > r || Math.hypot(o.x, o.z) > R - .6) continue; const d = Math.hypot(o.x - me.x, o.z - me.z), v = o.v ** .8 / (d + 1) ** 1.25 * (1 + b.rng() * (1.1 - b.level)); if (v > top) { top = v; to = [o.x, o.z]; } }
-          for (const f of foe) { const q = wide(f.m), d = Math.hypot(f.x - me.x, f.z - me.z); if (r > q * 1.1 && d < 4 + b.level * 5 && b.level > .4) to = [f.x, f.z]; if (q > r * 1.08 && d < q + 3.2) { to = [me.x * 1.75 - f.x, me.z * 1.75 - f.z]; break; } }
+          think = now + 170 + (1 - b.level) * 320; let top = 0; to = null; for (const o of around(L, me.x, me.z, 13)) { if (gone.has(o.i) || o.need > r || Math.hypot(o.x, o.z) > R - .6) continue; const d = Math.hypot(o.x - me.x, o.z - me.z), v = o.v ** .8 / (d + 1) ** 1.25 * (1 + b.rng() * (1.1 - b.level)); if (v > top) { top = v; to = [o.x, o.z]; } }
+          for (const f of foe) { const q = wide(f.m), d = Math.hypot(f.x - me.x, f.z - me.z); if (beats(me, f, k, t) && d < r + 3 + b.level * 6 && b.level > .4) to = [f.x, f.z]; if (beats(f, me, k, t) && d < q + 3.2) { to = [me.x * 1.75 - f.x, me.z * 1.75 - f.z]; break; } }
         }
-        if (to) { const dx = to[0] - me.x, dz = to[1] - me.z, d = Math.hypot(dx, dz) || 1, v = Math.min(d, pace(r) * k.fast * (.72 + b.level * .28) * dt); me.x += dx / d * v; me.z += dz / d * v; } const q = Math.hypot(me.x, me.z), m = R - .4; if (q > m) { me.x *= m / q; me.z *= m / q; }
-        if (now - said > 75) { said = now; b.send({ p: [Math.round(now), +me.x.toFixed(2), +me.z.toFixed(2), 0] }); const e = []; for (const o of L) if (!gone.has(o.i) && fits(o, r, me.x, me.z)) { e.push(o.i); gone.add(o.i); } if (e.length) b.send({ e }); }
+        if (to) { const dx = to[0] - me.x, dz = to[1] - me.z, d = Math.hypot(dx, dz) || 1, v = Math.min(d, pace(r) * k.fast * rush(me, foe, k, t) * (.72 + b.level * .28) * dt); me.x += dx / d * v; me.z += dz / d * v; } const q = Math.hypot(me.x, me.z), m = R - .4; if (q > m) { me.x *= m / q; me.z *= m / q; }
+        if (now - said > 75) { said = now; b.send({ p: [Math.round(now), +me.x.toFixed(2), +me.z.toFixed(2), 0] }); const e = []; for (const o of around(L, me.x, me.z, r)) if (!gone.has(o.i) && fits(o, r, me.x, me.z)) { e.push(o.i); gone.add(o.i); } if (e.length) b.send({ e }); }
       },
     };
   },
 };
-export const trou = kinds(base, ['Tu es un trou : avale la ville pour grandir, puis avale les autres trous.', 'Une seule vie, et la ville s\'effondre par les bords. Le dernier trou gagne.', 'Tout va plus vite, une minute pour avaler le plus possible.']);
+export const trou = kinds(base, ['Tu es un trou : avale la ville pour grandir, puis avale les trous plus petits que toi.', 'Une seule vie, et la ville s\'effondre par les bords. Le dernier trou gagne.', 'Tout va plus vite, une minute pour avaler le plus possible.']);
 
 const ORANGE = rgb('#DE7B34'), RED = rgb('#C5402D'), STEEL = rgb('#8D95A2'), DARK = rgb('#2B2F37'), GREEN = rgb('#86AA5F'), SAGE = rgb('#9DB86E'), PINE = rgb('#72A06A'), WOOD = rgb('#9A6B47'), GLASS = rgb('#5D7C93'), LAMP = rgb('#F6DE9A'), WATER = rgb('#7FB9CC');
 class Holes extends Arena {
   constructor(g, k) { super(g, k, field(g.ids.length)); this.L = city(g.seed, this.R0); for (const o of this.L) o.t = o.back = 0; this.S = Object.fromEntries(g.ids.map(i => [i, { on: false, m: 0, r: 0, gh: new Ghost(), x: 0, z: 0, safe: 0, vx: 0, vz: 0 }])); this.sc.ground.mode = 1; this.run = 0; this.next = 1.2; }
+  /** Ce que la caméra voit du sol, en perspective : la ville est trop grande pour être dessinée en entier. */
+  seen(x, z, m = 0) { const p = this.g.W / this.g.H, d = Math.max(this.span / p, this.span) / .753, dz = z - this.cam.z, e = (d - dz * Math.cos(PITCH)) * .3765; return Math.abs(x - this.cam.x) < e * p + m + 1 && Math.abs(dz) * Math.sin(PITCH) < e + m + 3; }
+  /** Près d'un autre trou, un mot dit qui avale qui. */
+  warn(c, me, t) {
+    for (const id of this.g.foes()) {
+      const o = this.S[id]; if (!o.on || Math.hypot(o.x - me.x, o.z - me.z) > me.r + o.r + 7) continue; const eat = beats(me, o, this.k, t), flee = beats(o, me, this.k, t); if (!eat && !flee) continue;
+      const p = this.sc.spot(o.x, 0, o.z), s = eat ? 'Avale-le' : 'Fuis', w = eat ? 74 : 46; c.fillStyle = eat ? COL[3] : COL[1]; rrect(c, p.x - w / 2, p.y - 13, w, 26, 8); c.fill(); text(c, s, p.x, p.y + 1, 14, eat ? '#16181D' : '#fff', { w: 800 });
+    }
+  }
   sink(o, id) { if (!o.t) { o.t = performance.now(); o.by = id; } }
   on(_, d) {
     const g = this.g, now = performance.now(); if (d.p && d.w !== g.id) { const [t, x, z, a] = d.p; this.S[d.w].gh.add(t, x, z, a); }
@@ -99,26 +120,26 @@ class Holes extends Arena {
   }
   /** Ce que mon trou avale à cet instant : la chute part tout de suite, l'hôte compte. */
   eat(me, r, now) {
-    const g = this.g, l = []; let sum = 0, big = 0; for (const o of this.L) if (!o.t && now > o.back + 350 && fits(o, r, me.x, me.z)) { l.push(o.i); this.sink(o, g.id); sum += o.v; big = Math.max(big, o.v); }
+    const g = this.g, l = []; let sum = 0, big = 0; for (const o of around(this.L, me.x, me.z, r)) if (!o.t && now > o.back + 350 && fits(o, r, me.x, me.z)) { l.push(o.i); this.sink(o, g.id); sum += o.v; big = Math.max(big, o.v); }
     if (!l.length) return; g.send({ e: l }); this.run = now - (this.ate ?? 0) < 800 ? Math.min(12, this.run + 1) : 0; this.ate = now; g.note(this.run, { vol: .55 }); g.buzz(big > 8 ? 'heavy' : 'tick'); big > 15 ? g.sfx('boom', { vol: .5, rate: 1.2 }) : g.sfx('pop', { vol: .45, rate: clamp(1.3 - big * .06, .7, 1.3) }); if (big > 15) g.fx.shake(6 + big / 8);
     if (!this.sc.vp) return; const w = this.sc.spot(me.x, .2, me.z); if (sum > 1) g.gain(sum, w.x, w.y - 40, { size: clamp(17 + sum * .5, 18, 44) }); if (wide(me.m + sum) > this.next) { this.next = wide(me.m + sum) + .3; g.fx.ring(w.x, w.y, 40 + r * 34, SLOT[g.id]); chord(2, 3, .6); }
   }
   draw(c, dt, t) {
     const g = this.g, me = this.S[g.id], now = performance.now(), gn = g.now(), k = this.k; this.R = radius(k, this.R0, t);
-    for (const id of g.ids) { const o = this.S[id]; o.r = lerp(o.r, o.on ? wide(o.m) : 0, Math.min(1, dt * 9)); if (id === g.id || !o.on) continue; const p = o.gh.at(gn - LATE); if (p) { o.x = p[1]; o.z = p[2]; } }
+    for (const id of g.ids) { const o = this.S[id]; o.r = lerp(o.r, o.on ? wide(o.m) : 0, Math.min(1, dt * 9)); if (id === g.id || !o.on) continue; const p = o.gh.read(gn); if (p) { o.x = p[1]; o.z = p[2]; } }
     if (me?.on && g.live()) {
-      const r = wide(me.m), v = this.th.on && this.th.a !== null ? pace(r) * k.fast : 0, e = Math.min(1, dt * 13); me.vx = lerp(me.vx, v ? Math.cos(this.th.a) * v : 0, e); me.vz = lerp(me.vz, v ? Math.sin(this.th.a) * v : 0, e); me.x += me.vx * dt; me.z += me.vz * dt; const q = Math.hypot(me.x, me.z), m = this.R - .4; if (q > m) { me.x *= m / q; me.z *= m / q; }
+      const r = wide(me.m), v = this.th.on && this.th.a !== null ? pace(r) * k.fast * rush(me, g.foes().map(i => this.S[i]).filter(o => o.on), k, t) : 0, e = Math.min(1, dt * 13); me.vx = lerp(me.vx, v ? Math.cos(this.th.a) * v : 0, e); me.vz = lerp(me.vz, v ? Math.sin(this.th.a) * v : 0, e); me.x += me.vx * dt; me.z += me.vz * dt; const q = Math.hypot(me.x, me.z), m = this.R - .4; if (q > m) { me.x *= m / q; me.z *= m / q; }
       this.tell(() => g.send({ p: [Math.round(gn), +me.x.toFixed(2), +me.z.toFixed(2), 0] })); this.eat(me, r, now);
     }
-    const w = me && !g.outs.includes(g.id) ? me : g.ids.map(i => this.S[i]).find(o => o.on) ?? this.S[g.ids[0]]; this.shoot(w.x, w.z, 9.5 + (w.r || .8) * 4.6, dt, .98); const s = this.sc, G = s.ground; G.a = rgb(T.dark ? '#343A44' : '#E3E6EA'); G.b = rgb(T.dark ? '#22262D' : '#A3AAB6');
+    const w = me && !g.outs.includes(g.id) ? me : g.ids.map(i => this.S[i]).find(o => o.on) ?? this.S[g.ids[0]]; this.shoot(w.x, w.z, 9.5 + (w.r || .8) * 3.7, dt, PITCH); const s = this.sc, G = s.ground; G.a = rgb(T.dark ? '#343A44' : '#E3E6EA'); G.b = rgb(T.dark ? '#22262D' : '#A3AAB6');
     const order = g.ids.filter(i => this.S[i].r > .06).sort((a, b) => this.S[b].r - this.S[a].r); G.holes = order.map(id => { const o = this.S[id]; return { x: o.x, z: o.z, r: o.r, w: .09 + o.r * .045, c: gn < o.safe && now / 120 % 2 < 1 ? [1, 1, 1] : this.col(id) }; });
     const dots = []; for (const id of order) { const o = this.S[id], h = 2.4 + o.r * 1.6; s.put('tube', o.x, -h, o.z, o.r * 2 + .02, h, o.r * 2 + .02, this.col(id), { b: 0, pat: 3 }); if (!o.on) continue; dots.push([id, o.x, o.z, 2.6 + o.r * 1.5]); this.name(id, o.x, .2, o.z - o.r - .9); }
-    for (const o of this.L) {
-      if (!o.t && k.one && Math.hypot(o.x, o.z) > this.R) { o.t = now; o.by = null; } const u = o.t ? (now - o.t) / FALL : 0; if (u >= 1 || !this.seen(o.x, o.z, 2)) continue; let { x, z } = o, y = 0, q = null, n = 1;
+    for (const cell of this.L.cells) { const on = this.seen(cell.x, cell.z, 6), edge = k.one && Math.hypot(cell.x, cell.z) > this.R - 6; if (on || edge) for (const o of cell.l) {
+      if (!o.t && edge && Math.hypot(o.x, o.z) > this.R) { o.t = on ? now : now - FALL; o.by = null; } if (!on) continue; const u = o.t ? (now - o.t) / FALL : 0; if (u >= 1 || !this.seen(o.x, o.z, 2)) continue; let { x, z } = o, y = 0, q = null, n = 1;
       if (o.t) { const f = this.S[o.by], e = Math.min(1, u * 1.7) * .55; if (f) { x = lerp(x, f.x, e); z = lerp(z, f.z, e); } y = -u * u * (5 + o.need * 5); const dx = f ? f.x - o.x : o.x, dz = f ? f.z - o.z : o.z; q = tilt(dz, -dx, Math.min(1.25, u * 2.1), -o.a); if (u > .7) n = 1 - (u - .7) * 1.2; }
       else if (now < o.back + 420) y = (1 - ease.out((now - o.back) / 420)) * 7; this.thing(o, x, y, z, q ?? [0, Math.sin(-o.a / 2), 0, Math.cos(-o.a / 2)], n, !o.t && o.v > 15 && z > w.z && z - w.z < o.need + w.r + TALL[o.k] && Math.abs(x - w.x) < o.need * .8 + w.r ? .5 : 1);
-    }
-    this.shards(dt); this.finish(c); this.map(c, dots); this.th.draw(c); if (me && !me.on && !k.one) this.back(c, this.by, this.wait);
+    } }
+    this.shards(dt); this.finish(c); if (me?.on && g.live()) this.warn(c, me, t); this.map(c, dots); this.th.draw(c); if (me && !me.on && !k.one) this.back(c, this.by, this.wait);
   }
   /** Un objet de la ville : quelques formes autour de sa base. a : en trame quand il cache mon trou. */
   thing(o, x, y, z, q, n, a) {

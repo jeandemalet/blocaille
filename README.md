@@ -31,7 +31,7 @@ Apple n'ouvre pas le Bluetooth aux jeux du web : un iPhone passe donc toujours p
 | --- | --- |
 | Serpents | Mange, grandis, et fais buter les autres contre ton corps. Aussi : Dernier debout, Turbo. |
 | Territoire | Sors, fais une boucle, rentre : elle est à toi. Coupe la traînée d'un autre et prends tout son terrain. Aussi : Dernier debout, Turbo. |
-| Trou noir | Tu es un trou : avale la ville pour grandir, puis avale les autres trous. Aussi : Dernier debout, Turbo. |
+| Trou noir | Tu es un trou : avale la ville pour grandir, puis avale les trous plus petits que toi. Aussi : Dernier debout, Turbo. |
 | Toupies | Pousse les autres dehors. Les billes te font grossir, l'éclair te lance. Aussi : Dernier debout, Turbo. |
 | Couronne | Garde la couronne sur ta tête. Un choc, et elle change de porteur. |
 | Ballon | Pousse le ballon dans le but d'un autre. Garde le tien. |
@@ -90,7 +90,7 @@ Apple n'ouvre pas le Bluetooth aux jeux du web : un iPhone passe donc toujours p
 </details>
 
 <details>
-<summary><b>Calcul</b>, 21 jeux. Du calcul tout simple, mais il faut aller vite.</summary>
+<summary><b>Calcul</b>, 19 jeux. Du calcul tout simple, mais il faut aller vite.</summary>
 
 | Jeu | Règle |
 | --- | --- |
@@ -98,7 +98,6 @@ Apple n'ouvre pas le Bluetooth aux jeux du web : un iPhone passe donc toujours p
 | Le compte | Un nombre, un signe, un nombre : fabrique la cible. |
 | Serpentin | Trace un chemin dont la somme fait la cible. Plus il est long, plus il rapporte. |
 | Le bon signe | Il manque un signe : lequel ? |
-| Vrai ou faux | Le compte est juste ? À droite. Il est faux ? À gauche. |
 | Dans l'ordre | Une grille pour tous. Touche les nombres dans l'ordre, avant les autres. |
 | La monnaie | Fais l'appoint, au centime près. |
 | Ratures | Barre des nombres : chaque ligne et chaque colonne doit faire son total. |
@@ -108,7 +107,6 @@ Apple n'ouvre pas le Bluetooth aux jeux du web : un iPhone passe donc toujours p
 | Devine | Un nombre secret. Chaque essai resserre l'étau pour tout le monde. |
 | Multiples | Une règle, des bulles qui montent. Touche les bonnes avant les autres. |
 | Éclair | Des nombres passent un par un. Combien en tout ? |
-| La suite | Quatre nombres qui se suivent : lequel vient après ? |
 | Pyramide | Chaque brique vaut la somme des deux du dessous. |
 | Petit sudoku | Chaque chiffre une seule fois par ligne, par colonne et par cadre. |
 | Quelle heure | Touche la pendule qui donne l'heure demandée. |
@@ -204,7 +202,7 @@ Apple n'ouvre pas le Bluetooth aux jeux du web : un iPhone passe donc toujours p
 | Tout éteindre | Une touche change la lampe et ses quatre voisines. Éteins tout. |
 | Inondation | Change la couleur du coin et avale tout, en peu de coups. |
 | Le taquin | Glisse les pièces pour remettre les nombres dans l'ordre. |
-| Logigramme | Les nombres disent combien de cases se suivent. Noircis les bonnes. |
+| Logigramme | Les nombres disent combien de cases se suivent. Remplis les bonnes. |
 | Ruche | Prends les cases à côté des tiennes, même celles des autres. Coupées de leur base, elles tombent. |
 | Bluff | Choisis un nombre en secret. À deux dessus, personne ne l'a. |
 | Au pif | Un tas de blocs passe en un éclair. Combien ? Le plus proche gagne. |
