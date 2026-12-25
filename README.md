@@ -1,6 +1,6 @@
 # Blocaille
 
-148 petits jeux à jouer à plusieurs, côte à côte, chacun sur son téléphone. Une manche dure une minute environ. De 1 à 6 joueurs, et des robots pour compléter.
+150 petits jeux à jouer à plusieurs, côte à côte, chacun sur son téléphone. Une manche dure une minute environ. De 1 à 6 joueurs, et des robots pour compléter.
 
 ![Le salon, Serpents, Territoire et Trou noir](docs/apercu.png)
 
@@ -106,7 +106,7 @@ Apple n'ouvre pas le Bluetooth aux jeux du web : un iPhone passe donc toujours p
 </details>
 
 <details>
-<summary><b>Calcul</b>, 22 jeux. Du calcul tout simple, mais il faut aller vite.</summary>
+<summary><b>Calcul</b>, 24 jeux. Du calcul tout simple, mais il faut aller vite.</summary>
 
 | Jeu | Règle |
 | --- | --- |
@@ -114,6 +114,8 @@ Apple n'ouvre pas le Bluetooth aux jeux du web : un iPhone passe donc toujours p
 | La crue | Les chiffres montent. Entoure ce qui fait dix avant qu'ils débordent. |
 | Même ou dix | Deux chiffres égaux, ou qui font dix, partent s'ils se voient. |
 | Doublons | Envoie ton nombre dans une colonne. Deux voisins pareils font le double. |
+| Dix au vol | Relie d'un trait des chiffres en l'air qui font dix. |
+| La chenille | Lance un chiffre dans la file. Ce qui se suit et fait dix disparaît. |
 | Le compte | Un nombre, un signe, un nombre : fabrique la cible. |
 | Serpentin | Trace un chemin dont la somme fait la cible. Plus il est long, plus il rapporte. |
 | Le bon signe | Il manque un signe : lequel ? |
