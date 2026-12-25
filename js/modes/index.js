@@ -5,7 +5,8 @@ import { tour, dix, memoire } from './solo.js';
 import { cascade } from './cascade.js';
 import { pianos } from './piano.js';
 import { remparts } from './remparts.js';
-import { ruche, ronde, bluff } from './trio.js';
+import { ruche, bluff } from './trio.js';
+import { ronde } from './ronde.js';
 import { cible, balance } from './chiffres.js';
 import { passe, fusion, sprint, sursis, pif } from './plus.js';
 import { reflexe, demineur, patate } from './share.js';
@@ -35,7 +36,7 @@ import { eclair, suite, heure, pyramide, sudoku, multiples, devine } from './cal
 /** Les rayons du salon : leur nom, et ce qu'on y trouve. */
 export const CATS = [
   ['arenes', 'Arènes', 'Tout le monde sur le même terrain.'],
-  ['courses', 'Courses', 'Trois vies, et ça va de plus en plus vite.'],
+  ['courses', 'Courses', 'On avance, on évite, et ça va de plus en plus vite.'],
   ['blocs', 'Blocs', 'Des pièces à poser, à glisser, à casser. Chacun voit la grille des autres.'],
   ['calcul', 'Calcul', 'Du calcul tout simple, mais il faut aller vite.'],
   ['adresse', 'Adresse', 'Du rythme, des réflexes et un pouce qui ne tremble pas.'],
@@ -45,7 +46,7 @@ export const CATS = [
 ];
 const IN = Object.fromEntries(Object.entries({
   arenes: 'serpents territoire trou remparts trainees', blocs: 'chute briques blocs partage fusion cascade silhouette', calcul: 'dix compte serpentin signe vrai ordre monnaie ratures',
-  courses: 'surf traversee helice anneaux liane battement cube rebond vague averse voies envers tunnel', adresse: 'piano tour reflexe patate ronde', tete: 'ruche bluff pif memoire demineur',
+  courses: 'surf traversee helice anneaux liane battement cube rebond vague averse voies envers tunnel', adresse: 'piano tour reflexe patate', tete: 'ruche bluff pif memoire demineur',
 }).flatMap(([c, l]) => l.split(' ').map(id => [id, c])));
 /** Un jeu et ses façons de jouer. at : ses variantes, la première par défaut. */
 const game = (id, name, ...at) => { const f = { id, name, at, cat: IN[id] ?? at[0].cat, trio: at.some(m => m.trio) }; for (const m of at) { m.fam = f; m.label ??= m.name; } return f; };

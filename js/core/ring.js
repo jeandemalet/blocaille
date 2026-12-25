@@ -120,4 +120,4 @@ export const reel = (mode, { n = 3, secs = 8, seed = 11, span = 0 } = {}) => {
   };
   return [secs, (c, t) => { const t1 = t + .4; if (t1 < was) { make(); was = 0; } const far = t1 - was > .3; X.to(t1); v.q = c.getTransform().a; if (far) v.cam = null; v.draw(c, far ? .016 : t1 - was, t1); was = t1; }];
 };
-export { kinds, radius, seat, turn, tint, TAU, T, COL, SLOT, text, clamp, lerp };
+export { Arena, kinds, radius, seat, turn, tint, TAU, T, COL, SLOT, text, clamp, lerp };

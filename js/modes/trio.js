@@ -1,11 +1,9 @@
-import { T, COL, SLOT, block, rrect, text, shade } from '../core/theme.js';
-import { Swipe } from '../core/stage.js';
+import { T, COL, SLOT, block, rrect, text } from '../core/theme.js';
 import { clamp, ease, lerp } from '../core/util.js';
 import { chord, sfx } from '../core/audio.js';
 
 // Des jeux pensés pour trois : terrains à trois côtés égaux, rôles en boucle, alliances d'un instant. Jouables de deux à six.
 const TAU = Math.PI * 2;
-const turnTo = (ids, id) => Math.max(0, ids.indexOf(id));
 
 /* ---------- Ruche ---------- */
 const HD = [[1, 0], [0, 1], [-1, 1], [-1, 0], [0, -1], [1, -1]], SEATS = [[0], [0], [0, 3], [0, 2, 4], [0, 1, 3, 4], [0, 1, 2, 3, 4], [0, 1, 2, 3, 4, 5]];
@@ -86,97 +84,6 @@ class Hive {
     for (const [i, e] of this.gone) { const u = (now - e.t) / 620; if (u >= 1) { this.gone.delete(i); continue; } const q = Math.max(0, u); c.save(); c.translate(e.x + e.v * q, e.y - 60 * q + 420 * q * q); c.rotate(e.a * q); c.globalAlpha = q > .6 ? (1 - q) / .4 : 1; c.fillStyle = COL[SLOT[e.o]]; hex(c, 0, 0, r * .94 * (1 - q * .3)); c.fill(); c.restore(); }
     if (g.t() < 1) for (const [id, i] of h.base) { const p = this.at(i); text(c, id === g.id ? 'Toi' : g.name(id), clamp(p.x, 34, g.W - 34), p.y + (p.y > this.cy ? 1 : -1) * r * 1.6, 14, COL[SLOT[id]], { w: 700 }); }
     const dry = this.dry && now - this.dry < 260 ? Math.sin((now - this.dry) / 17) * 4 : 0; for (let i = 0; i < 5; i++) { const e = this.cellAt(i), x = e.x + dry, y = e.y, k = clamp(this.e - i, 0, 1); c.fillStyle = T.cell; hex(c, x, y, 13); c.fill(); if (k > 0) { c.fillStyle = COL[SLOT[g.id]]; c.globalAlpha = k < 1 ? .45 : 1; hex(c, x, y, 13 * k); c.fill(); c.globalAlpha = 1; } }
-  }
-}
-
-/* ---------- Ronde ---------- */
-const RW = 11, RH = 15, TURN = 10, DX = [0, 1, 0, -1], DY = [-1, 0, 1, 0];
-const go = (c, d) => { if (d < 0) return -1; const x = c % RW + DX[d], y = (c / RW | 0) + DY[d]; return x < 0 || y < 0 || x >= RW || y >= RH || (x % 2 && y % 2) ? -1 : y * RW + x; };
-const far = (a, b) => Math.abs(a % RW - b % RW) + Math.abs((a / RW | 0) - (b / RW | 0));
-/** Pas d'un poursuivant : il accélère quand sa proie est toute proche, sinon personne n'attrape personne. */
-const PACE = 140, HOT = 114, close = (c, p) => p !== undefined && far(c, p) <= 5;
-/** Qui je poursuis, qui me poursuit. Le sens s'inverse toutes les dix secondes ; à deux, on échange les rôles. */
-export function roles(ids, id, t) {
-  const n = ids.length, i = ids.indexOf(id), k = Math.max(0, Math.floor(t / TURN)); if (n < 2 || i < 0) return { prey: null, wolf: null }; if (n === 2) return k % 2 === i ? { prey: ids[1 - i], wolf: null } : { prey: null, wolf: ids[1 - i] };
-  const d = k % 2 ? n - 1 : 1; return { prey: ids[(i + d) % n], wolf: ids[(i + n - d) % n] };
-}
-const seats = ids => ids.map((id, i) => { const n = ids.length, a = i * TAU / n - (n === 2 ? 0 : Math.PI / 2), e = (v, m) => clamp(Math.round(v / 2) * 2, 0, m); return [id, e((RH - 1) / 2 + Math.sin(a) * RH * .42, RH - 1) * RW + e((RW - 1) / 2 + Math.cos(a) * RW * .42, RW - 1)]; });
-export const ronde = {
-  id: 'ronde', name: 'Ronde', rule: 'Attrape celui que tu poursuis, fuis celui qui te suit. Puis tout s\'inverse.', secs: 60, referee: true, trio: true,
-  server(s) {
-    const pos = new Map(seats(s.ids)), safe = {}; let gifts = [], next = 4; const say = () => s.all({ b: gifts });
-    return {
-      on(id, d) {
-        if (d.x !== undefined) {
-          const p = d.x, now = s.now(); if (roles(s.alive(), id, s.t()).prey !== p || now < (safe[p] ?? 0) || far(pos.get(id), pos.get(p)) > 2) return; s.add(id, 3); if (s.score[p] > 0) s.add(p, -1);
-          let best = 0, top = -1; for (let y = 0; y < RH; y += 2) for (let x = 0; x < RW; x += 2) { const c = y * RW + x, q = Math.min(...[...pos].filter(([i]) => i !== p).map(([, o]) => far(c, o))) + s.rng(); if (q > top) { top = q; best = c; } }
-          pos.set(p, best); safe[p] = now + 2200; s.all({ k: id, x: p, at: best, safe: safe[p] }); return;
-        }
-        const c = d.c; if (!Number.isInteger(c) || c < 0 || c >= RW * RH) return; pos.set(id, c); s.all({ c, w: id }); const i = gifts.indexOf(c); if (i >= 0) { gifts.splice(i, 1); if (s.ids.length < 2) s.add(id, 1); s.all({ z: id }); say(); }
-      },
-      tick(t) { if (t > next && gifts.length < (s.ids.length > 3 ? 3 : 2)) { next = t + 3; let c; do c = s.rng.int(RW * RH); while ((c % RW) % 2 && (c / RW | 0) % 2 || gifts.includes(c)); gifts.push(c); say(); } },
-    };
-  },
-  client: g => new Chase(g),
-  bot(b) {
-    const pos = new Map(seats(b.ids)); let c = pos.get(b.id), d = -1, at = 0, gifts = [], fast = 0, safe = {}, ask = 0;
-    const map = from => { const m = new Int16Array(RW * RH).fill(99), q = [from]; m[from] = 0; for (let i = 0; i < q.length; i++) for (let k = 0; k < 4; k++) { const n = go(q[i], k); if (n >= 0 && m[n] === 99) { m[n] = m[q[i]] + 1; q.push(n); } } return m; };
-    return {
-      on(_, m) { if (m.c !== undefined) pos.set(m.w, m.c); if (m.b) gifts = m.b; if (m.z === b.id) fast = b.now() + 2600; if (m.k !== undefined) { pos.set(m.x, m.at); safe[m.x] = m.safe; if (m.x === b.id) { c = m.at; d = -1; at = b.t() + .7; } } },
-      tick(t) {
-        if (!b.live()) return; const { prey, wolf } = roles([b.id, ...b.foes()].sort((x, y) => b.ids.indexOf(x) - b.ids.indexOf(y)), b.id, t), now = b.now(); if (prey !== null && far(c, pos.get(prey)) <= 1 && now > (safe[prey] ?? 0) && now > ask) { ask = now + 300; b.send({ x: prey }); } at ||= t;
-        while (t >= at) {
-          const P = prey !== null ? map(pos.get(prey)) : null, V = wolf !== null ? map(pos.get(wolf)) : null, G = gifts.length ? map(gifts[0]) : null; let best = -1, top = -1e9;
-          for (let k = 0; k < 4; k++) { const n = go(c, k); if (n < 0) continue; const v = (P ? -P[n] * 1.2 : 0) + (V && V[n] < 7 ? V[n] * 2.2 : 0) - (G && G[n] < 8 ? G[n] * .6 : 0) + (k === d ? .5 : 0) - (k === (d + 2) % 4 && d >= 0 ? .8 : 0) + b.rng() * (3.4 - b.level * 3); if (v > top) { top = v; best = k; } }
-          at += (now < fast ? .1 : prey !== null && close(c, pos.get(prey)) ? .122 : .148) * (1.25 - b.level * .25); if (best < 0) continue; d = best; c = go(c, d); pos.set(b.id, c); b.send({ c });
-        }
-      },
-    };
-  },
-};
-class Chase {
-  constructor(g) { this.g = g; this.p = new Map(seats(g.ids).map(([id, c]) => [id, { a: c, c, t: 0, ms: 140, safe: 0 }])); this.want = -1; this.d = -1; this.b = []; this.k = 0; this.sw = new Swipe(d => { this.want = this.lie ? 3 - d : d; g.buzz('tick'); }, 13); this.layout(); }
-  /** En largeur, le plateau se couche et les deux étiquettes passent à droite. */
-  layout() {
-    const A = this.g.area, lie = this.lie = !!this.g.bar; this.nx = lie ? RH : RW; this.ny = lie ? RW : RH;
-    if (lie) { this.q = Math.min((A.w - 158) / RH, (A.h - 10) / RW); this.x = (A.w - this.q * RH - 144) / 2; this.y = A.y + (A.h - this.q * RW) / 2; return; }
-    this.q = Math.min((A.w - 18) / RW, (A.h - 50) / RH); this.x = (A.w - this.q * RW) / 2; this.y = A.y + 42 + (A.h - 50 - this.q * RH) * .4;
-  }
-  /** Centre d'une case, colonnes et lignes fractionnaires admises. */
-  pt(x, y) { return { x: this.x + ((this.lie ? y : x) + .5) * this.q, y: this.y + ((this.lie ? x : y) + .5) * this.q }; }
-  down(p) { this.sw.down(p); } move(p) { this.sw.move(p); } up() { this.sw.up(); } key(e) { this.sw.key(e); } cancel() { this.sw.up(); }
-  who() { const g = this.g; return roles(g.ids.filter(i => !g.outs.includes(i)), g.id, g.t()); }
-  spot(p, now) { const f = p.t ? clamp((now - p.t) / p.ms, 0, 1) : 1; return this.pt(lerp(p.a % RW, p.c % RW, f), lerp(p.a / RW | 0, p.c / RW | 0, f)); }
-  on(_, d) {
-    const g = this.g, now = performance.now();
-    if (d.b) { if (d.b.length > this.b.length) g.sfx('pop', { rate: 1.3, vol: .4 }); this.b = d.b; } if (d.z !== undefined) { const p = this.p.get(d.z); p.fast = now + 2600; if (d.z === g.id) { g.sfx('done', { rate: 1.3, vol: .7 }); g.buzz('heavy'); } }
-    if (d.c !== undefined && d.w !== g.id) { const p = this.p.get(d.w); if (p) { p.a = p.c; p.c = d.c; p.ms = clamp(p.t ? now - p.t : 148, 90, 160); p.t = now; } }
-    if (d.k !== undefined) {
-      const p = this.p.get(d.x), o = this.spot(p, now); g.fx.burst(o.x, o.y, SLOT[d.x], 24, 320, 11); g.fx.ring(o.x, o.y, this.q * 3, SLOT[d.k]); Object.assign(p, { a: d.at, c: d.at, t: 0, safe: d.safe }); if (d.x === g.id) { this.want = this.d = -1; this.wait = now + 500; g.sfx('crash'); g.buzz('fall'); g.fx.shake(16); }
-      else if (d.k === g.id) { chord(4, 4, .9); g.buzz('heavy'); g.gain(3, o.x, o.y - 10, { size: 36 }); } else g.sfx('hit', { vol: .4 });
-    }
-  }
-  walk(now) {
-    const g = this.g, me = this.p.get(g.id); if (!me || now < (this.wait ?? 0)) return; let n = 0;
-    while (now >= me.t + me.ms && n++ < 6) { let d = this.want, c = go(me.c, d); if (c < 0) { d = this.d; c = go(me.c, d); } if (c < 0) { me.a = me.c; return; } this.d = d; const late = me.t && now - me.t - me.ms < 40 ? me.t + me.ms : now; me.a = me.c; me.c = c; const { prey } = this.who(); this.hot = prey !== null && g.now() > this.p.get(prey).safe && close(c, this.p.get(prey).c); me.ms = now < (me.fast ?? 0) ? 96 : this.hot ? HOT : PACE; me.t = late; g.send({ c }); }
-  }
-  draw(c) {
-    const g = this.g, q = this.q, now = performance.now(), t = g.t(), { prey, wolf } = this.who(), k = Math.max(0, Math.floor(t / TURN)); if (g.live()) {
-      this.walk(now); const a = this.p.get(g.id), b = prey !== null && this.p.get(prey); if (b && g.now() > b.safe && now > (this.ask ?? 0)) { const m = this.spot(a, now), o = this.spot(b, now); if (Math.hypot(m.x - o.x, m.y - o.y) < q * .8) { this.ask = now + 220; g.send({ x: prey }); } }
-      if (k !== this.k) { this.k = k; g.sfx('warn'); g.buzz('heavy'); g.fx.text(this.x + q * this.nx / 2, this.y + q * this.ny * .4, g.ids.length === 2 ? (prey !== null ? 'Attrape' : 'Fuis') : 'Demi-tour', { size: 42, dur: 1.2 }); }
-    }
-    const soon = g.live() && TURN - t % TURN < 2 && t < 60 - TURN && t * 5 % 1 < .5, chip = (x, w, s, id, y = this.y - 40) => { c.fillStyle = soon ? COL[3] : T.panel; rrect(c, x, y, w, 32, 9); c.fill(); block(c, x + 5, y + 5, 22, SLOT[id]); text(c, `${s} ${g.name(id)}`, x + 34, y + 17, 15, soon ? '#16181D' : T.ink, { w: 700, al: 'left', max: w - 42 }); };
-    if (this.lie) { const x = this.x + q * RH + 14, m = this.y + q * RW / 2; if (prey !== null) chip(x, 130, 'Attrape', prey, wolf === null ? m - 16 : m - 38); if (wolf !== null) chip(x, 130, 'Fuis', wolf, prey === null ? m - 16 : m + 6); } else if (prey !== null || wolf !== null) { const w = (q * RW - 8) / 2; if (prey !== null) chip(this.x, wolf === null ? w * 2 + 8 : w, 'Attrape', prey); if (wolf !== null) chip(prey === null ? this.x : this.x + w + 8, prey === null ? w * 2 + 8 : w, 'Fuis', wolf); }
-    c.fillStyle = T.panel; rrect(c, this.x - 4, this.y - 4, q * this.nx + 8, q * this.ny + 8, 10); c.fill(); c.fillStyle = T.line; for (let y = 1; y < RH; y += 2) for (let x = 1; x < RW; x += 2) { const p = this.pt(x, y); rrect(c, p.x - q / 2 + 1, p.y - q / 2 + 1, q - 2, q - 2, q * .18); c.fill(); }
-    for (const b of this.b) { const { x, y } = this.pt(b % RW, b / RW | 0), s = q * (.36 + Math.sin(now / 150) * .03); c.fillStyle = COL[3]; c.beginPath(); c.moveTo(x + s * .25, y - s); c.lineTo(x - s * .7, y + s * .15); c.lineTo(x - s * .05, y + s * .15); c.lineTo(x - s * .25, y + s); c.lineTo(x + s * .7, y - s * .15); c.lineTo(x + s * .05, y - s * .15); c.fill(); }
-    for (const [id, p] of [...this.p].sort(([a]) => a === g.id ? 1 : -1)) {
-      if (g.outs.includes(id)) continue; const o = this.spot(p, now), sf = g.now() < p.safe; if (p.t && p.ms < 128 && now - p.t < 260) { const a = this.pt(p.a % RW, p.a / RW | 0), b = this.pt(p.c % RW, p.c / RW | 0), dx = o.x - (b.x - a.x) * .9, dy = o.y - (b.y - a.y) * .9; c.globalAlpha = .4; c.strokeStyle = COL[SLOT[id]]; c.lineCap = 'round'; c.lineWidth = q * .62; c.beginPath(); c.moveTo(dx, dy); c.lineTo(o.x, o.y); c.stroke(); } // élan
-      c.globalAlpha = sf && now / 110 % 2 < 1 ? .35 : 1;
-      if (id === wolf) { c.fillStyle = COL[1]; c.beginPath(); for (let i = 0; i < 18; i++) { const a = i * TAU / 18 + now / 500, r = q * (i % 2 ? .52 : .74); c.lineTo(o.x + Math.cos(a) * r, o.y + Math.sin(a) * r); } c.fill(); }
-      if (id === prey) { c.strokeStyle = T.ink; c.lineWidth = q * .09; const r = q * (.7 + Math.sin(now / 120) * .06); for (let i = 0; i < 4; i++) { c.beginPath(); c.arc(o.x, o.y, r, i * TAU / 4 + .3 + now / 700, (i + 1) * TAU / 4 - .3 + now / 700); c.stroke(); } }
-      c.fillStyle = T.ink; c.beginPath(); c.arc(o.x, o.y, q * .5, 0, 7); c.fill(); c.fillStyle = COL[SLOT[id]]; c.beginPath(); c.arc(o.x, o.y, q * .39, 0, 7); c.fill(); if (now < (p.fast ?? 0)) { c.strokeStyle = COL[3]; c.lineWidth = q * .1; c.beginPath(); c.arc(o.x, o.y, q * .5, 0, 7); c.stroke(); }
-      if (t < 2 || id === g.id && this.want < 0) text(c, id === g.id ? 'Toi' : g.name(id), clamp(o.x, 30, g.W - 30), o.y - q * .95, 14, T.ink, { w: 700 }); c.globalAlpha = 1;
-    }
   }
 }
 
