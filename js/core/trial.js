@@ -1,5 +1,5 @@
 // Dernier debout sur un même parcours : chacun fait tourner le sien, les autres courent à côté, en transparence.
-import { T, COL, SLOT, block, rrect, shade } from './theme.js';
+import { T, SLOT, block, rrect } from './theme.js';
 import { rng, mix, clamp, lerp } from './util.js';
 import { Ghosts, fell, dot } from './kit.js';
 import { eyes } from './mini.js';
@@ -20,7 +20,7 @@ export const trial = (m, Sim, View) => ({ secs: 90, last: true, cat: 'adresse', 
 /** Le robot joue comme il faut, sauf quand il a la tête ailleurs : de plus en plus souvent. */
 const robot = (b, s, calm) => {
   let said = -1, off = 0, next = 3 + b.rng() * 6 * calm, n = LIVES; s.wob = b.rng(); return { tick(t) {
-    while (s.t < t && !s.dead) { if (s.t > next) { off = s.t + .2 + b.rng() * .6; next = s.t + calm * lerp(4, 21, b.level) * (.35 + b.rng() * 1.3) / (1 + s.t / 26); } if (s.t > off) s.auto(); s.step(DT * 2); if (s.dead && --n > 0) s.back(); } s.ev.length = 0; b.score(Math.floor(s.score));
+    while (s.t < t && !s.dead) { if (s.t > next) { off = s.t + .2 + b.rng() * .6; next = s.t + calm * lerp(4, 21, b.level) * (.35 + b.rng() * 1.3) / (1 + s.t / 26); } if (s.t > off) s.auto(); else s.drift?.(); s.step(DT * 2); if (s.dead && --n > 0) s.back(); } s.ev.length = 0; b.score(Math.floor(s.score));
     if (s.dead) return b.out(); if (t - said > .09) { said = t; b.cast([+s.t.toFixed(2), ...s.state().map(v => +v.toFixed(2)), s.t < s.safe ? 1 : 0]); }
   } };
 };

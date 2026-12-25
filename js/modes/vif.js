@@ -1,7 +1,7 @@
 import { T, COL, SLOT, text, shade } from '../core/theme.js';
-import { rng, mix, clamp, lerp, ease, inRect } from '../core/util.js';
+import { clamp, lerp, ease } from '../core/util.js';
 import { bk } from '../core/turns.js';
-import { box, dot, line, key, press, buzzer, Buzz, buzzBot, tag, inkOn } from '../core/kit.js';
+import { box, dot, key, press, buzzer, Buzz, buzzBot, inkOn } from '../core/kit.js';
 import { k01, io, pop, tip } from '../core/mini.js';
 import { q as Q, o as O, p as P, l as L } from '../core/art.js';
 

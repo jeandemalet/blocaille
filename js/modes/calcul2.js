@@ -1,10 +1,10 @@
-import { T, COL, SLOT, STONE, block, rrect, text, shade } from '../core/theme.js';
+import { T, COL, STONE, rrect, text } from '../core/theme.js';
 import { rng, mix, clamp, lerp, ease } from '../core/util.js';
 import { chord } from '../core/audio.js';
 import { q as Q, o as O, l as L } from '../core/art.js';
 import { k01, io, pop, tip } from '../core/mini.js';
-import { Quiz, Choice, Fill, paced, key, cell, gem, panel, fit, at, box, dot, line, now, since, born, hint, inkOn } from '../core/kit.js';
-import { big, sign } from './calcul.js';
+import { key, cell, gem, panel, fit, at, box, dot, line, now, since, born, inkOn } from '../core/kit.js';
+import { big } from './calcul.js';
 
 /* ---------- Vingt et un ----------
  * Des cartes à ranger dans quatre colonnes. Pile vingt et un, la colonne part. */

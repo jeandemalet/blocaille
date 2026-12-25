@@ -1,6 +1,6 @@
 import { VERSION, SITE, REPO } from './version.js';
 import { Stage } from './core/stage.js';
-import { colorOf, onColor, setTheme, setNight, COL, SKIN, blockURL } from './core/theme.js';
+import { colorOf, onColor, setTheme, setNight, COL } from './core/theme.js';
 import { sfx, unlock, setSound } from './core/audio.js';
 import { buzz, setHaptic } from './core/haptic.js';
 import { qr } from './core/qr.js';
@@ -70,7 +70,7 @@ class App {
     const L = [...'BLOCAILLE'], col = [2, 1, 3, 5, 4, 6, 7, 2, 1], first = !this.seen; this.seen = true;
     const up = this.update;
     this.show('home', h('main.screen.home', h('section.hero',
-      h('div.logo', { role: 'img', ariaLabel: 'Blocaille' }, L.map((c, i) => h('b', { style: `background:${SKIN.block ? `url(${blockURL(col[i])}) center/104%` : COL[col[i]]};color:${col[i] === 3 || col[i] === 4 ? '#16181D' : '#fff'};` + (first ? `animation-delay:${(2 - (i / 3 | 0)) * 130 + i % 3 * 55}ms` : 'animation:none') }, c))),
+      h('div.logo', { role: 'img', ariaLabel: 'Blocaille' }, L.map((c, i) => h('b', { style: `background:${COL[col[i]]};color:${col[i] === 3 || col[i] === 4 ? '#16181D' : '#fff'};` + (first ? `animation-delay:${(2 - (i / 3 | 0)) * 130 + i % 3 * 55}ms` : 'animation:none') }, c))),
       this.near,
       h('div.stack',
         up?.state === 'new' && btn(`Installer la version ${up.version}`, () => native.cmd({ c: 'update' }), '', UI.down), up?.state === 'load' && h('div.wait', { style: 'min-height:40px' }, `Téléchargement ${Math.round(up.part * 100)} %`), up?.state === 'fail' && btn(up.why + ', réessayer', () => native.cmd({ c: 'update' })),
@@ -142,7 +142,7 @@ class App {
     const el = h('main.screen.end', h('div', fin && h('div', { html: icon('coupe'), style: 'width:110px;height:110px;margin:0 auto 14px' }), h('h1', title), !fin && h('h3', full(md))),
       h('div.rank', l.map((e, i) => h('div' + (e.place === 1 && !draw && l.length > 1 ? '.win' : ''), { style: `animation-delay:${i * 90}ms;` + (e.place === 1 && !draw && l.length > 1 ? `background:${colorOf(e.id)};color:${onColor(e.id)}` : '') }, h('span', { style: `background:${colorOf(e.id)};color:${onColor(e.id)}` }, String(e.place)), shot(e.id), h('b', name(e.id)), better && was && e.id === me && h('em', 'Record'), h('i', fin ? `${e.score} pts` : md.last ? '' : say(md, e.score)), cup && !fin && h('small', '+' + e.pts)))),
       cup && !fin && h('div.dots', Array.from({ length: cup.n }, (_, i) => h('u' + (i <= cup.i ? '.on' : '')))),
-      H ? h('div.stack', cup ? btn(fin ? 'Retour au salon' : 'Jeu suivant', () => fin ? H.lobby() : H.next(), '.ink') : [btn('Rejouer', () => H.next(), '.ink'), btn('Autre jeu', () => H.lobby())]) : h('div.wait', cup && !fin ? 'La suite arrive' : 'À l\'hôte de choisir la suite'));
+      H ? h('div.stack', cup ? btn(fin ? 'Retour au salon' : 'Jeu suivant', () => fin ? H.lobby() : H.next(), '.ink') : [btn('Rejouer', () => H.next(), '.ink'), h('div.row', btn('Autre jeu', () => H.lobby()), btn('Au hasard', () => H.surprise(store.get('played', []))))]) : h('div.wait', cup && !fin ? 'La suite arrive' : 'À l\'hôte de choisir la suite'));
     this.show('end', el); if (won && !draw && l.length > 1) this.party(el, fin ? 64 : 26);
   }
 

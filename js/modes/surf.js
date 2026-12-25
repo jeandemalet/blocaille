@@ -73,7 +73,7 @@ export class Runner {
 }
 
 /** Distance libre devant soi sur une voie, avant le prochain train à éviter. */
-const clear = (r, l, far) => { let d = far; for (let i = r.from; i < r.track.o.length; i++) { const o = r.track.o[i]; if (o.a > r.s + far) break; if (o.l !== l || o.k !== 'train' || o.b < r.s) continue; if (o.ramp && o.a - RAMP > r.s) continue; if (r.y >= TOP - .7 && o.a - r.s < 14) continue; d = Math.min(d, Math.max(0, o.a - r.s)); } return d; };
+const clear = (r, l, far) => { let d = far; const on = l === r.l ? 0 : speed(r.t) * .22 + 1; for (let i = r.from; i < r.track.o.length; i++) { const o = r.track.o[i]; if (o.a > r.s + far) break; if (o.l !== l || o.k !== 'train' || o.b < r.s) continue; if (o.ramp && (o.a - RAMP > r.s + on || r.y >= r.floor(o, r.s + on) - .5)) continue; if (r.y >= TOP - .7 && o.a - r.s < 14) continue; d = Math.min(d, Math.max(0, o.a - (o.ramp && l !== r.l ? RAMP : 0) - r.s)); } return d; };
 
 /** La manche est jouée : plus personne debout, ou un seul, déjà devant tous les autres. */
 export const settled = s => { const a = s.alive(), v = i => s.score[i] ?? 0; return !a.length || (s.ids.length > 1 && a.length === 1 && s.ids.every(i => i === a[0] || v(i) < v(a[0]))); };
@@ -90,15 +90,15 @@ export const surf = {
   server: s => ({ lost() { if (settled(s)) s.end(1.6); }, tick() { if (s.alive().length < 2 && settled(s)) s.end(1.4); } }),
   client: g => new Surf(g),
   bot(b) {
-    const r = new Runner(new Track(b.seed)), done = new Set(), skill = 26 + b.level * 15 + b.rng() * 5; let said = 0, wait = 0;
+    const r = new Runner(new Track(b.seed)), done = new Set(), skill = 19 + b.level * 15 + b.rng() * 4; let said = 0, wait = 0;
     const tell = t => { b.score(r.pts); b.cast([+t.toFixed(2), +r.x.toFixed(2), +r.y.toFixed(2), r.roll > r.t ? 1 : 0, (r.has('planche') ? 1 : 0) + (r.has('fusee') ? 2 : 0)]); };
     return { tick(t) {
       if (!b.live()) return; const v = speed(t); r.to(t); r.ev.length = 0; if (r.dead) { tell(t); b.out(); return; }
       if (t > wait) { // choisir sa voie, puis sauter ou rouler
         const far = v * 1.5, D = [0, 1, 2].map(l => clear(r, l, far)), cur = r.l; let best = cur; if (D[cur] < v * .85) { for (const l of [0, 1, 2]) if (D[l] > D[best] + 1) best = l; } else if (b.rng() < .02) { const c = r.track.c.slice(r.cf).find(c => c.s > r.s + 6 && c.s < r.s + v); if (c && Math.abs(c.l - cur) === 1 && D[c.l] >= far * .8) best = c.l; }
-        if (best !== cur && r.x === cur) { const d = Math.sign(best - cur); if (D[cur + d] > 1.5 || D[cur] < v * .3) { r.go(d); wait = t + .16; } }
+        if (best !== cur && r.x === cur) { const d = Math.sign(best - cur); const low = r.track.o.slice(r.from).some(o => o.l === cur + d && (o.k === 'bas' || o.k === 'haut') && o.a > r.s - 1 && o.a < r.s + v * .42); if (D[cur] < v * .3 || D[cur + d] > v * .3 && !low) { r.go(d); wait = t + .16; } }
       }
-      for (let i = r.from; i < r.track.o.length; i++) { const o = r.track.o[i]; if (o.a > r.s + v * .6) break; if (o.l !== r.l || o.a < r.s || done.has(o)) continue; const d = (o.a - r.s) / v, miss = () => b.rng() < .004 + .5 * clamp((v - 13) / skill, 0, 1) ** 3.2; if (o.k === 'bas' && d < .24) { done.add(o); if (!miss()) r.jump(); } else if (o.k === 'haut' && d < .22) { done.add(o); if (!miss()) r.duck(); } }
+      for (let i = r.from; i < r.track.o.length; i++) { const o = r.track.o[i]; if (o.a > r.s + v * .6) break; if (o.l !== r.l || o.a < r.s || done.has(o)) continue; const d = (o.a - r.s) / v, miss = () => t > 9 && b.rng() < .004 + .5 * clamp((v - 13) / skill, 0, 1) ** 3.2; if (o.k === 'bas' && d < .24) { done.add(o); if (!miss()) r.jump(); } else if (o.k === 'haut' && d < .22) { done.add(o); if (!miss()) r.duck(); } }
       if (t - said > .09) { said = t; tell(t); }
     } };
   },

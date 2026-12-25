@@ -1,6 +1,6 @@
 // Quatre parcours de plus, où quelque chose pousse derrière : qui traîne est mangé.
-import { T, COL, SLOT, shade, text } from '../core/theme.js';
-import { mix, rng, clamp, lerp, ease } from '../core/util.js';
+import { T, COL, SLOT, shade } from '../core/theme.js';
+import { clamp, lerp } from '../core/util.js';
 import { trial, Trial, Run, pace, guy } from '../core/trial.js';
 import { box, dot, line } from '../core/kit.js';
 import { q as Q, o as O, p as P, l as L } from '../core/art.js';
@@ -14,7 +14,7 @@ const clip = (Sim, View, { seed = 7, from = 2, secs = 5, w = 100, top = 0 } = {}
 
 /* ---------- Traversée ----------
  * Des routes, des rivières. Un pas à la fois. */
-const CQ = 8.6, NC = 7, CW = CQ * NC, HOP = .13, CHASE = pace(.42, .012, 1.35), COLX = i => (i + .5) * CQ;
+const CQ = 8.6, NC = 7, CW = CQ * NC, HOP = .13, CHASE = pace(.45, .017, 1.7), COLX = i => (i + .5) * CQ;
 class Cross extends Run {
   constructor(seed) { super(seed, 5900); this.R = []; this.row = 0; this.x = COLX(3); this.fx = this.x; this.fr = 0; this.ht = -9; this.max = 0; this.wait = 0; this.at(20); }
   at(j) {
@@ -73,13 +73,20 @@ class Helix extends Run {
   part(A = this.A) { return Math.floor(mod(FRONT - A, TAU) / TAU * HS); }
   get wall() { return CEIL.at(this.t - 2.5) - 34; }
   step(dt) {
-    this.t += dt; this.v = Math.min(95, this.v + 190 * dt); this.z += this.v * dt; const f = this.k * HZ; this.gone = this.gone.filter(g => this.t - g.t < .7); if (this.z < this.wall) this.die();
+    this.tic = dt; this.t += dt; this.v = Math.min(95, this.v + 190 * dt); this.z += this.v * dt; const f = this.k * HZ; this.gone = this.gone.filter(g => this.t - g.t < .7); if (this.z < this.wall) this.die();
     if (this.v > 0 && this.z >= f - 2.4) { const o = this.at(this.k), p = o.g[this.part()], smash = this.fall > 2; this.at(this.k + 14); if (p === 0 || smash) { if (this.z >= f - 1.4 || smash) { this.gone.push({ ...o, z: f, t: this.t, A: this.A, s: smash && p > 0 }); if (p && smash) { this.fall = 0; this.v = -40; this.ev.push('smash'); } else this.fall++; this.k++; this.score = this.k; this.ev.push('pass'); } } else { if (p === 2) this.die(); this.z = f - 2.4; this.v = -43; this.fall = 0; this.hit = this.t; this.ev.push('land'); } }
   }
   reset() { while (this.k * HZ - 8 < this.wall + 26) this.k++; this.z = this.k * HZ - 9; this.v = 0; this.fall = 0; this.score = this.k; }
   spin(d) { this.A += d; }
-  /** Tourne vers le trou le plus proche, sans jamais toucher le rouge au rebond. */
-  auto() { const dt = 1 / 120, SP = 4.2, st = TAU / HS, f = this.k * HZ - 2.4 - this.z, tau = f <= 0 ? 0 : (-this.v + Math.sqrt(Math.max(0, this.v * this.v + 380 * f))) / 190, g = this.at(this.k).g, a = mod(FRONT - this.A, TAU), red = q => [-.3, 0, .3].some(m => g[mod(Math.floor(q / st + m), HS)] === 2); let d = 99; for (let i = 0; i < HS; i++) if (!g[i] && !g[mod(i + 1, HS)]) { const e = mod((i + 1) * st - a + Math.PI, TAU) - Math.PI; if (Math.abs(e) < Math.abs(d)) d = e; } let go = null; for (const s of [Math.sign(d) || 1, -(Math.sign(d) || 1)]) { const m = Math.min(s === Math.sign(d) ? Math.abs(d) : 1.2, SP * tau); for (let u = m; u >= 0 && go === null; u -= .04) if (!red(a + s * u)) go = s * u; if (go !== null) break; } this.A -= clamp(go ?? d, -SP * dt, SP * dt); }
+  /** Tourne vers le trou le plus proche, sans toucher le rouge au rebond, et sans tomber dessus à l'étage d'après. */
+  auto() {
+    const dt = this.tic ?? 1 / 60, SP = 4.2, st = TAU / HS, f = this.k * HZ - 2.4 - this.z, tau = f <= 0 ? 0 : (-this.v + Math.sqrt(Math.max(0, this.v * this.v + 380 * f))) / 190, a = mod(FRONT - this.A, TAU), at = (i, q, m = 0) => this.at(i).g[mod(Math.floor(q / st + m), HS)], red = (i, q) => [-.4, 0, .4].some(m => at(i, q, m) === 2), g = this.at(this.k).g; let d = 99, low = 1e9;
+    const trap = (i, q, n) => n > 2 || at(i, q) === 1 && !red(i, q) ? 0 : red(i, q) ? 1 : i > this.k + 3 ? 0 : trap(i + 1, q, n + 1) * .7;
+    for (let i = 0; i < HS; i++) if (!g[i] && !g[mod(i + 1, HS)]) { const e = mod((i + 1) * st - a + Math.PI, TAU) - Math.PI, k = Math.abs(e) + 2.2 * trap(this.k + 1, a + e, this.fall + 1); if (k < low) { low = k; d = e; } }
+    const w = Math.sign(d) || 1, open = this.fall < 3 && at(this.k, a) === 0 && tau < .09 && trap(this.k + 1, a, this.fall + 1); let go = null; if (!open) for (const s of [w, -w]) { const m = Math.min(s === w ? Math.abs(d) : 1.2, SP * tau); for (let u = m; u >= 0 && go === null; u -= .04) if (this.fall > 2 || !red(this.k, a + s * u)) go = s * u; if (go !== null) break; } this.A -= this.way = clamp(go ?? d, -SP * dt, SP * dt);
+  }
+  /** La tête ailleurs : le doigt continue sur sa lancée. */
+  drift() { this.A -= Math.sign(this.way || 1) * 1.5 * (this.tic ?? 1 / 60); }
   state() { return [this.z, this.A, this.v]; }
 }
 class Tower extends Trial {
@@ -115,7 +122,7 @@ class Rings extends Run {
   /** Couleur de la balle : elle change après chaque anneau. */
   get c() { return this.ring(this.k).c; }
   arc(o, a, t, s = 1) { return Math.floor(mod(a - o.ph - o.w * s * t, TAU) / TAU * 4); }
-  bad(y, t, k = this.k) { for (const i of [k - 1, k, k + 1]) { if (i < 0) continue; const o = this.ring(i), d = y - o.y, c = this.ring(i > k ? k : i).c; if (i < k) continue; for (const [R, s] of o.two ? [[o.R, 1], [o.R - 6.5, -1]] : [[o.R, 1]]) if (Math.abs(Math.abs(d) - R) < TH / 2 + 1.7 && this.arc(o, d > 0 ? -Math.PI / 2 : Math.PI / 2, t, s) !== c) return true; } return false; }
+  bad(y, t, k = this.k, m = 0) { for (const i of [k - 1, k, k + 1]) { if (i < 0) continue; const o = this.ring(i), d = y - o.y, c = this.ring(i > k ? k : i).c; if (i < k) continue; for (const [R, s] of o.two ? [[o.R, 1], [o.R - 6.5, -1]] : [[o.R, 1]]) { const a = d > 0 ? -Math.PI / 2 : Math.PI / 2; if (Math.abs(Math.abs(d) - R) < TH / 2 + 1.7 + m * 4 && (this.arc(o, a + m, t, s) !== c || m && this.arc(o, a - m, t, s) !== c)) return true; } } return false; }
   get wall() { return FLOOR.at(this.t - 3) - 62; }
   step(dt) { this.t += dt; this.v -= FALL * dt; this.y += this.v * dt; const o = this.ring(this.k); this.ring(this.k + 4); if (this.y > this.top) this.top = this.y; if (this.y < this.low) { this.y = this.low; this.v = Math.max(0, this.v); } if (this.bad(this.y, this.t)) this.die(); if (this.y > o.y + o.R + 7) { this.k++; this.score = this.k; this.ev.push('pass'); } if (this.y < this.wall) this.die(); }
   /** On ne retombe pas plus bas que l'anneau passé. */
@@ -125,7 +132,7 @@ class Rings extends Run {
   /** Cherche une suite de coups qui passe l'anneau, sinon une qui tient en l'air. */
   auto() {
     if (this.t < this.wait) return; this.wait = this.t + .06; const N = 8, o = this.ring(this.k), out = this.y - o.y < -o.R, goal = o.y + (out ? 5 - o.R : o.R + 6), hov = o.y + (out ? -o.R - 9 : -2); let first = null;
-    const go = (y, v, t, n, need) => { if (need && y > goal) return true; if (!n) return !need; for (const a of need || y < hov ? [1, 0] : [0, 1]) { if (a && v > 28) continue; let Y = y, V = a ? KICK : v, q = t, ok = true; for (let i = 0; i < 5 && ok; i++) { V -= FALL * .02; Y += V * .02; q += .02; ok = !this.bad(Y, q) && Y > this.wall; } if (ok && go(Y, V, q, n - 1, need)) { if (n === N) first = a; return true; } } return false; };
+    const go = (y, v, t, n, need) => { if (need && y > goal) return true; if (!n) return !need; for (const a of need || y < hov ? [1, 0] : [0, 1]) { if (a && v > 28) continue; let Y = y, V = a ? KICK : v, q = t, ok = true; for (let i = 0; i < 5 && ok; i++) { V -= FALL * .02; Y += V * .02; q += .02; ok = !this.bad(Y, q, this.k, .13) && Y > this.wall; } if (ok && go(Y, V, q, n - 1, need)) { if (n === N) first = a; return true; } } return false; };
     if (!go(this.y, this.v, this.t, N, true) && !go(this.y, this.v, this.t, N, false)) first = this.v < 0 ? 1 : 0; if (first) this.tap();
   }
   state() { return [this.y, this.v]; }
@@ -149,7 +156,7 @@ export const anneaux = trial({
 
 /* ---------- Liane ----------
  * On s'accroche, on se balance, on lâche. */
-const SG = 92, REACH = 50, LP = pace(24, .72, 66);
+const SG = 92, REACH = 50, LP = pace(24, .8, 66);
 class Swing extends Run {
   constructor(seed) { super(seed, 6200); this.N = [{ x: 30, y: 16 }]; this.x = 6; this.y = 34; this.vx = 34; this.vy = -18; this.h = -1; this.hold = false; this.i = 0; this.wait = 0; this.node(30); }
   node(i) { const { r, N } = this; while (N.length <= i) { const n = N.length, lv = Math.min(1, n / 40), o = N.at(-1); N.push({ x: o.x + r.range(24, 31) + lv * 12, y: clamp(o.y + r.range(-9, 9), 9, 32) }); } return N[i]; }
@@ -165,6 +172,8 @@ class Swing extends Run {
   }
   reset() { this.h = -1; this.x = Math.max(this.x, this.wall + 34); let i = 0; while (this.node(i).x < this.x + 12) i++; this.i = i; this.x = this.N[i].x - 18; this.y = 34; this.vx = 32; this.vy = -22; }
   auto() { if (this.h < 0) { this.hold = false; if (this.t > this.wait && (this.vy > 4 || this.y > 48)) { this.tap(); if (this.h >= 0) this.got = this.t; } } else { const o = this.N[this.h], dx = this.x - o.x; if (dx > this.L * .5 && this.vy < 0 || dx > this.L * .8 || this.vx < 0 && dx > 0 && this.t - this.got > .4) { this.free(); this.wait = this.t + .16; } } }
+  /** La tête ailleurs : lâche trop tôt. */
+  drift() { if (this.h >= 0 && this.t - this.got > .12) this.free(); }
   state() { return [this.x, this.y, this.h, this.vx, this.vy]; }
 }
 class Vines extends Trial {

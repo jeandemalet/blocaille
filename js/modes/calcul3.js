@@ -1,8 +1,8 @@
-import { T, COL, SLOT, block, rrect, text } from '../core/theme.js';
+import { T, COL, SLOT, block, text } from '../core/theme.js';
 import { rng, mix, clamp, lerp, ease } from '../core/util.js';
 import { chord } from '../core/audio.js';
 import { q as Q, o as O, l as L } from '../core/art.js';
-import { k01, io, pop, tip } from '../core/mini.js';
+import { k01, pop, tip } from '../core/mini.js';
 import { Choice, Fill, paced, cell, gem, box, dot, line, now, since, born, inkOn } from '../core/kit.js';
 import { big, sign } from './calcul.js';
 

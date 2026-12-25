@@ -286,7 +286,7 @@ export const averse = trial({
 
 /* ---------- Rebond ----------
  * On rebondit de plateforme en plateforme, le rouge monte. */
-const RW = 58, RG = 165, RV = 101, rise = pace(6, .42, 40);
+const RW = 58, RG = 165, RV = 101, rise = pace(7, .5, 46);
 export class Hop extends Run {
   constructor(seed) { super(seed, 5800); Object.assign(this, { l: [{ i: 0, y: 0, x: RW / 2, w: 60 }], x: RW / 2, y: 3, v: RV * .8, vx: 0, top: 0, broke: new Set() }); }
   until(y) {
@@ -303,6 +303,7 @@ export class Hop extends Run {
     this.top = Math.max(this.top, this.y); this.score = this.top / 5; if (this.y < Math.max(this.lava(this.t), this.top - 78)) this.die();
   }
   reset() { const y = Math.max(this.lava(this.t) + 34, this.top - 40), o = this.l.find(o => o.y > y && !o.k) ?? this.l.at(-1); this.x = o.x; this.y = o.y + 1; this.v = RV; this.top = Math.min(this.top, this.y + 30); this.score = Math.max(this.score, this.top / 5); }
+  drift() { this.vx = 46 * Math.sin(this.t * 3 + this.wob * 9); }
   /** Vise la plus haute plateforme encore à portée. */
   auto() {
     let b = null; for (const o of this.l) { if (this.broke.has(o.i) || o.y > this.y + 60) continue; const d = this.v * this.v - 2 * RG * (o.y - this.y); if (d < 0) continue; const e = (this.v + Math.sqrt(d)) / RG; if (e < .02) continue; let dx = this.px(o, this.t + e) - this.x; if (dx > RW / 2) dx -= RW; if (dx < -RW / 2) dx += RW; dx += Math.sin(this.t * .9 + this.wob * 9) * 5 * this.wob; if (Math.abs(dx) < 62 * e + 3 && (!b || o.y > b.y)) b = { y: o.y, dx, e }; }

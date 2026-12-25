@@ -1,5 +1,5 @@
 // Les stands : six épreuves d'adresse, le même déroulé pour tous, celui des autres en petit.
-import { Play, Stand, stand, booth, clamp, lerp, T, COL, SLOT, text, box, dot } from '../core/stand.js';
+import { Play, Stand, stand, booth, clamp, lerp, T, COL, SLOT, box, dot } from '../core/stand.js';
 import { shade } from '../core/theme.js';
 import { ease } from '../core/util.js';
 import { line, eyes } from '../core/mini.js';
