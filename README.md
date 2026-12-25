@@ -122,7 +122,7 @@ Apple n'ouvre pas le Bluetooth aux jeux du web : un iPhone passe donc toujours p
 </details>
 
 <details>
-<summary><b>Adresse</b>, 18 jeux. Du rythme, des réflexes et un pouce qui ne tremble pas.</summary>
+<summary><b>Adresse</b>, 19 jeux. Du rythme, des réflexes et un pouce qui ne tremble pas.</summary>
 
 | Jeu | Règle |
 | --- | --- |
@@ -130,6 +130,7 @@ Apple n'ouvre pas le Bluetooth aux jeux du web : un iPhone passe donc toujours p
 | Quilles | Place la boule, puis lance-la d'un coup de doigt vers le haut. |
 | Tranche | Tranche les fruits en l'air d'un coup de doigt. Jamais les bombes. |
 | Couteaux | Touche pour planter un couteau dans la bûche. Jamais sur un autre couteau. |
+| Canonnade | Glisse le chariot, il tire tout seul. Vide les boulets sans te faire toucher. |
 | Paniers | Pousse le ballon vers le cercle d'un coup de doigt. |
 | Invasion | Glisse pour bouger, ça tire tout seul. Esquive ce qui tombe. |
 | Passerelle | Reste appuyé pour allonger la planche, lâche quand elle est à la bonne longueur. |
