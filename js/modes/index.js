@@ -12,6 +12,8 @@ import { reflexe, demineur, patate } from './share.js';
 import { serpents } from './serpents.js';
 import { territoire } from './territoire.js';
 import { trou } from './trou.js';
+import { toupies, couronne, ballon, chars } from './cogne.js';
+import { banquise, foule, lames, circuit } from './foule.js';
 import { surf } from './surf.js';
 import { chute } from './chute.js';
 import { briques } from './briques.js';
@@ -42,6 +44,7 @@ const game = (id, name, ...at) => { const f = { id, name, at, cat: IN[id] ?? at[
 const one = m => game(m.id, m.name, m);
 export const GAMES = [
   game('serpents', 'Serpents', ...serpents), game('territoire', 'Territoire', ...territoire), game('trou', 'Trou noir', ...trou),
+  game('toupies', 'Toupies', ...toupies), one(couronne), one(ballon), game('chars', 'Chars', ...chars), one(banquise), one(foule), game('lames', 'Lames', ...lames), one(circuit),
   one(surf), one(chute), one(briques), game('blocs', 'Blocs', course, attaque, bombes, noir), game('partage', 'Blocs partagés', melee, pioche, passe), game('fusion', 'Fusion', fusion, sprint, sursis), game('dix', 'Dix pile', dix, cible, balance),
   one(compte), one(serpentin), one(signe), one(vrai), one(ordre), one(monnaie), one(ratures),
   one(plusun), one(sept), one(vingtun), one(devine), one(multiples), one(eclair), one(suite), one(pyramide), one(sudoku), one(heure),

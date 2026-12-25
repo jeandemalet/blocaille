@@ -31,6 +31,8 @@ const MESH = {
   rim: lathe([[1, 1, 1, 0], [1, -1, 1, 0]], 96),
 };
 { const v = [], ix = [], c = [[1, 1], [-1, 1], [-1, -1], [1, -1]]; for (let i = 0; i < 4; i++) { const [a, b] = c[i], [x, y] = c[(i + 1) % 4], n = norm([(a + x) / 2, 1, (b + y) / 2]), at = v.length / 6; v.push(0, 1, 0, ...n, a, -1, b, ...n, x, -1, y, ...n); ix.push(at, at + 1, at + 2, at, at + 2, at + 1); } MESH.roof = { v, ix }; }
+/** Prisme à six pans, coins vers z, arêtes arrondies. */
+{ const v = [], ix = [], K = i => [Math.cos(Math.PI / 6 + i * Math.PI / 3), Math.sin(Math.PI / 6 + i * Math.PI / 3)], N = i => [Math.cos((i + 1) * Math.PI / 3), 0, Math.sin((i + 1) * Math.PI / 3)], add = (c, y, d) => { v.push(c[0], y, c[1], ...d); return v.length / 6 - 1; }, quad = (a, b, c, d) => ix.push(a, b, c, c, b, d), U = [0, 1, 0]; const mid = v.length / 6; v.push(0, 1, 0, ...U); const top = []; for (let i = 0; i < 6; i++) top.push(add(K(i), 1, U)); for (let i = 0; i < 6; i++) { const j = (i + 1) % 6, n = N(i), a = add(K(i), 1, n), b = add(K(j), 1, n), c = add(K(i), -1, n), d = add(K(j), -1, n), m = N(j), e = add(K(j), 1, m), f = add(K(j), -1, m); ix.push(mid, top[j], top[i]); quad(top[i], top[j], a, b); quad(a, b, c, d); quad(b, e, d, f); ix.push(top[j], e, b); } MESH.hex = { v, ix }; }
 MESH.halo = { v: [-1, 0, -1, 0, 1, 0, -1, 0, 1, 0, 1, 0, 1, 0, -1, 0, 1, 0, 1, 0, 1, 0, 1, 0], ix: [0, 1, 2, 2, 1, 3] };
 
 const HEAD = `#version 300 es
@@ -42,7 +44,7 @@ uniform mat4 uVP, uL; uniform vec3 uBend; out vec3 vN, vW, vO; out vec4 vK, vL; 
 vec3 rot(vec4 q, vec3 v){ return v + 2.*cross(q.xyz, cross(q.xyz, v) + q.w*v); }
 void main(){ vec3 h=iS.xyz*.5; float b=min(iP.w, min(h.x, min(h.y, h.z))); vec3 p=aC*(h-b)+aD*b; p.y+=h.y; vO=p; vN=rot(iQ,aD); vec3 w=rot(iQ,p)+iP.xyz; vW=w; vK=iK; vS=iS; vL=uL*vec4(w+vN*.05,1.); float d=max(0.,uBend.z-w.z); w.y-=d*d*uBend.x; w.x+=d*d*uBend.y; gl_Position=uVP*vec4(w,1.); }`;
 const LIGHT = `
-uniform vec3 uSun, uFog; uniform vec4 uCam; uniform sampler2DShadow uSh; uniform float uDark, uTx;
+uniform vec3 uSun, uFog; uniform vec4 uCam; uniform sampler2DShadow uSh; uniform float uDark, uTx, uDeep;
 float shade(vec4 l){ vec3 p=l.xyz*.5+.5; if(p.x<0.||p.y<0.||p.x>1.||p.y>1.||p.z>1.) return 1.; p.z-=.0016; float s=0.; for(int i=0;i<4;i++){ vec2 o=vec2(i<2?-.75:.75,(i&1)==0?-.75:.75)*uTx; s+=texture(uSh,vec3(p.xy+o,p.z)); } return s*.25; }
 vec3 lit(vec3 c, vec3 n, float s){ float d=max(dot(n,uSun),0.); vec3 amb=mix(vec3(.46,.48,.56),vec3(.61,.62,.65),n.y*.5+.5); return c*(amb+vec3(.44,.42,.385)*d*s)*mix(1.,.94,uDark); }
 vec3 fog(vec3 c, vec3 w){ float d=length(w.xz-uCam.xz); return mix(c,uFog,smoothstep(uCam.w*.72,uCam.w,d)); }`;
@@ -55,7 +57,7 @@ void main(){ if(int(vS.w+.5)==6){ float d=length(vO.xz)/(vS.x*.5); if(d>=1.) dis
   else if(k==3){ o=vec4(mix(c*.55,vec3(.02,.02,.03),smoothstep(0.,1.,1.-vO.y/vS.y)),1.); return; }
   else if(k==4){ o=vec4(fog(c,vW),1.); return; }
   else if(k==5){ float f=max(dot(n,vec3(0.,.85,.53)),0.); o=vec4(fog(mix(c*mix(.86,1.12,uDark),vec3(1.),pow(f,5.)*mix(.34,.75,uDark)),vW),1.); return; }
-  if(vW.y>-.01) c*=mix(.80,1.,smoothstep(0.,.55,vW.y)); else c*=clamp(1.+vW.y*.22,.12,1.);
+  if(vW.y>-.01) c*=mix(.80,1.,smoothstep(0.,.55,vW.y)); else c*=clamp(1.+vW.y*.22*uDeep,.12,1.);
   o=vec4(fog(lit(c,n,shade(vL)),vW),1.); }`;
 const GVERT = HEAD + `
 uniform mat4 uVP, uL; uniform vec4 uCam; uniform float uTop; out vec3 vW; out vec4 vL; void main(){ vec2 q=vec2((gl_VertexID&1)*2-1, (gl_VertexID>>1)*2-1)*uCam.w*1.1; vW=vec3(uCam.x+q.x,uTop,uCam.z+q.y); vL=uL*vec4(vW.x,vW.y+.03,vW.z,1.); gl_Position=uVP*vec4(vW,1.); }`;
@@ -144,7 +146,7 @@ export class Scene {
     const s = this.sun, S = this.span, tx = 2 * S / SHN, eye = [s[0] * 60, s[1] * 60, s[2] * 60], V = look(eye, [0, 0, 0]), a = this.at, lx = V[0] * a[0] + V[4] * a[1] + V[8] * a[2], ly = V[1] * a[0] + V[5] * a[1] + V[9] * a[2]; V[12] -= Math.round(lx / tx) * tx; V[13] -= Math.round(ly / tx) * tx; const L = mul(ortho(S, 1, 160), V);
     gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.disable(gl.BLEND); gl.enable(gl.CULL_FACE); gl.bindFramebuffer(gl.FRAMEBUFFER, sh.f); gl.viewport(0, 0, SHN, SHN); gl.clear(gl.DEPTH_BUFFER_BIT); gl.useProgram(P.s.p); gl.uniformMatrix4fv(P.s.u.uVP, false, L); gl.disable(gl.CULL_FACE); draw(['tube', 'rim', 'halo']);
     gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, w, h); const bg = rgb(T.bg); gl.clearColor(bg[0], bg[1], bg[2], 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-    const common = p => { const u = p.u; gl.useProgram(p.p); gl.uniformMatrix4fv(u.uVP, false, this.vp); gl.uniformMatrix4fv(u.uL, false, L); gl.uniform3fv(u.uSun, s); gl.uniform3fv(u.uFog, bg); gl.uniform4f(u.uCam, a[0], a[1], a[2], this.far); gl.uniform1f(u.uDark, T.dark ? 1 : 0); gl.uniform1f(u.uTx, 1 / SHN); if (u.uBend) gl.uniform3fv(u.uBend, this.bend ?? [0, 0, 0]); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, sh.t); gl.uniform1i(u.uSh, 0); return u; };
+    const common = p => { const u = p.u; gl.useProgram(p.p); gl.uniformMatrix4fv(u.uVP, false, this.vp); gl.uniformMatrix4fv(u.uL, false, L); gl.uniform3fv(u.uSun, s); gl.uniform3fv(u.uFog, bg); gl.uniform4f(u.uCam, a[0], a[1], a[2], this.far); gl.uniform1f(u.uDark, T.dark ? 1 : 0); gl.uniform1f(u.uTx, 1 / SHN); gl.uniform1f(u.uDeep, this.deep ?? 1); if (u.uBend) gl.uniform3fv(u.uBend, this.bend ?? [0, 0, 0]); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, sh.t); gl.uniform1i(u.uSh, 0); return u; };
     const G = this.ground, ground = () => {
       const u = common(P.g); gl.uniform3fv(u.uEye, this.eye); gl.uniform1f(u.uR, G.R); gl.uniform1f(u.uTop, G.top); gl.uniform1i(u.uMode, G.mode); gl.uniform3fv(u.uA, G.a); gl.uniform3fv(u.uB, G.b); gl.uniform1i(u.uHoles, G.holes.length); gl.uniform1i(u.uOwn, 1);
       if (G.holes.length) { gl.uniform4fv(u.uH, G.holes.flatMap(o => [o.x, o.z, o.r, o.w])); gl.uniform3fv(u.uHC, G.holes.flatMap(o => o.c)); } if (G.mode === 2 && this.own) { gl.uniform3fv(u.uPal, G.pal.flat()); gl.uniform1f(u.uCell, G.cell / FINE); gl.uniform1f(u.uN, this.n); gl.uniform1f(u.uPx, 2 * Math.tan(.36) / h); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, this.fine); } gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);

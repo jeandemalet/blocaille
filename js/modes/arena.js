@@ -52,11 +52,11 @@ export class Arena {
   constructor(g, k, R, boost) { this.g = g; this.k = k; this.R0 = this.R = R; this.sc = new Scene(); this.th = new Thumb(g, boost); this.cam = null; this.span = 11; this.tag = []; this.said = 0; this.bits = []; this.q = Math.min(2, globalThis.devicePixelRatio || 1); this.lag = .016; }
   down(p) { this.th.down(p); } move(p) { this.th.move(p); } up(p) { this.th.up(p); } key(e) { this.th.key(e); } cancel() { this.th.off(); }
   close() { this.sc.close(); }
-  col(id) { return PAL[SLOT[id]]; }
+  col(id) { return PAL[SLOT[id] ?? 8]; }
   tell(f) { const n = performance.now(); if (n - this.said < SEND) return; this.said = n; f(); }
   /** Prépare l'image : la caméra glisse vers (x, z), à une largeur de vue donnée. */
   shoot(x, z, span, dt, pitch = 1.02) {
-    this.lag = lerp(this.lag, dt, .03); if (this.lag > .0225 && this.q > 1.01) { this.q = Math.max(1, this.q - .3); this.lag = .016; } // image allégée si le téléphone peine
+    this.lag = lerp(this.lag, dt, .03); if (this.tight) span = this.tight; if (!this.demo && this.lag > .0225 && this.q > 1.01) { this.q = Math.max(1, this.q - .3); this.lag = .016; } // image allégée si le téléphone peine
     const { W, H } = this.g, k = this.cam ? Math.min(1, dt * 7) : 1; this.cam ??= { x, z }; this.cam.x = lerp(this.cam.x, x, k); this.cam.z = lerp(this.cam.z, z, k); this.span = lerp(this.span, span, Math.min(1, dt * 2.5)); const d = Math.max(this.span / (W / H), this.span) / .753; this.sc.view(this.cam.x, 0, this.cam.z - d * .02, d, pitch, W, H); this.near = d * 1.05; this.sc.clear(); this.tag = [];
     const G = this.sc.ground; G.R = this.R; G.a = rgb(T.dark ? '#262A31' : '#F7F8F9'); G.b = rgb(T.dark ? '#333944' : '#CFD4DB'); this.sc.put('rim', 0, -2.4, 0, this.R * 2, 2.4, this.R * 2, rgb(T.dark ? '#1A1D22' : '#B4BAC4'), { b: 0 });
   }
@@ -69,7 +69,7 @@ export class Arena {
     for (const b of this.bits) { b.v -= 22 * dt; b.x += b.u * dt; b.z += b.w * dt; b.y += b.v * dt; if (b.y < 0 && Math.hypot(b.x, b.z) < this.R) { b.y = 0; b.v *= -.42; b.u *= .7; b.w *= .7; } b.r += b.o * dt; const z = b.s * Math.min(1, (b.m - b.l) * 4); this.sc.put('box', b.x, b.y, b.z, z, z, z, b.c, { b: z * .16, q: tilt(Math.cos(b.r), Math.sin(b.r), b.r * 1.7) }); }
   }
   finish(c) {
-    const g = this.g, A = g.area; if (!this.sc.render(c, this.q)) { text(c, 'Ce téléphone n\'affiche pas la 3D', g.W / 2, A.y + A.h / 2, 18, T.ink, { max: g.W - 40 }); }
+    const g = this.g, A = g.area; if (this.demo) return this.sc.render(c, this.q); if (!this.sc.render(c, this.q)) { text(c, 'Ce téléphone n\'affiche pas la 3D', g.W / 2, A.y + A.h / 2, 18, T.ink, { max: g.W - 40 }); }
     const best = g.ids.reduce((a, i) => (g.scores[i] ?? 0) > (g.scores[a] ?? 0) ? i : a, g.ids[0]); for (const [id, x, y, z] of this.tag) { const p = this.sc.spot(x, y, z), top = id === best && g.scores[id] > 0 && g.ids.length > 1; if (p.y < A.y || p.y > g.H) continue; const s = id !== g.id ? g.name(id) : g.t() < 4 ? 'Toi' : ''; if (!s && !top) continue; c.font = '700 14px Lexend, sans-serif'; const w = c.measureText(s).width + (s ? 16 : 11) + (top ? 20 : 0); c.globalAlpha = .92; c.fillStyle = COL[SLOT[id]]; rrect(c, p.x - w / 2, p.y - 12, w, 23, 7); c.fill(); c.globalAlpha = 1; const ink = SLOT[id] === 3 || SLOT[id] === 4 ? '#16181D' : '#fff'; if (top) { const X = p.x - w / 2 + 8, Y = p.y - 6; c.fillStyle = ink; c.beginPath(); for (const [a, b] of [[0, 1], [4, 5], [7.5, 0], [11, 5], [15, 1], [13.500, 11], [1.500, 11]]) c.lineTo(X + a, Y + b); c.fill(); } text(c, s, p.x + (top ? 10 : 0), p.y + .5, 14, ink, { w: 700 }); }
     const y = A.y - (g.land ? 8 : 12), e = g.land ? 18 : 34, f = c.createLinearGradient(0, y, 0, y + e); f.addColorStop(0, T.bg); f.addColorStop(1, T.bg + '00'); c.fillStyle = T.bg; c.fillRect(-20, -20, g.W + 40, y + 20.5); c.fillStyle = f; c.fillRect(-20, y, g.W + 40, e);
   }
