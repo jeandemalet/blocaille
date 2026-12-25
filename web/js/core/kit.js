@@ -107,7 +107,7 @@ export class Buzz {
   draw(c, dt, t) { if (!this.q) return; const n = performance.now(); this.paint(c, this.box, dt, n, ease.out(clamp((n - this.t) / 240, 0, 1)), t); if (n < this.stop) { const w = Math.min(220, this.g.W * .5) * (this.stop - n) / this.stun; box(c, this.g.W / 2 - w / 2, this.box.y + this.box.h - 8, w, 6, 3, COL[1]); } }
 }
 /** Robot d'une question commune. solve(q) donne la réponse ; slow et fast, le temps qu'il lui faut. */
-export const buzzBot = (make, solve, slow, fast, { seed = 8000, hard } = {}) => b => { let k = -1, a = null, when = 1e9; return { on(_, d) { if (d.e !== undefined) { when = 1e9; return; } if (d.k === undefined) return; k = d.k; const q = make(rng(mix(b.seed, seed + k)), k); a = solve(q, b.rng); when = Math.max(0, b.t()) + lerp(slow, fast, b.level) * (hard?.(q) ?? 1) * (.55 + b.rng() * .9); }, tick(t) { if (t > when && b.live()) { when = 1e9; b.send({ k, a }); } } }; };
+export const buzzBot = (make, solve, slow, fast, { seed = 8000, hard, hold } = {}) => b => { let k = -1, a = null, when = 1e9; return { on(_, d) { if (d.e !== undefined) { when = 1e9; return; } if (d.k === undefined) return; k = d.k; const q = make(rng(mix(b.seed, seed + k)), k); a = solve(q, b.rng); when = Math.max(0, b.t()) + (hold?.(q) ?? 0) + lerp(slow, fast, b.level) * (hard?.(q) ?? 1) * (.55 + b.rng() * .9); }, tick(t) { if (t > when && b.live()) { when = 1e9; b.send({ k, a }); } } }; };
 
 /** Les autres sur le même parcours : états datés [t, …], relus un peu en retard, valeurs interpolées. */
 export class Ghosts {
