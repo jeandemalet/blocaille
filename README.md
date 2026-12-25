@@ -25,7 +25,7 @@ Apple n'ouvre pas le Bluetooth aux jeux du web : un iPhone passe donc toujours p
 ## Les jeux
 
 <details>
-<summary><b>Arènes</b>, 22 jeux. Tout le monde sur le même terrain.</summary>
+<summary><b>Arènes</b>, 23 jeux. Tout le monde sur le même terrain.</summary>
 
 | Jeu | Règle |
 | --- | --- |
@@ -35,6 +35,7 @@ Apple n'ouvre pas le Bluetooth aux jeux du web : un iPhone passe donc toujours p
 | Toupies | Pousse les autres dehors. Les billes te font grossir, l'éclair te lance. Aussi : Dernier debout, Turbo. |
 | Boule de neige | Fais grossir ta boule, puis envoie les autres dans le vide. Aussi : Dernier debout, Turbo. |
 | Couronne | Garde la couronne sur ta tête. Un choc, et elle change de porteur. |
+| Butin | Ramasse des pièces et rapporte-les chez toi. Bouscule ceux qui en portent trop. |
 | Ballon | Pousse le ballon dans le but d'un autre. Garde le tien. |
 | Chars | Conduis d'un pouce, tire de l'autre. Les obus rebondissent une fois. Aussi : Dernier debout, Turbo. |
 | Escadrille | Donne le cap d'un pouce, l'avion tire tout seul. Un looping te sort d'affaire. Aussi : Dernier debout, Turbo. |
@@ -55,12 +56,13 @@ Apple n'ouvre pas le Bluetooth aux jeux du web : un iPhone passe donc toujours p
 </details>
 
 <details>
-<summary><b>Courses</b>, 17 jeux. On avance, on évite, et ça va de plus en plus vite.</summary>
+<summary><b>Courses</b>, 18 jeux. On avance, on évite, et ça va de plus en plus vite.</summary>
 
 | Jeu | Règle |
 | --- | --- |
 | Surf | Glisse : change de voie, saute, roule. Le temps tenu et les pièces font le score. |
 | Toboggan | Glisse jusqu'en bas le premier. Saute par-dessus le bord pour couper au plus court. |
+| Échasses | Glisse pour ramasser des cubes. Chaque mur en garde : garde-en toujours un. |
 | Pattes | Dessine des pattes à ton bloc. Elles tournent, il avance. Arrive le premier. |
 | Dunes | Appuie pour plonger dans les descentes, lâche pour t'envoler. Va le plus loin possible. |
 | Perles | Glisse pour guider ton collier. Un bloc coûte autant de perles que son nombre. |
@@ -126,15 +128,17 @@ Apple n'ouvre pas le Bluetooth aux jeux du web : un iPhone passe donc toujours p
 </details>
 
 <details>
-<summary><b>Adresse</b>, 18 jeux. Du rythme, des réflexes et un pouce qui ne tremble pas.</summary>
+<summary><b>Adresse</b>, 20 jeux. Du rythme, des réflexes et un pouce qui ne tremble pas.</summary>
 
 | Jeu | Règle |
 | --- | --- |
 | Mini-golf | Tire en arrière comme un lance-pierre, puis lâche. Le moins de coups possible. |
 | Quilles | Place la boule, puis lance-la d'un coup de doigt vers le haut. |
+| Billard | Tire en arrière, puis lâche. Vide la table avant les autres. |
 | Tranche | Tranche les fruits en l'air d'un coup de doigt. Jamais les bombes. |
 | Couteaux | Touche pour planter un couteau dans la bûche. Jamais sur un autre couteau. |
 | Canonnade | Glisse le chariot, il tire tout seul. Vide les boulets sans te faire toucher. |
+| Flipper | Un pouce par batteur. Garde la balle en jeu et vise les cibles. |
 | Paniers | Pousse le ballon vers le cercle d'un coup de doigt. |
 | Invasion | Glisse pour bouger, ça tire tout seul. Esquive ce qui tombe. |
 | Passerelle | Reste appuyé pour allonger la planche, lâche quand elle est à la bonne longueur. |
