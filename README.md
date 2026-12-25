@@ -1,6 +1,6 @@
 # Blocaille
 
-196 petits jeux à jouer à plusieurs, côte à côte, chacun sur son téléphone. Une manche dure une minute environ. De 1 à 6 joueurs, et des robots pour compléter.
+197 petits jeux à jouer à plusieurs, côte à côte, chacun sur son téléphone. Une manche dure une minute environ. De 1 à 6 joueurs, et des robots pour compléter.
 
 ![Le salon, Serpents, Territoire et Trou noir](docs/apercu.png)
 
@@ -25,7 +25,7 @@ Apple n'ouvre pas le Bluetooth aux jeux du web : un iPhone passe donc toujours p
 ## Les jeux
 
 <details>
-<summary><b>Arènes</b>, 33 jeux. Tout le monde sur le même terrain.</summary>
+<summary><b>Arènes</b>, 34 jeux. Tout le monde sur le même terrain.</summary>
 
 | Jeu | Règle |
 | --- | --- |
@@ -40,6 +40,7 @@ Apple n'ouvre pas le Bluetooth aux jeux du web : un iPhone passe donc toujours p
 | Cache-cache | Le chat ne voit que ce que sa lampe éclaire. Cache-toi derrière les murs. |
 | Contagion | Un malade touche, et tu l'es aussi. Reste sain le plus longtemps possible. |
 | Incognito | Personne ne sait qui tu es. Fais sonner les cloches, démasque les autres. Aussi : Le contrat, Le bal, Le gardien, La place se vide, La course. |
+| Le musée | Déguisé en objet, vole les joyaux dans le noir. Dans la lumière, ne bouge plus. |
 | Ballon | Pousse le ballon dans le but d'un autre. Garde le tien. |
 | Chars | Conduis d'un pouce, tire de l'autre. Les obus rebondissent une fois. Aussi : Dernier debout, Turbo. |
 | Escadrille | Donne le cap d'un pouce, l'avion tire tout seul. Un looping te sort d'affaire. Aussi : Dernier debout, Turbo. |
