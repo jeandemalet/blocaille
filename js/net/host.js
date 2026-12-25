@@ -12,12 +12,12 @@ export const newCode = () => Array.from({ length: 4 }, () => 'ABCDEFGHJKLMNPRSTU
 export class Host extends Emitter {
   /** memo : une partie que ce téléphone tenait encore il y a peu, rouverte sous le même code avec ses victoires. */
   constructor({ solo = false, memo = null } = {}) {
-    super(); this.code = memo?.code ?? newCode(); this.solo = solo; this.players = []; this.links = new Map(); this.phase = 'lobby'; this.sel = MODES[0].id; this.cup = null; this.past = new Map(memo?.past); this.cupN = 0; this.cupIn = null; this.fav = []; this.rounds = memo?.rounds ?? 0; this.born = memo?.born ?? Date.now().toString(36);
+    super(); this.code = memo?.code ?? newCode(); this.solo = solo; this.players = []; this.links = new Map(); this.phase = 'lobby'; this.sel = MODES[0].id; this.cup = null; this.past = new Map(memo?.past); this.cupN = 0; this.cupIn = null; this.fav = []; this.rounds = memo?.rounds ?? 0; this.born = memo?.born ?? Date.now().toString(36); this.done = new Map(memo?.done);
     this.clock = setInterval(() => this.tick(), 33);
   }
   now() { return performance.now(); }
   /** De quoi rouvrir la partie si le téléphone ferme la page. */
-  memo() { return { code: this.code, rounds: this.rounds, born: this.born, past: [...new Map([...this.past, ...this.players.filter(p => !p.bot).map(p => [p.pid, { wins: p.wins, pts: p.pts }])])] }; }
+  memo() { return { code: this.code, rounds: this.rounds, born: this.born, done: [...this.done], past: [...new Map([...this.past, ...this.players.filter(p => !p.bot).map(p => [p.pid, { wins: p.wins, pts: p.pts }])])] }; }
   /** Le téléphone dormait : les autres parlaient sans être entendus, leur silence ne compte pas. */
   woke(gap) { for (const l of this.links.values()) l.seen += gap; this.emit('woke', gap); }
   attach(link) {
@@ -36,10 +36,10 @@ export class Host extends Emitter {
     else if (m.t === 'rtt') p.rtt = Math.round(+m.v) || 0;
     else if (m.t === 'bye') this.drop(p.id);
   }
-  /** De une à cinq étoiles pour le jeu qui vient de finir. Le téléphone de l'hôte garde toutes les notes. */
+  /** De une à cinq étoiles pour un jeu fini, tout de suite ou plus tard. Le téléphone de l'hôte garde toutes les notes. */
   note(p, m) {
-    const s = Math.round(+m.s), end = this.end; if (this.phase !== 'end' || m.n !== end?.n || !(s >= 1 && s <= 5)) return;
-    const first = !p.noted; p.noted = true; this.emit('note', { r: `${this.born}.${m.n}.${p.id}`, m: end.m, s, p: p.name, d: Date.now() }); if (first) this.sync();
+    const s = Math.round(+m.s), end = this.done.get(m.n); if (!end?.who.includes(p.pid) || !(s >= 1 && s <= 5)) return;
+    this.emit('note', { r: `${this.born}.${m.n}.${end.who.indexOf(p.pid)}`, m: end.m, s, p: p.name, d: Date.now() }); if (this.phase === 'end' && m.n === this.end.n && !p.noted) { p.noted = true; this.sync(); }
   }
   /** Tous ceux qui sont là ont donné leur note. */
   noted() { return this.players.every(p => p.bot || !p.on || p.noted || !this.end?.rank.some(e => e.id === p.id)); }
@@ -108,6 +108,7 @@ export class Host extends Emitter {
       if (last && !this.cup.only && tie.length > 1 && tie.some(p => !p.bot)) { this.cup.only = tie.map(p => p.id); this.cup.modes.push(this.draw(1)[0]); last = false; } // à égalité en tête, un dernier jeu entre eux
     }
     else for (const e of end) { const p = this.players.find(p => p.id === e.id); if (p && e.place === 1 && end.length > 1 && !end.every(x => x.place === 1)) p.wins++; }
+    this.done.set(this.rounds, { m: mode, who: end.map(e => this.players.find(p => p.id === e.id)?.pid) }); if (this.done.size > 20) this.done.delete(this.done.keys().next().value);
     this.sync(); this.all(this.end = { t: 'end', n: this.rounds, m: mode, rank: end, last, wait: this.cup && !last ? 7000 : 0 }); // les points d'abord : le classement de la coupe les lit
     if (this.cup && !last) { let k = 0; const go = () => this.noted() || ++k > 8 ? this.next() : this.auto = setTimeout(go, 1000); this.auto = setTimeout(go, 7000); } // la suite attend un peu les notes
   }

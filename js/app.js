@@ -26,7 +26,7 @@ function h(sel, props, ...kids) {
   e.append(...kids.flat().filter(x => x !== null && x !== undefined && x !== false)); return e;
 }
 /** Les notes des joueurs, gardées par le téléphone de l'hôte : une par joueur et par manche, la dernière donnée compte. */
-const keepNote = e => { const l = store.get('notes', []).filter(x => x.r !== e.r); l.push(e); store.set('notes', l.slice(-4000)); };
+const keepNote = e => { e.f = full(byId(e.m)); const l = store.get('notes', []).filter(x => x.r !== e.r); l.push(e); store.set('notes', l.slice(-4000)); };
 const mean = v => v.toFixed(1).replace('.', ',');
 const tally = () => { const by = new Map(); for (const e of store.get('notes', [])) { const m = byId(e.m); if (m) by.set(e.m, [...by.get(e.m) ?? [], e]); } return [...by].map(([id, l]) => ({ m: byId(id), l, avg: l.reduce((a, e) => a + e.s, 0) / l.length })).sort((a, b) => b.avg - a.avg || b.l.length - a.l.length); };
 const of = n => (/^[aàâäeéèêëiîïoôöuùûü]/i.test(n) ? 'd\'' : 'de ') + n;
@@ -131,7 +131,7 @@ class App {
     const left = this.screen === 'lobby' ? ui.querySelector('.cats')?.scrollLeft : 0;
     this.show('lobby', h('main.screen.lobby',
       h('div.bar', ico(UI.back, () => this.leaveAsk(), 'Quitter'), r.solo ? h('h2', 'Contre les robots') : [h('span.code', r.code), h('span', { style: 'flex:1' }), h('button.btn', { style: 'min-height:46px;flex:none', onclick: () => { sfx('tap'); this.invite(); } }, h('span', { html: UI.qr, style: 'width:22px;height:22px' }), 'Inviter')]),
-      h('div.folk', folk), cats, h('div.modes', { onscroll: e => { this.top = e.target.scrollTop; } }, tiles),
+      h('div.folk', folk, this.debt()), cats, h('div.modes', { onscroll: e => { this.top = e.target.scrollTop; } }, tiles),
       !cup && sel.fam.at.length > 1 && h('div.kinds', sel.fam.at.map(m => h('button' + (m === sel ? '.on' : ''), { onclick: () => { sfx('tap'); buzz('tick'); pick(m); } }, m.label, marks(v => v === m)))),
       h('div.rule', cup ? `${r.cupN} jeux tirés au sort dans ${shelves.length > CATS.length - 1 && CATS.every(c => shelves.includes(c[0])) ? 'tous les rayons' : shelves.length > 1 ? 'ces rayons' : 'ce rayon'}, les points s'additionnent.` : [demo(sel.arena ? sel.fam.id : sel.id, 68), h('span', sel.rule + (sel.aim && r.players.length > 2 ? ' Touche la grille d\'un adversaire pour le viser.' : ''), store.get('best.' + sel.id) ? h('small', `Ton record : ${say(sel, store.get('best.' + sel.id))}`) : null), h('button.ico.heart' + (fav.includes(sel.fam.id) ? '.on' : '') + (this.beat ? '.beat' : ''), { html: UI.heart, ariaLabel: 'Préféré', ariaPressed: String(fav.includes(sel.fam.id)), onclick: () => { const on = fav.includes(sel.fam.id), l = on ? fav.filter(i => i !== sel.fam.id) : [sel.fam.id, ...fav]; store.set('fav', l); sfx(on ? 'tap' : 'pick'); buzz('click'); if (H) H.fav = l; const m = ui.querySelector('.modes'), y = m.scrollHeight - m.scrollTop; this.beat = !on; this.lobby(); this.beat = false; const n = ui.querySelector('.modes'); n.scrollTop = n.scrollHeight - y; } })]),
       H ? h('div.row', h('button.btn.cup' + (cup ? '.on' : ''), { onclick: () => { sfx('tap'); buzz('tick'); this.top = 0; const m = ui.querySelector('.modes'); if (m) m.scrollTop = 0; H.setCup({ 0: 3, 3: 5, 5: 8 }[r.cupN] ?? 0, store.get('cup', null)?.filter(i => i !== 'favoris' || fav.length) ?? null, fav); } }, h('span', { html: icon('coupe'), style: 'width:26px;height:26px' }), cup ? String(r.cupN) : 'Coupe'), btn(solo && !r.solo ? 'Jouer seul' : 'Jouer', () => H.play(), '.ink'))
@@ -156,26 +156,39 @@ class App {
     const card = h('div.card', h('div', lead > 5000 ? h('span', demo(m.mode, 148, true)) : h('span', { html: icon(m.mode, md.fam.id) }), h('section', r?.cup && h('small', r.cup.tie ? 'Départage' : `Jeu ${r.cup.i + 1} sur ${r.cup.n}`), h('h2', md.name), md.label !== md.name && md.fam.at.length > 1 && h('h3', md.label), h('p', md.rule)))); ui.append(card); sfx('swish', { vol: .6 });
     setTimeout(() => { card.classList.add('bye'); setTimeout(() => card.remove(), 220); }, Math.max(0, lead - 3150));
   }
-  /** La note du jeu qui vient de finir : cinq étoiles, un toucher suffit, et on peut changer d'avis. */
-  stars(n, md) {
-    const box = h('div.stars', { role: 'group', ariaLabel: 'Ta note' }), who = h('div.voters'), r = () => this.client?.room; let mine = 0;
-    const put = s => { mine = s; [...box.children].forEach((b, i) => { b.classList.toggle('on', i < s); b.style.setProperty('--w', i * 45 + 'ms'); b.ariaPressed = String(i + 1 === s); }); };
-    for (let s = 1; s <= 5; s++) box.append(h('button', { html: UI.star, ariaLabel: plural(s, 'étoile'), onclick: () => { if (s !== mine) { put(s); this.client.send({ t: 'note', n, s }); } sfx('pick', { vol: .5 + s * .1 }); buzz('click'); } }));
+  /** Cinq étoiles pour un jeu fini : un toucher suffit, et on peut changer d'avis. */
+  five(e, then) {
+    const box = h('div.stars', { role: 'group', ariaLabel: 'Ta note' }), put = s => [...box.children].forEach((b, i) => { b.classList.toggle('on', i < s); b.style.setProperty('--w', i * 45 + 'ms'); b.ariaPressed = String(i + 1 === s); });
+    for (let s = 1; s <= 5; s++) box.append(h('button', { html: UI.star, ariaLabel: plural(s, 'étoile'), onclick: () => { if (s !== e.s) { e.s = s; put(s); this.client?.send({ t: 'note', n: e.n, s }); } sfx('pick', { vol: .5 + s * .1 }); buzz('click'); then?.(); } }));
+    if (e.s > 0) put(e.s); return box;
+  }
+  /** Le plus récent des jeux finis que je n'ai pas encore notés. */
+  owed() { return this.due.find(e => !e.s); }
+  /** Sous le classement : le jeu qui vient de finir, puis ceux que l'on n'a pas eu le temps de noter. */
+  stars(e) {
+    const box = h('div.note'), who = h('div.voters'); let wait;
+    const draw = e => box.replaceChildren(h('p', 'Ta note pour ' + byId(e.m).name), this.five(e, () => { clearTimeout(wait); const o = this.owed(); if (o) wait = setTimeout(() => box.isConnected && draw(o), 1200); }), who); draw(e);
     // À plusieurs, un carré par joueur : plein quand il a noté
-    this.voters = () => { const l = r()?.players.filter(p => p.on && !p.bot) ?? []; who.replaceChildren(...(l.length > 1 ? l.map(p => h('u' + (p.noted ? '.on' : ''), { style: `--c:${colorOf(p.id)}` })) : [])); }; this.voters();
-    return h('div.note', h('p', 'Ta note pour ' + md.name), box, who);
+    this.voters = () => { const l = this.client?.room?.players.filter(p => p.on && !p.bot) ?? []; who.replaceChildren(...(l.length > 1 ? l.map(p => h('u' + (p.noted ? '.on' : ''), { style: `--c:${colorOf(p.id)}` })) : [])); }; this.voters(); return box;
+  }
+  /** Au salon : l'hôte a déjà enchaîné, la note reste à donner. */
+  debt() {
+    const e = this.owed(); if (!e) return null; const m = byId(e.m), box = h('div.owed'), next = () => { const n = this.debt(); n ? box.replaceWith(n) : box.remove(); }; let wait;
+    box.append(h('span', { html: icon(m.id, m.fam.id) }), h('b', m.fam.name), this.five(e, () => { clearTimeout(wait); wait = setTimeout(next, 900); }), h('button.ico', { html: UI.x, ariaLabel: 'Ne pas noter', onclick: () => { sfx('tap'); e.s = -1; next(); } })); return box;
   }
   /** Toutes les notes gardées sur ce téléphone, du jeu préféré au moins aimé, et de quoi les envoyer. */
   notes() {
     const l = tally(), text = `Notes de Blocaille ${VERSION}, ${new Date().toLocaleDateString('fr-FR')}, ${plural(l.reduce((a, g) => a + g.l.length, 0), 'note')}\n` + l.map(g => `${mean(g.avg)} ${full(g.m)} [${g.m.id}] ${g.l.map(e => e.p + ' ' + e.s).join(', ')}`).join('\n');
+    const by = g => { const o = new Map(); for (const e of g.l) o.set(e.p, [...o.get(e.p) ?? [], e.s]); return [...o].map(([p, s]) => p + ' ' + mean(s.reduce((a, b) => a + b) / s.length).replace(',0', '')).join(', '); };
     const send = async () => { sfx('tap'); if (native) return native.cmd({ c: 'share', text }); if (navigator.share) return navigator.share({ text }).catch(() => { }); try { await navigator.clipboard.writeText(text); this.toast('Notes copiées'); } catch { this.toast('Copie impossible sur ce navigateur'); } };
-    this.sheet(h('h2', 'Les notes'), h('div.tally', l.map(g => h('div', h('span', { html: icon(g.m.id, g.m.fam.id) }), h('b', full(g.m)), h('small', plural(g.l.length, 'note')), h('i', mean(g.avg)), h('em', { html: UI.star })))), btn('Envoyer les notes', send, '.ink', UI.share));
+    this.sheet(h('h2', 'Les notes'), h('div.tally', l.map(g => h('div', h('span', { html: icon(g.m.id, g.m.fam.id) }), h('section', h('b', full(g.m)), h('small', by(g))), h('i', mean(g.avg)), h('em', { html: UI.star })))), btn('Envoyer les notes', send, '.ink', UI.share));
   }
   results(m) {
     if (this.screen === 'end' && this.last?.n === m.n) return; if (this.game && m.n !== undefined && this.game.start.n !== m.n) { this.game.close(); this.game = null; }
     const mode = m.m ?? this.game?.start.mode ?? this.client.room.sel;
     this.last = m; this.sheetOff(); const r = this.client.room, me = this.client.id, H = this.host, name = i => r.players.find(p => p.id === i)?.name ?? '?', cup = r.cup, fin = cup && m.last;
     let l = m.rank; if (fin) { l = r.players.filter(p => p.on).map(p => ({ id: p.id, score: p.pts, place: 0 })).sort((a, b) => b.score - a.score); l.forEach((e, i) => { e.place = i && e.score === l[i - 1].score ? l[i - 1].place : i + 1; }); }
+    const owe = m.rank.some(e => e.id === me) && { n: m.n, m: mode, s: 0 }; if (owe) this.due = [owe, ...this.due.filter(e => !e.s && e.m !== mode)].slice(0, 4);
     // Record personnel : seulement là où le score se compare d'une manche à l'autre
     const mine = m.rank.find(e => e.id === me), key = 'best.' + mode, was = store.get(key), better = !fin && mine && this.game && md0(this.game.mode) && mine.score > (was ?? 0); if (better) store.set(key, mine.score);
     const shot = id => { const G = this.game; if (fin || !G?.mode.mini) return null; const m = id === me ? G.snapped : G.mini[id], s = 40, k = Math.min(3, devicePixelRatio || 1), cv = h('canvas.shot', { width: s * k, height: s * k }), c = cv.getContext('2d'); c.scale(k, k); try { G.grid(c, m, 0, 0, s, id); } catch { return null; } return cv; };
@@ -186,7 +199,7 @@ class App {
     const el = h('main.screen.end', h('div', fin && h('div', { html: icon('coupe'), style: 'width:110px;height:110px;margin:0 auto 14px' }), h('h1', title), !fin && h('h3', full(md))),
       h('div.rank', l.map((e, i) => line(e, l, i * 90, shot(e.id), better && was && e.id === me && h('em', 'Record'), h('i', fin ? pts(e.score) : md.last ? '' : say(md, e.score)), cup && !fin && h('small', '+' + e.pts)))),
       cup && !fin && h('div.dots', Array.from({ length: cup.n }, (_, i) => h('u' + (i <= cup.i ? '.on' : '')))),
-      m.rank.some(e => e.id === me) && this.stars(m.n, md),
+      owe && this.stars(owe),
       H ? h('div.stack', cup ? btn(fin ? 'Retour au salon' : 'Jeu suivant', () => fin ? H.lobby() : H.next(), '.ink') : [btn('Rejouer', () => H.next(), '.ink'), h('div.row', btn('Autre jeu', () => H.lobby()), btn('Au hasard', () => H.surprise(store.get('played', []))))]) : h('div.wait', cup && !fin ? 'La suite arrive' : 'À l\'hôte de choisir la suite'));
     this.show('end', el); if (won && !draw && l.length > 1) this.party(el, fin ? 64 : 26);
     // En coupe, le résultat du jeu laisse la place au total : chacun glisse à son rang
@@ -239,7 +252,7 @@ class App {
 
   // --- Partie ---
   listen(c) {
-    this.client = c;
+    this.client = c; this.due = [];
     c.on('in', () => { ui.querySelector('.lost')?.remove(); });
     clearInterval(this.mark); if (!this.host) this.mark = setInterval(() => c === this.client && c.code && store.set('last', { code: c.code, t: Date.now() }), 4000);
     c.on('room', () => this.voters?.());

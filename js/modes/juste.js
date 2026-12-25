@@ -181,22 +181,6 @@ export const place = make({
   guess: (q, e, r) => [clamp(q.l[q.i][0] + e * 9, 4, 96), clamp(q.l[q.i][1] + slip(r) * 7, 4, 96)].map(r1), think: (q, a, r) => seeP(q) + 1.2 + r() * 2.5, film: [{ l: [[22, 26, 2], [72, 20, 3], [58, 62, 1], [20, 78, 5]], i: 2 }, t => { const k = ease.io(clamp((t - 2.9) / .7, 0, 1)); return t < 2.8 ? null : [lerp(50, 62, k), lerp(50, 67, k)]; }, 3.9],
 });
 
-/* ---------- Tempo ----------
- * Quatre coups pour prendre le rythme, six à continuer seul. */
-const beat = (q, i) => .7 + i * q.p, TAPS = 6;
-export const tempo = make({
-  id: 'tempo', name: 'Tempo', rule: 'Écoute quatre coups, puis continue au même rythme.', time: 3, wait: q => 11 * q.p, cat: 'adresse',
-  how: 'Quatre coups donnent la mesure. À toi d\'en taper six de plus, exactement au même rythme, sans que rien ne t\'aide.',
-  art: P('M8.500 2.500H15.500L20 21.500H4Z', 'O') + L('M12 17L18.500 5', 'K', 2.4) + O(16.300, 9, 2.4, 'B'),
-  make: (r, k) => ({ p: Math.round([.62, .5, .84, .42, .7][k % 5] * r.range(.9, 1.12) * 1000) / 1000 }), title: (q, t) => t < beat(q, 3.4) ? 'Écoute' : 'Continue, six coups', truth: () => 'Qui a tenu la mesure ?',
-  mark(q, a) { let e = 0; for (let i = 0; i < TAPS; i++) e += a[i] === undefined || a[i] === null ? 1 : Math.min(1, Math.abs(a[i] - beat(q, 4 + i)) / q.p); return 100 - 150 * Math.max(0, e / TAPS - .025); },
-  tick(v, t) { const i = Math.floor((t - .7) / v.q.p); if (i >= 0 && i < 4 && i !== v.st.i) { v.st.i = i; v.st.b = performance.now(); v.g.sfx('count'); v.g.buzz('click'); } }, late: v => v.st.l?.length ? v.st.l : undefined,
-  down(v) { if (v.age < beat(v.q, 3.45)) return; const l = v.st.l ??= []; l.push(Math.round(v.age * 1000) / 1000); v.st.h = performance.now(); v.g.sfx('tap', { rate: 1.1 }); v.g.buzz('click'); if (l.length >= TAPS) v.say(l); },
-  play(c, q, a, t, v) { const n = performance.now(), i = Math.floor((t - .7) / q.p), pulse = v.demo ? Math.max(0, 1 - ((t - .7) % q.p) / .22) * (t > .7 ? 1 : 0) : Math.max(0, 1 - (n - (v.st.h ?? v.st.b ?? -1e6)) / 220), own = v.demo ? i > 3 : !!v.st.l, done = v.demo ? clamp(i - 3, 0, TAPS) : v.st.l?.length ?? 0; dot(c, 50, 42, 26 + pulse * 7, own ? mine(v) : T.ink); dot(c, 50, 42, 19 + pulse * 5, own ? shade(mine(v), .16) : T.sub); for (let j = 0; j < 4 + TAPS; j++) dot(c, 12 + j * 8.45, 88, j < 4 ? 2.6 : 3.2, j < 4 ? i >= j ? T.ink : T.line : j - 4 < done ? mine(v) : T.line); },
-  plate(c, q, a, k, col) { let s = 0, m = 0; for (let i = 0; i < TAPS; i++) { const x = 13 + i * 14.8; line(c, T.line, 2.2, [x, 26], [x, 62]); if (a[i] == null) continue; const d = (a[i] - beat(q, 4 + i)) / q.p; s += d; m++; dot(c, x + clamp(d, -.9, .9) * 14.8 * k, 44, 5, COL[col]); } s /= m || 1; text(c, m < TAPS ? 'Pas fini' : Math.abs(s) < .04 ? 'En mesure' : s < 0 ? 'Trop vite' : 'Trop lent', 50, 80, 12, T.ink, { w: 700 }); },
-  guess(q, e, r, err) { const p = q.p * (1 + e * .022); let t = beat(q, 4) + slip(r) * .03 * err; return Array.from({ length: TAPS }, () => { const v = Math.round(t * 1000) / 1000; t += p + slip(r) * .018 * err; return v; }); }, think: (q, a) => a.at(-1) + .05, film: [{ p: .5 }, () => [2.72, 3.2, 3.75, 4.2, 4.66, 5.15], 5.3],
-});
-
 /* ---------- Curling ----------
  * Lancer le palet d'un coup de doigt, pour qu'il s'arrête au centre. */
 const PY = d => 90 - d, slide = k => 1 - (1 - k) ** 2.2;
@@ -212,4 +196,4 @@ export const curling = make({
   plate(c, q, a, k, col) { ice(c, q); stone(c, 50, PY(a * slide(k)), col, a > 92 && k > .95 ? .5 : 1); },
   guess: (q, e) => r1(clamp(q.d + e * 9, 12, 100)), think: (q, a, r) => 1 + r() * 3, film: [{ d: 62 }, () => 58, 2.1],
 });
-export const OEIL = [trait, moitie, chrono, teinte, angle, baudruche, curling, tempo, equilibre, ligne, schema, place];
+export const OEIL = [trait, moitie, chrono, teinte, angle, baudruche, curling, equilibre, ligne, schema, place];

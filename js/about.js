@@ -25,7 +25,6 @@ const HOW = {
   piano: 'Les mêmes touches pour tous, au même instant, de plus en plus vite. Touche les courtes, tiens les longues jusqu\'au bout, suis les glissières sans lever le doigt. Une touche ratée ou à côté coûte une vie, et le dernier debout gagne.',
   'piano-course': 'Le clavier avance à ton rythme. Le premier à cent cinquante points gagne, mais une fausse note t\'arrête une seconde. Les autres montent sur le côté.',
   cascade: 'Échange deux formes voisines pour en aligner trois. Quatre donnent une fusée, un coude une bombe, cinq une étoile. Les armes et les cascades envoient des pierres chez un autre.',
-  ruche: 'Prends les cases à côté des tiennes. Celles des autres se prennent aussi, pour deux fois plus d\'énergie, et tout ce qui n\'est plus relié à une base tombe. Les losanges valent trois.',
   trainees: 'Tu avances sans t\'arrêter en laissant une trace qui s\'efface derrière toi, de plus en plus longue. Glisse pour tourner et coupe la route aux autres.',
   tour: 'L\'étage va et vient, touche pour le lâcher. Ce qui dépasse tombe et la tour s\'amincit. Raté, tu ne perds qu\'un étage.',
   'fusion-sprint': 'Le premier qui fabrique un bloc 256 gagne. Tu vois la grille des autres, chiffres compris, et qui s\'en approche.',
@@ -108,11 +107,6 @@ const D = {
     const S = [.5, .62, .4], hitAt = i => on(i, S[i], 11), p = Math.floor(t / 1.2), k = t % 1.2 / 1.2, A = hitAt(p), B = hitAt((p + 1) % 3); for (let i = 0; i < 3; i++) for (let u = 0; u < 5; u++) line(c, COL[DUO[i]], 5, on(i, .06 + u * .178, 1), on(i, .16 + u * .178, 1));
     for (let i = 0; i < 3; i++) { const w = (i - t / 1.2 + 3.5) % 3 - .5, x = S[i] + Math.sin(clamp(w, 0, 1) * 3.14) * .16; line(c, i ? COL[DUO[i]] : T.ink, 4, on(i, x - .11, 8), on(i, x + .11, 8)); } const x = lerp(A[0], B[0], k), y = lerp(A[1], B[1], k); box(c, 42, 54, 16, 16, 5, COL[3]); power(c, 'eclair', 50, 62, 5.6, '#16181D'); dot(c, x, y, 4.4, COL[DUO[p % 3]]); dot(c, x, y, 3, T.ink);
   }],
-  ruche: [4, (c, t) => {
-    const L = [[0, 2, 0, 0], [-2, 0, 1, 0], [2, -2, 2, 0], [0, 1, 0, .4], [-1, 0, 1, .55], [1, -1, 2, .7], [1, 1, 0, .9], [-1, 1, 0, 1.2], [-2, 1, 1, 1.35], [0, -1, 2, 1.5], [2, -1, 2, 1.7], [2, 0, 0, 1.9], [-1, -1, 1, 2.1], [1, 0, 0, 2.3], [0, 0, 0, 2.55], [-2, 2, 0, 2.7], [0, -2, 1, 2.8], [1, -2, 2, 2.9], [-1, 2, 0, 3]];
-    for (const [q, r, who, a] of L) { const x = 50 + (q + r / 2) * 18.5, y = 50 + r * 16; hexa(c, x, y, 9.9, T.cell); const k = a ? pop(t, a) : 1; if (k) hexa(c, x, y, 9.9 * k, COL[DUO[who]]); if (!q && !r) { c.fillStyle = k ? '#fff' : COL[3]; c.beginPath(); c.moveTo(x, y - 5); c.lineTo(x + 5, y); c.lineTo(x, y + 5); c.lineTo(x - 5, y); c.fill(); } }
-  }],
-
   tour: [4, (c, t) => {
     const F = [[25, 50, 5], [25, 50, 1], [30, 45, 3], [30, 39, 2], [34, 35, 6]], n = Math.min(4, 1 + Math.floor(t / 1.2)), k = (t % 1.2) / 1.2; box(c, 0, 90, 100, 10, 2, T.cell); for (let i = 0; i < n + 1 && i < F.length; i++) { const [x, w, col] = F[i], last = i === n, W = last ? F[i - 1][1] : w, X = last ? x + Math.sin(k * 9.4) * 26 * (1 - io(k, .4, .75)) - (i % 2 && i > 2 ? 0 : 0) : x; if (last && t > 3.6) break; box(c, last ? X : x, 76 - i * 15, W, 14, 1.5, COL[col]); }
     if (n > 2) { const p = t - 2.4, [x, w] = [69, 6]; box(c, x + p * 8, 31 + p * p * 160, w, 13, 1, COL[2]); } if (k > .7 && n < 4) tip(c, 84, 60, 1);
