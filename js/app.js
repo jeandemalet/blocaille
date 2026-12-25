@@ -73,10 +73,10 @@ class App {
   home() {
     this.sheetOff(); this.game?.close(); this.game = null; if (!document.hidden && !this.lan) this.finder.start();
     this.near = h('div.near'); this.drawNear(); const old = this.screen === 'home' ? ui.querySelector('.home')?.scrollTop : 0;
-    const L = [...'BLOCAILLE'], col = [2, 1, 3, 5, 4, 6, 7, 2, 1], boot = document.querySelectorAll('.boot .logo b')[2], was = this.seen ? null : boot ? boot.getAnimations()[0]?.currentTime ?? null : 0; this.seen = true; // le logo de la page, déjà en train de tomber, continue sa chute
+    const L = [...'BLOCAILLE'], col = [2, 1, 3, 5, 4, 6, 7, 2, 1], boot = document.querySelectorAll('.boot .logo b')[2], drop = boot?.getAnimations()[0], since = drop?.startTime, fall = !this.seen && (!boot || drop); this.seen = true;
     const up = this.update;
     this.show('home', h('main.screen.home', h('section.hero',
-      h('div.logo', { role: 'img', ariaLabel: 'Blocaille' }, L.map((c, i) => h('b', { style: `background:${COL[col[i]]};color:${col[i] === 3 || col[i] === 4 ? '#16181D' : '#fff'};` + (was === null ? 'animation:none' : `animation-delay:${(2 - (i / 3 | 0)) * 130 + i % 3 * 55 - Math.round(was)}ms`) }, c))),
+      h('div.logo', { role: 'img', ariaLabel: 'Blocaille' }, L.map((c, i) => h('b', { style: `background:${COL[col[i]]};color:${col[i] === 3 || col[i] === 4 ? '#16181D' : '#fff'};` + (fall ? `animation-delay:${(2 - (i / 3 | 0)) * 130 + i % 3 * 55}ms` : 'animation:none') }, c))),
       this.near,
       h('div.stack',
         up?.state === 'new' && btn(`Installer la version ${up.version}`, () => native.cmd({ c: 'update' }), '', UI.down), up?.state === 'load' && h('div.wait', { style: 'min-height:40px' }, `Téléchargement ${Math.round(up.part * 100)} %`), up?.state === 'fail' && btn(up.why + ', réessayer', () => native.cmd({ c: 'update' })),
@@ -88,6 +88,7 @@ class App {
         ico(this.vib ? UI.vib : UI.novib, () => { this.vib = !this.vib; store.set('vib', this.vib); setHaptic(this.vib); buzz('heavy'); this.home(); }, 'Vibrations'),
         ico(this.sound ? UI.sound : UI.mute, () => { this.sound = !this.sound; store.set('sound', this.sound); setSound(this.sound); sfx('done'); this.home(); }, 'Sons')),
       h('button.more', { onclick: () => { sfx('tap'); ui.querySelector('.games').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); } }, `Les ${GAMES.length} jeux`, h('span', { html: UI.more }))), this.games()));
+    if (since != null) for (const b of ui.querySelectorAll('.logo b')) for (const a of b.getAnimations()) a.startTime = since; // le logo de la page tombait déjà : il continue sa chute
     if (old) ui.querySelector('.home').scrollTop = old;
   }
   /** Tous les jeux, montrés et expliqués ; un toucher lance une manche d'essai contre des robots. */
