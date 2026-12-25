@@ -117,7 +117,8 @@ export class Host extends Emitter {
 /** Une manche côté hôte : relais des messages, scores, éliminations, fin. */
 class Round {
   constructor(host, mode, who, n) {
-    this.h = host; this.mode = mode; this.n = n; this.seed = newSeed(); this.at = host.now() + LEAD; this.secs = mode.secs ?? 0; this.ids = who.map(p => p.id);
+    this.h = host; this.mode = mode; this.n = n; this.seed = newSeed(); this.at = host.now() + LEAD + (host.prev === mode.id ? 0 : 1600); host.prev = mode.id; // un jeu nouveau : le temps de lire la règle
+    this.secs = mode.secs ?? 0; this.ids = who.map(p => p.id);
     this.score = {}; this.outs = []; this.fin = new Set(); this.jobs = []; this.gone = new Set(); this.k = 0; this.log = []; for (const i of this.ids) this.score[i] = 0;
     this.start = { t: 'start', n, mode: mode.id, seed: this.seed, at: this.at, secs: this.secs, who: this.ids };
     const s = this.s = {

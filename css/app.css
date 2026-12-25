@@ -137,10 +137,11 @@ svg { display: block; width: 100%; height: 100%; }
 .card.bye { opacity: 0; transform: scale(1.06); }
 .card div { background: var(--ink); color: var(--bg); border-radius: 24px; padding: 28px 24px; width: min(100%, 330px); text-align: center; animation: pop .3s cubic-bezier(.3, 1.4, .5, 1); }
 .card svg { width: 84px; height: 84px; margin: 0 auto 16px; }
+.card .demo { margin: 0 auto 18px; background: var(--bg); border-radius: 18px; }
 .card h2 { font-size: 32px; font-weight: 800; line-height: 1.05; }
 .card h3 { font-size: 19px; font-weight: 600; margin-top: 4px; opacity: .75; }
 .card p { margin-top: 10px; font-size: 17px; text-wrap: balance; }
-.card small { display: block; font-size: 15px; font-weight: 600; opacity: .7; margin-bottom: 14px; }
+.card small { display: block; font-size: 15px; font-weight: 600; opacity: .7; margin-bottom: 4px; }
 
 /* Résultats */
 .end { justify-content: center; gap: 22px; }
@@ -185,8 +186,8 @@ svg { display: block; width: 100%; height: 100%; }
   .lobby .cats { grid-area: 1 / 2; margin: 0 0 8px; padding: 0; align-self: center; } .lobby .modes { grid-area: 2 / 2 / 5 / 3; } .lobby:has(> .kinds) .modes { grid-row-end: 4; } .lobby > .kinds { grid-area: 4 / 2; align-self: end; }
   .end { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); grid-template-rows: 1fr auto auto 1fr; align-content: center; column-gap: clamp(22px, 5vw, 64px); row-gap: 16px; max-width: 900px; }
   .end > :first-child { grid-area: 1 / 1; align-self: end; } .end .rank { grid-area: 1 / 2 / 5 / 3; align-self: center; } .end .dots { grid-area: 2 / 1; } .end > .stack, .end > .wait { grid-area: 3 / 1; }
-  .card div { width: min(100%, 470px); display: grid; grid-template-columns: 92px 1fr; column-gap: 22px; text-align: left; align-content: center; padding: 24px 26px; }
-  .card div > * { grid-column: 2; } .card span { grid-area: 1 / 1 / 6 / 2; align-self: center; } .card svg { width: 92px; height: 92px; margin: 0; } .card small { margin-bottom: 6px; }
+  .card div { width: min(100%, 510px); display: grid; grid-template-columns: auto 1fr; column-gap: 22px; text-align: left; align-items: center; padding: 24px 26px; }
+  .card svg { width: 92px; height: 92px; margin: 0; } .card .demo { margin: 0; }
   .sheet { border-radius: 22px; margin: auto; padding: 22px 24px; max-width: 600px; } @keyframes up { from { transform: translateY(24px); opacity: 0; } }
   .invite { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 26px; align-items: center; } .invite .qr { grid-area: 1 / 1 / 9 / 2; width: min(64vh, 34vw, 290px); }
 }
