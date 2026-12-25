@@ -109,7 +109,7 @@ export class Ring extends Arena {
   end(c, dots = this.dots(), under) { const g = this.g, m = this.me; this.finish(c); if (this.demo) return; this.map(c, dots, under); this.th.draw(c, !m || m.cd <= 0); if (m && !m.on && this.wait) this.back(c, this.by, this.wait); }
 }
 /** Vignette d'une arène : le vrai jeu, joué par des robots. mode() rend le jeu, n le nombre de joueurs, me celui qu'on suit. */
-export const reel = (mode, { n = 3, secs = 8, seed = 11, span = 0 } = {}) => {
+export const reel = (mode, { n = 3, secs = 8, seed = 11, span = 0, from = .4 } = {}) => {
   let v = null, X = null, was = 1e9; const none = () => { }, make = () => {
     v?.close?.(); const m = mode(), ids = [...Array(n).keys()], outs = [], jobs = [], bots = {}, score = Object.fromEntries(ids.map(i => [i, 0])); let clock = 0, wall = 0, L; const alive = () => ids.filter(i => !outs.includes(i)), q = [], say = (f, d) => { for (const i of ids) if (i !== f) bots[i].on?.(f, d); if (f !== 1) v.on?.(f, d); };
     const s = { ids, seed, rng: rng(mix(seed, 77)), at: 0, now: () => clock, t: () => clock / 1000, all: d => say(-1, d), to: (i, d) => { bots[i].on?.(-1, d); if (i === 1) v.on?.(-1, d); }, set: (i, x) => { score[i] = x; }, add: (i, x) => { score[i] += x; }, score, out: i => { if (!outs.includes(i)) { outs.push(i); L.lost?.(i); } }, alive, after: (e, f) => jobs.push([clock + e * 1000, f]), end: none };
@@ -118,6 +118,6 @@ export const reel = (mode, { n = 3, secs = 8, seed = 11, span = 0 } = {}) => {
     v = m.client(g); v.demo = true; if (span) v.tight = span; v.layout?.(); L = m.server(s); L.init?.();
     X = { to(t) { while (clock + 33 <= t * 1000) { clock += 33; wall = clock; for (const j of jobs.splice(0)) j[0] <= clock ? j[1]() : jobs.push(j); L.tick?.(clock / 1000); for (const i of alive()) bots[i].tick?.(clock / 1000); for (const [i, d, all] of q.splice(0)) all ? say(i, d) : L.on?.(i, d); } wall = t * 1000; } };
   };
-  return [secs, (c, t) => { const t1 = t + .4; if (t1 < was) { make(); was = 0; } const far = t1 - was > .3; X.to(t1); v.q = c.getTransform().a; if (far) v.cam = null; v.draw(c, far ? .016 : t1 - was, t1); was = t1; }];
+  return [secs, (c, t) => { const t1 = t + from; if (t1 < was) { make(); was = 0; } const far = t1 - was > .3; X.to(t1); v.q = c.getTransform().a; if (far) v.cam = null; v.draw(c, far ? .016 : t1 - was, t1); was = t1; }];
 };
 export { Arena, kinds, radius, seat, turn, tint, TAU, T, COL, SLOT, text, clamp, lerp };
