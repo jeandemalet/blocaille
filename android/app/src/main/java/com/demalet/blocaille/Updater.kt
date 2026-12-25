@@ -7,6 +7,7 @@ import android.content.Intent
 import android.content.pm.PackageInstaller
 import android.net.Uri
 import android.os.Build
+import android.os.SystemClock
 import android.provider.Settings
 import android.util.Log
 import androidx.core.content.FileProvider
@@ -28,13 +29,19 @@ class Updater(private val ctx: Context, private val tell: (JSONObject) -> Unit) 
 
     init { live = this }
 
-    fun check() = thread(name = "maj") {
+    private var seen = -DELAY
+    /** Au lancement et à chaque retour au premier plan : une application gardée ouverte voit aussi les nouvelles versions. */
+    fun check() {
+        val t = SystemClock.elapsedRealtime(); if (busy || t - seen < DELAY) return; seen = t
+        thread(name = "maj") { look() }
+    }
+    private fun look() {
         try {
             val c = (URL(GIT + "latest/download/latest.json").openConnection() as HttpURLConnection).apply { connectTimeout = 10_000; readTimeout = 15_000; setRequestProperty("User-Agent", "Blocaille") }
             val o = JSONObject(try { c.inputStream.use { String(it.readBytes()) } } finally { c.disconnect() }); val n = Next(o.getString("version"), o.getString("file"), o.getString("sha256"), o.getLong("size"))
             require(Regex("[0-9a-f]{64}").matches(n.sha) && n.size in 1..(100L shl 20) && Regex("Blocaille[A-Za-z0-9._-]{0,60}\\.apk").matches(n.file) && Regex("[0-9.]{1,20}").matches(n.version))
-            if (o.getInt("versionCode") > BuildConfig.VERSION_CODE) { next = n; say("new") }
-        } catch (e: Exception) { Log.i(LanHost.TAG, "maj : ${e.message}") }
+            if (o.getInt("versionCode") > BuildConfig.VERSION_CODE && !busy && n.version != next?.version) { next = n; ready = null; say("new") }
+        } catch (e: Exception) { seen = -DELAY; Log.i(LanHost.TAG, "maj : ${e.message}") }
     }
     /** Dernier état connu : la page qui s'ouvre après la réponse de GitHub le redemande. */
     @Volatile var last: JSONObject? = null; private set
@@ -71,7 +78,7 @@ class Updater(private val ctx: Context, private val tell: (JSONObject) -> Unit) 
         PackageInstaller.STATUS_FAILURE_STORAGE -> say("fail", why = "Plus assez de place")
         else -> say("fail", why = "Installation refusée")
     }
-    companion object { const val GIT = "https://github.com/jeandemalet/blocaille/releases/"; var live: Updater? = null }
+    companion object { const val GIT = "https://github.com/jeandemalet/blocaille/releases/"; private const val DELAY = 60_000L; var live: Updater? = null }
 }
 class InstallReceiver : BroadcastReceiver() {
     override fun onReceive(c: Context, i: Intent) { @Suppress("DEPRECATION") Updater.live?.answer(i.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE), i.getParcelableExtra(Intent.EXTRA_INTENT)) }

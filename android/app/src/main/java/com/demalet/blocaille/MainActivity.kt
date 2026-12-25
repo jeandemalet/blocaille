@@ -68,7 +68,6 @@ class MainActivity : ComponentActivity() {
         near = Near(applicationContext, { w, host, ref -> opened(w, host, ref) }, ::got, ::gone, { ref, c, n -> emit(JSONObject().put("e", "found").put("via", "bt").put("ref", ref).put("code", c).put("name", n)) }, { emit(JSONObject().put("e", "lost").put("ref", it)) }, ::failed)
         code = codeOf(intent); build()
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) { override fun handleOnBackPressed() { if (page == null) finish() else emit(JSONObject().put("e", "back")) } })
-        updater.check()
     }
 
     @SuppressLint("SetJavaScriptEnabled")
@@ -178,7 +177,7 @@ class MainActivity : ComponentActivity() {
 
     private fun codeOf(i: Intent?) = i?.data?.takeIf { it.scheme == "blocaille" }?.lastPathSegment?.uppercase()?.takeIf { Regex("[A-Z]{4}").matches(it) }
     override fun onNewIntent(i: Intent) { super.onNewIntent(i); codeOf(i)?.let { emit(JSONObject().put("e", "link").put("code", it)) } }
-    override fun onResume() { super.onResume(); updater.front = true }
+    override fun onResume() { super.onResume(); updater.front = true; updater.check() }
     override fun onPause() { super.onPause(); updater.front = false }
     override fun onWindowFocusChanged(on: Boolean) { super.onWindowFocusChanged(on); if (on) bars() }
     override fun onDestroy() { quiet(); near?.unhost(); near?.unscan(); super.onDestroy() }
