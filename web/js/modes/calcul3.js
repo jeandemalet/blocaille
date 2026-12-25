@@ -40,7 +40,7 @@ const suiteQ = (r, i) => {
   return { l: l.slice(0, 4), ...four(r, l[4], (r, v) => v + r.pick([1, -1, 2, -2, d, -d, 3, 4]), 0) };
 };
 export const suite = {
-  id: 'suite', name: 'La suite', cat: 'calcul', rule: 'Quatre nombres qui se suivent : lequel vient après ?', secs: 70,
+  id: 'suite', name: 'La suite', shy: true, cat: 'calcul', rule: 'Quatre nombres qui se suivent : lequel vient après ?', secs: 70,
   how: 'Deux, quatre, six, huit, et ensuite ? Des suites qui montent, qui descendent, qui doublent ou qui s\'additionnent. Trouve la règle et touche le nombre qui vient après.',
   art: Q(1, 15, 6, 'B') + Q(6.8, 11, 6, 'B') + Q(12.6, 7, 6, 'B') + Q(17.6, 1.5, 6, 'O') + L('M1.500 23H22.500', 'K', 1.8),
   demo: [3.4, (c, t) => { [2, 4, 6, 8].forEach((v, i) => cell(c, 5 + i * 18, 26 + (1 - pop(t, .1 + i * .15)) * 8, 18, v, { k: pop(t, .1 + i * .15) })); const ok = t > 2.2; gem(c, 77, 26, 18, ok ? 10 : '?', ok ? 2 : 8, pop(t, .8)); ['12', '9', '10', '11'].forEach((s, j) => cell(c, 7 + j * 22, 66, 21, s, { col: ok && j === 2 ? COL[2] : T.cell, ink: ok && j === 2 ? '#fff' : T.ink })); if (t > 1.2 && t < 2.6) tip(c, 61.5, 78, k01(t, 1.9, 2.15)); }],

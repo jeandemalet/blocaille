@@ -36,7 +36,7 @@ svg { display: block; width: 100%; height: 100%; }
 .games { max-width: 560px; margin: 0 auto; padding: calc(var(--t) + 26px) calc(var(--r) + 18px) calc(var(--b) + 40px) calc(var(--l) + 18px); }
 .games h2 { font-size: 27px; font-weight: 800; line-height: 1.1; text-wrap: balance; }
 .games h2:not(:first-child) { margin-top: 44px; }
-.hunt { width: 100%; max-width: 560px; margin: 0 auto; } .here { box-shadow: 0 0 0 3px var(--ink); }
+.hunt { width: 100%; max-width: 560px; margin: 0 auto; } .hunt + .hunt { margin-top: 10px; } .here { box-shadow: 0 0 0 3px var(--ink); }
 .games > p { color: var(--sub); margin: 8px 0 18px; text-wrap: pretty; }
 .list { display: grid; gap: 10px; }
 .about { display: grid; grid-template-columns: 104px 1fr; gap: 16px; position: relative; align-items: center; text-align: left; background: var(--panel); border-radius: 16px; padding: 14px; transition: transform .09s; }
@@ -78,12 +78,17 @@ svg { display: block; width: 100%; height: 100%; }
 .bar h2 { flex: 1; font-size: 22px; font-weight: 800; }
 .bar .code { font-size: 24px; font-weight: 800; letter-spacing: .06em; }
 .folk { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px; }
-.chip { display: flex; align-items: center; gap: 9px; background: var(--panel); border-radius: 12px; padding: 7px 9px; min-height: 48px; text-align: left; min-width: 0; transition: transform .09s; }
+.chip { position: relative; display: flex; align-items: center; gap: 9px; background: var(--panel); border-radius: 12px; padding: 7px 9px; min-height: 48px; text-align: left; min-width: 0; transition: transform .09s; }
 .chip > span { width: 32px; height: 32px; border-radius: 7px; flex: none; display: grid; place-items: center; font-weight: 800; font-size: 15px; color: #fff; }
 .chip div { min-width: 0; line-height: 1.15; }
 .chip b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14.5px; font-weight: 700; }
 .chip small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--sub); font-size: 12px; font-weight: 500; }
-.chip.off { opacity: .4; }
+.chip.off { opacity: .4; } .chip.voted small { color: var(--ink); font-weight: 700; }
+.says { position: absolute; z-index: 5; left: 4px; bottom: calc(100% - 6px); display: flex; align-items: center; gap: 7px; padding: 5px 11px 5px 5px; border-radius: 11px; background: var(--ink); color: var(--bg); font-size: 14px; font-weight: 700; white-space: nowrap; pointer-events: none; transform-origin: 20px 100%; animation: says 4s linear both; }
+.says::after { content: ''; position: absolute; left: 14px; top: calc(100% - 6px); width: 11px; height: 11px; border-radius: 2px; background: inherit; transform: rotate(45deg); }
+.says span { display: grid; background: var(--panel); border-radius: 7px; padding: 3px; } .says svg { width: 22px; height: 22px; }
+.chip:nth-child(3n) .says { left: auto; right: 4px; transform-origin: calc(100% - 20px) 100%; } .chip:nth-child(3n) .says::after { left: auto; right: 14px; }
+@keyframes says { 0% { transform: scale(0); } 4% { transform: scale(1.1); } 7%, 92% { transform: none; opacity: 1; } 100% { transform: scale(.85); opacity: 0; } }
 @media (max-width: 350px) { .chip { gap: 6px; padding-inline: 6px; } .chip > span { width: 26px; height: 26px; font-size: 13px; } }
 .chip.add { justify-content: center; background: none; border: 2px dashed var(--line); color: var(--sub); font-size: 14px; font-weight: 600; gap: 4px; }
 .chip.add svg { width: 18px; height: 18px; flex: none; }
@@ -146,7 +151,7 @@ svg { display: block; width: 100%; height: 100%; }
 .card small { display: block; font-size: 15px; font-weight: 600; opacity: .7; margin-bottom: 4px; }
 
 /* Résultats */
-.end { justify-content: center; gap: 22px; }
+.end { justify-content: safe center; gap: 22px; }
 .end h1 { font-size: 38px; font-weight: 800; line-height: 1.05; text-align: center; text-wrap: balance; }
 .end h3 { text-align: center; font-size: 17px; font-weight: 600; color: var(--sub); margin-top: 4px; }
 .rank { display: flex; flex-direction: column; gap: 8px; }
@@ -167,12 +172,20 @@ svg { display: block; width: 100%; height: 100%; }
 .party u { position: absolute; top: -30px; aspect-ratio: 1; border-radius: 3px; animation: rain 2s cubic-bezier(.3, .2, .7, 1) both; }
 .party .f1 { border-radius: 50%; } .party .f2 { clip-path: polygon(50% 0, 100% 100%, 0 100%); }
 @keyframes rain { 85% { opacity: 1; } to { transform: translate(var(--x), 105vh) rotate(var(--a)); opacity: 0; } }
+.note p { text-align: center; font-size: 15.5px; font-weight: 600; color: var(--sub); text-wrap: balance; }
+.stars { display: flex; justify-content: center; } .stars button { width: 52px; height: 50px; padding: 7px 8px; color: var(--line); transition: color .12s var(--w, 0ms); touch-action: manipulation; }
+.stars svg { display: block; width: 100%; height: 100%; } .stars .on { color: var(--yellow); } .stars .on svg { animation: star .34s cubic-bezier(.3, 1.6, .5, 1) var(--w, 0ms) backwards; } .stars button:active { transform: scale(.88); }
+@keyframes star { from { transform: scale(.55) rotate(-18deg); } }
+.voters { display: flex; gap: 6px; justify-content: center; min-height: 12px; } .voters:empty { display: none; } .voters u { width: 12px; height: 12px; border-radius: 3px; border: 2px solid var(--c); transition: background .2s; } .voters .on { background: var(--c); }
+.tally { display: flex; flex-direction: column; gap: 2px; max-height: 52vh; overflow-y: auto; -webkit-overflow-scrolling: touch; } .tally div { display: flex; align-items: center; gap: 10px; min-height: 44px; font-size: 16px; }
+.tally span { width: 28px; height: 28px; flex: none; } .tally b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; } .tally small { flex: none; color: var(--sub); font-size: 13px; } .tally i { font-style: normal; font-weight: 800; margin-left: auto; font-variant-numeric: tabular-nums; } .tally em { width: 18px; height: 18px; flex: none; color: var(--yellow); } .tally svg { display: block; width: 100%; height: 100%; }
 .dots { display: flex; gap: 6px; justify-content: center; }
 .dots u { width: 16px; height: 16px; border-radius: 4px; background: var(--cell); } .dots u.on { background: var(--yellow); }
 
 .toast { position: fixed; left: 50%; bottom: calc(var(--b) + 100px); transform: translateX(-50%); background: var(--ink); color: var(--bg); padding: 13px 20px; border-radius: 13px; font-weight: 600; z-index: 9; width: max-content; max-width: 88vw; text-align: center; animation: pop .2s; }
 .home ~ .toast { bottom: calc(var(--b) + 12px); }
 .lost { position: fixed; inset: 0; z-index: 7; background: rgb(0 0 0 / .55); display: grid; place-items: center; color: #fff; font-size: 24px; font-weight: 800; }
+@media (max-height: 700px) and (max-aspect-ratio: 112/100) { .end { gap: 13px; } .end h1 { font-size: 30px; } .rank { gap: 5px; } .rank div { padding-block: 5px; font-size: 16px; } .rank div.win { padding-block: 8px; font-size: 18px; } .rank span { width: 30px; height: 30px; } .stars button { height: 44px; } }
 @media (max-height: 640px) { .hero { gap: 9px; } .logo { margin-top: 1vh; } .rule { margin: 4px 2px 7px; font-size: 14.5px; } .folk { margin-bottom: 9px; } .btn.ink, .cup, .wait { min-height: 54px; } .chip { min-height: 42px; padding: 4px 8px; } }
 
 /* En largeur : deux colonnes. Même seuil que game.js. */
@@ -187,8 +200,8 @@ svg { display: block; width: 100%; height: 100%; }
   .lobby { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.22fr); grid-template-rows: auto auto 1fr auto; column-gap: clamp(18px, 3vw, 44px); max-height: 760px; margin: auto; }
   .lobby .bar { grid-area: 1 / 1; } .lobby .folk { grid-area: 2 / 1; align-self: start; } .lobby .rule { grid-area: 3 / 1; margin: 0 0 12px; justify-content: flex-start; min-height: 0; } .lobby > .row, .lobby > .wait { grid-area: 4 / 1; }
   .lobby .cats { grid-area: 1 / 2; margin: 0 0 8px; padding: 0; align-self: center; } .lobby .modes { grid-area: 2 / 2 / 5 / 3; } .lobby:has(> .kinds) .modes { grid-row-end: 4; } .lobby > .kinds { grid-area: 4 / 2; align-self: end; }
-  .end { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); grid-template-rows: 1fr auto auto 1fr; align-content: center; column-gap: clamp(22px, 5vw, 64px); row-gap: 16px; max-width: 900px; }
-  .end > :first-child { grid-area: 1 / 1; align-self: end; } .end .rank { grid-area: 1 / 2 / 5 / 3; align-self: center; } .end .dots { grid-area: 2 / 1; } .end > .stack, .end > .wait { grid-area: 3 / 1; }
+  .end { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); grid-template-rows: 1fr auto auto auto 1fr; align-content: center; column-gap: clamp(22px, 5vw, 64px); row-gap: 16px; max-width: 900px; }
+  .end > :first-child { grid-area: 1 / 1; align-self: end; } .end .rank { grid-area: 1 / 2 / 6 / 3; align-self: center; } .end .note { grid-area: 2 / 1; } .end .dots { grid-area: 3 / 1; } .end > .stack, .end > .wait { grid-area: 4 / 1; }
   .card div { width: min(100%, 510px); display: grid; grid-template-columns: auto 1fr; column-gap: 22px; text-align: left; align-items: center; padding: 24px 26px; }
   .card svg { width: 92px; height: 92px; margin: 0; } .card .demo { margin: 0; }
   .sheet { border-radius: 22px; margin: auto; padding: 22px 24px; max-width: 600px; } @keyframes up { from { transform: translateY(24px); opacity: 0; } }
@@ -206,4 +219,4 @@ svg { display: block; width: 100%; height: 100%; }
 }
 @media (min-aspect-ratio: 112/100) and (max-width: 759px) { .lobby { grid-template-columns: 1fr 1.1fr; } .lobby .folk { grid-template-columns: 1fr 1fr; } .bar h2 { font-size: 18px; } }
 @media (min-aspect-ratio: 112/100) and (max-height: 345px) { .chip { min-height: 38px; padding: 3px 7px; } .chip > span { width: 27px; height: 27px; } .rule .demo { display: none; } .btn { min-height: 44px; font-size: 15.5px; } .btn.ink, .cup, .wait { min-height: 46px; } .hero { row-gap: 7px; } .foot .ico, .me { height: 40px; min-height: 40px; padding-block: 8px; } }
-@media (prefers-reduced-motion: reduce) { .logo b, .rank div, .sheet, .card div, .more span { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .logo b, .stars svg, .rank div, .sheet, .card div, .more span { animation: none; } }

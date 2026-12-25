@@ -217,6 +217,8 @@ Quand chacun a sa grille, celle des autres s'affiche en petit, en direct.
 
 La Coupe enchaîne 3, 5 ou 8 jeux tirés au sort et compte les points. On choisit les rayons où elle pioche, ou seulement ses jeux préférés, marqués d'un cœur. Entre deux jeux, le classement dit qui est en tête ; à égalité au bout, un dernier jeu départage les premiers.
 
+Après chaque manche, chacun note le jeu de une à cinq étoiles. Le téléphone de l'hôte garde les notes ; sur l'accueil, « Les notes » les montre et les envoie en texte.
+
 Le jeu se tient en hauteur ou en largeur, même en pleine manche. Il suit le thème clair ou sombre du téléphone, ou celui que tu choisis sur l'accueil.
 
 ## La latence
@@ -231,7 +233,7 @@ Aucun compte, aucune mesure d'audience, aucun serveur à moi. Quand Internet est
 
 - `web/` : tout le jeu, en modules JavaScript sans dépendance ni compilation. `js/net` relie les joueurs, `js/modes` contient les jeux, `js/core` le dessin, le relief (WebGL 2), le son et les pièces.
 - `android/` : l'application, qui embarque `web/` et ajoute le Wi-Fi local, le Bluetooth (Nearby Connections), le vibreur et les mises à jour.
-- `tests/` : manches de robots en temps simulé (`node tests/robots.mjs`), parties contre les robots, à trois navigateurs, puis entre deux Android et un navigateur, téléphone tourné et thème changé en pleine manche (`python tests/orientation.py`), gestes au hasard sur trois téléphones (`python tests/singe.py`), coupures répétées (`python tests/reprises.py`), total et départage de la Coupe (`python tests/coupe.py`), jeux vus par un spectateur (`python tests/regarde.py`), planches d'écrans et de vignettes.
+- `tests/` : manches de robots en temps simulé (`node tests/robots.mjs`), parties contre les robots, à trois navigateurs, puis entre deux Android et un navigateur, téléphone tourné et thème changé en pleine manche (`python tests/orientation.py`), gestes au hasard sur trois téléphones (`python tests/singe.py`), coupures répétées (`python tests/reprises.py`), total et départage de la Coupe (`python tests/coupe.py`), étoiles (`python tests/notes.py`), votes (`python tests/votes.py`), jeux vus par un spectateur (`python tests/regarde.py`), planches d'écrans et de vignettes.
 - `tools/release.py` : construit, signe et publie.
 
 Pour essayer sur un ordinateur : `python -m http.server -d web 8000`, puis `http://localhost:8000`.
