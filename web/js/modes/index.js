@@ -5,7 +5,7 @@ import { tour, dix, memoire } from './solo.js';
 import { cascade } from './cascade.js';
 import { pianos } from './piano.js';
 import { remparts } from './remparts.js';
-import { ruche, bluff } from './trio.js';
+import { bluff } from './trio.js';
 import { ronde } from './ronde.js';
 import { cible, balance } from './chiffres.js';
 import { passe, fusion, sprint, sursis, pif } from './plus.js';
@@ -56,7 +56,7 @@ export const CATS = [
 ];
 const IN = Object.fromEntries(Object.entries({
   arenes: 'serpents territoire trou remparts trainees', blocs: 'chute briques blocs partage fusion cascade silhouette', calcul: 'dix compte serpentin signe ordre monnaie ratures',
-  courses: 'surf toboggan pattes dunes perles traversee helice anneaux liane battement cube rebond vague averse voies envers tunnel', adresse: 'piano tour reflexe patate', tete: 'ruche bluff pif memoire demineur',
+  courses: 'surf toboggan pattes dunes perles traversee helice anneaux liane battement cube rebond vague averse voies envers tunnel', adresse: 'piano tour reflexe patate', tete: 'bluff pif memoire demineur',
 }).flatMap(([c, l]) => l.split(' ').map(id => [id, c])));
 /** Un jeu et ses façons de jouer. at : ses variantes, la première par défaut. */
 const game = (id, name, ...at) => { const f = { id, name, at, cat: IN[id] ?? at[0].cat, trio: at.some(m => m.trio) }; for (const m of at) { m.fam = f; m.label ??= m.name; } return f; };
@@ -69,11 +69,11 @@ export const GAMES = [
   one(plusun), one(sept), one(vingtun), one(devine), one(multiples), one(eclair), one(pyramide), one(sudoku), one(heure),
   one(battement), one(cube), one(rebond), one(vague), one(averse), one(voies), one(envers), one(tunnel),
   ...OEIL.map(one), ...VIF.map(one), ...SAVOIR.map(one), ...TETES.map(one),
-  game('piano', 'Piano', ...pianos), one(cascade), one(remparts), one(ronde), one(ruche), one(bluff), one(trainees), one(tour), one(silhouette), one(pif), one(reflexe), one(memoire), one(demineur), one(patate),
+  game('piano', 'Piano', ...pianos), one(cascade), one(remparts), one(ronde), one(bluff), one(trainees), one(tour), one(silhouette), one(pif), one(reflexe), one(memoire), one(demineur), one(patate),
 ];
 export const MODES = GAMES.flatMap(f => f.at);
 /** À trois, les douze à essayer d'abord : on s'y gêne, on s'y vise, on s'y ligue. */
-export const THREE = 'ruche ronde bluff serpents couronne ballon petards chaises territoire chars partage patate'.split(' ').map(id => GAMES.find(f => f.id === id));
+export const THREE = 'ronde bluff serpents couronne ballon petards chaises territoire chars partage patate'.split(' ').map(id => GAMES.find(f => f.id === id));
 export const byId = id => MODES.find(m => m.id === id);
 /** Nom complet : le jeu, et sa façon de jouer quand elle ne le dit pas déjà. */
 export const full = m => m.fam.at.length < 2 || m.label === m.name ? m.name : `${m.name}, ${m.label.toLowerCase()}`;

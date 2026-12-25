@@ -25,7 +25,7 @@ Apple n'ouvre pas le Bluetooth aux jeux du web : un iPhone passe donc toujours p
 ## Les jeux
 
 <details>
-<summary><b>Arènes</b>, 21 jeux. Tout le monde sur le même terrain.</summary>
+<summary><b>Arènes</b>, 22 jeux. Tout le monde sur le même terrain.</summary>
 
 | Jeu | Règle |
 | --- | --- |
@@ -37,6 +37,7 @@ Apple n'ouvre pas le Bluetooth aux jeux du web : un iPhone passe donc toujours p
 | Couronne | Garde la couronne sur ta tête. Un choc, et elle change de porteur. |
 | Ballon | Pousse le ballon dans le but d'un autre. Garde le tien. |
 | Chars | Conduis d'un pouce, tire de l'autre. Les obus rebondissent une fois. Aussi : Dernier debout, Turbo. |
+| Escadrille | Donne le cap d'un pouce, l'avion tire tout seul. Un looping te sort d'affaire. Aussi : Dernier debout, Turbo. |
 | Banquise | Chaque dalle tombe après ton passage. Reste debout le dernier. |
 | Foule | Touche les passants, ils te suivent. Le plus grand groupe avale les autres. |
 | Lames | Ramasse des lames, elles tournent autour de toi. Puis approche-toi des autres. Aussi : Dernier debout, Turbo. |
@@ -125,7 +126,7 @@ Apple n'ouvre pas le Bluetooth aux jeux du web : un iPhone passe donc toujours p
 </details>
 
 <details>
-<summary><b>Adresse</b>, 19 jeux. Du rythme, des réflexes et un pouce qui ne tremble pas.</summary>
+<summary><b>Adresse</b>, 18 jeux. Du rythme, des réflexes et un pouce qui ne tremble pas.</summary>
 
 | Jeu | Règle |
 | --- | --- |
@@ -143,7 +144,6 @@ Apple n'ouvre pas le Bluetooth aux jeux du web : un iPhone passe donc toujours p
 | Cent mètres | Tape à gauche, à droite, à gauche, à droite. Le plus vite possible. |
 | Tir à l'arc | Glisse pour viser, lâche pour tirer. Compense le vent. |
 | Curling | Lance le palet d'un coup de doigt. Il doit s'arrêter au centre. |
-| Tempo | Écoute quatre coups, puis continue au même rythme. |
 | Piano | Touche, tiens les longues, suis les glissières. Trois erreurs, tu sors. Aussi : Course. |
 | La tour | Touche pour lâcher l'étage. Ce qui dépasse tombe. |
 | Réflexe | Touche la forme montrée en haut avant les autres. Parfois elle n'y est pas. |
@@ -192,7 +192,7 @@ Apple n'ouvre pas le Bluetooth aux jeux du web : un iPhone passe donc toujours p
 </details>
 
 <details>
-<summary><b>Méninges</b>, 21 jeux. De la mémoire, de la logique et un peu de bluff.</summary>
+<summary><b>Méninges</b>, 20 jeux. De la mémoire, de la logique et un peu de bluff.</summary>
 
 | Jeu | Règle |
 | --- | --- |
@@ -212,7 +212,6 @@ Apple n'ouvre pas le Bluetooth aux jeux du web : un iPhone passe donc toujours p
 | Inondation | Change la couleur du coin et avale tout, en peu de coups. |
 | Le taquin | Glisse les pièces pour remettre les nombres dans l'ordre. |
 | Logigramme | Les nombres disent combien de cases se suivent. Remplis les bonnes. |
-| Ruche | Prends les cases à côté des tiennes, même celles des autres. Coupées de leur base, elles tombent. |
 | Bluff | Choisis un nombre en secret. À deux dessus, personne ne l'a. |
 | Au pif | Un tas de blocs passe en un éclair. Combien ? Le plus proche gagne. |
 | Mémoire | Retiens les cases allumées, puis retrouve-les toutes. |
