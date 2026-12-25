@@ -54,13 +54,14 @@ Apple n'ouvre pas le Bluetooth aux jeux du web : un iPhone passe donc toujours p
 </details>
 
 <details>
-<summary><b>Courses</b>, 16 jeux. On avance, on évite, et ça va de plus en plus vite.</summary>
+<summary><b>Courses</b>, 17 jeux. On avance, on évite, et ça va de plus en plus vite.</summary>
 
 | Jeu | Règle |
 | --- | --- |
 | Surf | Glisse : change de voie, saute, roule. Le temps tenu et les pièces font le score. |
 | Toboggan | Glisse jusqu'en bas le premier. Saute par-dessus le bord pour couper au plus court. |
 | Pattes | Dessine des pattes à ton bloc. Elles tournent, il avance. Arrive le premier. |
+| Dunes | Appuie pour plonger dans les descentes, lâche pour t'envoler. Va le plus loin possible. |
 | Perles | Glisse pour guider ton collier. Un bloc coûte autant de perles que son nombre. |
 | Traversée | Touche pour avancer, glisse pour aller sur le côté. Attention aux voitures. |
 | Hélice | Glisse pour tourner la tour. Tombe par les trous, jamais sur le rouge. |
