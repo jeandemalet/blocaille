@@ -1,0 +1,213 @@
+// Les stands : six épreuves d'adresse, le même déroulé pour tous, celui des autres en petit.
+import { Play, Stand, stand, booth, clamp, lerp, T, COL, SLOT, text, box, dot } from '../core/stand.js';
+import { shade } from '../core/theme.js';
+import { ease } from '../core/util.js';
+import { line } from '../core/mini.js';
+import { q as Q, o as O, p as P, l as L } from '../core/art.js';
+
+const TAU = Math.PI * 2, H = 150, near = (px, py, ax, ay, bx, by) => { const dx = bx - ax, dy = by - ay, l = dx * dx + dy * dy, k = l ? clamp(((px - ax) * dx + (py - ay) * dy) / l, 0, 1) : 0; return Math.hypot(px - ax - dx * k, py - ay - dy * k); };
+const eyes = (c, x, y, r, dx = 0, dy = 0, shut = false) => { for (const q of [-1, 1]) { if (shut) { line(c, '#16181D', r * .3, [x + q * r - r * .5, y], [x + q * r + r * .5, y]); continue; } dot(c, x + q * r, y, r * .72, '#fff'); dot(c, x + q * r + dx * r * .26, y + dy * r * .26, r * .38, '#16181D'); } };
+
+/* ---------- Tranche ---------- */
+const FRUIT = [['#6E9A4A', '#D9534A', 1], ['#DE7B34', '#F4B06A', 0], ['#E4AF33', '#F8E19A', 0], ['#6A5196', '#BBA2DA', 0], ['#C5402D', '#F5E6C8', 1], ['#4B9AB3', '#B5DDE8', 0]], UP = 118;
+const fruit = (c, x, y, r, k, a) => { const [s] = FRUIT[k]; c.save(); c.translate(x, y); c.rotate(a); dot(c, 0, 0, r, shade(s, -.22)); dot(c, 0, -r * .06, r * .94, s); c.globalAlpha *= .35; c.fillStyle = '#fff'; c.beginPath(); c.ellipse(-r * .34, -r * .42, r * .3, r * .16, -.7, 0, 7); c.fill(); c.globalAlpha /= .35; line(c, '#6B4A33', r * .16, [0, -r * .86], [r * .1, -r * 1.2]); c.fillStyle = '#8FB061'; c.beginPath(); c.ellipse(r * .36, -r * 1.12, r * .3, r * .14, -.4, 0, 7); c.fill(); c.restore(); };
+const half = (c, x, y, r, k, a) => { const [s, f, seed] = FRUIT[k]; c.save(); c.translate(x, y); c.rotate(a); c.fillStyle = s; c.beginPath(); c.arc(0, 0, r, 0, Math.PI); c.fill(); c.fillStyle = f; c.beginPath(); c.arc(0, 0, r * .82, 0, Math.PI); c.fill(); if (seed) for (const i of [-1, 0, 1]) dot(c, i * r * .38, r * (.34 - Math.abs(i) * .06), r * .08, '#3A2A24'); else { c.strokeStyle = s; c.lineWidth = r * .07; for (const b of [.8, 1.57, 2.34]) { c.beginPath(); c.moveTo(0, 0); c.lineTo(Math.cos(b) * r * .74, Math.sin(b) * r * .74); c.stroke(); } } c.restore(); };
+const petard = (c, x, y, r, t, a = 0) => { dot(c, x, y, r, T.dark ? '#0C0E11' : '#16181D'); c.strokeStyle = COL[1]; c.lineWidth = r * .16; c.beginPath(); c.arc(x, y, r * .92, 0, 7); c.stroke(); c.globalAlpha *= .3; dot(c, x - r * .35, y - r * .35, r * .22, '#fff'); c.globalAlpha /= .3; line(c, T.sub, r * .2, [x + r * .5, y - r * .75], [x + r * .85, y - r * 1.15]); dot(c, x + r * .9, y - r * 1.25, r * (.24 + Math.sin(t * 40 + a) * .08), COL[3]); };
+class Tranche extends Play {
+  constructor(seed) { super(seed, 7001); this.H = H; this.l = []; this.h = []; this.next = .3; this.P = new Map(); this.run = 0; this.last = -9; this.wait = 1; }
+  toss(w, k) { const { r } = this, x = r.range(16, 84), up = r.range(98, 132); this.l.push({ w, k, x, vx: (r.range(24, 76) - x) / 1.9, v: Math.sqrt(2 * UP * up), r: k < 0 ? 7 : [10.5, 8.6, 8, 8, 8.8, 7.4][k], a: r() * 6, va: r.range(-3, 3) }); }
+  at(o) { const q = this.t - o.w; return [o.x + o.vx * q, H + 10 - o.v * q + UP * q * q / 2]; }
+  recv(n) { for (let i = 0; i < n; i++) this.toss(this.t + .3 + i * .2, -1); }
+  step(dt) {
+    const t = this.t += dt, { r } = this; if (t > this.next) { const lv = Math.min(1, t / 45), n = 1 + r.int(2 + Math.round(lv * 3)); for (let i = 0; i < n; i++) this.toss(t + i * r.range(.04, .16), r.int(6)); if (r() < .16 + lv * .34) this.toss(t + r() * .3, -1); this.next = t + lerp(1.35, .8, lv) + n * .09; }
+    this.l = this.l.filter(o => t < o.w || this.at(o)[1] < H + 14); this.h = this.h.filter(o => t - o.t < 1.1); if (this.run && t - this.last > .32) this.close();
+  }
+  /** Fin d'un geste : trois fruits ou plus d'un coup valent autant en plus, et un cadeau pour un autre. */
+  close() { const n = this.run; this.run = 0; if (n < 3) return; this.add(n, this.lx, this.ly); this.ev.push(['say', `${n} d'un coup`, this.lx, this.ly - 14]); this.ev.push(['send', n > 4 ? 2 : 1]); }
+  cut(ax, ay, bx, by) {
+    const an = Math.atan2(by - ay, bx - ax); for (const o of [...this.l]) { if (this.t < o.w) continue; const [x, y] = this.at(o); if (y > H + 4 || near(x, y, ax, ay, bx, by) > o.r + 1.5) continue; this.l.splice(this.l.indexOf(o), 1); if (o.k < 0) { this.run = 0; this.ev.push(['burst', 9, x, y, 22, 420, 11], ['sfx', 'boom', { vol: .8 }]); this.add(-3, x, y); this.hurt(1.1); return; }
+      const vx = o.vx, vy = -o.v + UP * (this.t - o.w); for (const s of [0, 1]) this.h.push({ x, y, k: o.k, r: o.r, a: an + s * Math.PI, vx: vx + Math.cos(an + Math.PI / 2 + s * Math.PI) * 22, vy: Math.min(vy, 10) - 14, va: (s ? 1 : -1) * 2.4, t: this.t }); this.run = this.t - this.last < .32 ? this.run + 1 : 1; this.last = this.t; this.lx = x; this.ly = y; this.add(1); this.ev.push(['note', 3 + this.run * 2], ['juice', o.k, x, y], ['sfx', 'slice', { vol: .5, rate: .9 + this.run * .08 }, 'click']); }
+  }
+  down(x, y, id) { this.P.set(id, [x, y]); } move(x, y, id) { const p = this.P.get(id); if (!p || Math.hypot(x - p[0], y - p[1]) < 1.2) return; if (!this.out) this.cut(p[0], p[1], x, y); this.P.set(id, [x, y]); this.blade?.push([x, y, this.t]); } up(x, y, id) { if (id < 0) this.P.clear(); else this.P.delete(id); }
+  auto() {
+    if (this.t < this.wait) return; const { rb, lv } = this, fly = this.l.filter(o => this.t > o.w + .55 && this.at(o)[1] < H - 22), bad = fly.filter(o => o.k < 0).map(o => this.at(o)), l = fly.filter(o => o.k >= 0).map(o => this.at(o)); if (!l.length) return; let [a, b] = [l[0], l[0]]; for (const p of l) for (const q of l) if (p !== q && Math.hypot(p[0] - q[0], p[1] - q[1]) < 62 && Math.hypot(p[0] - q[0], p[1] - q[1]) > Math.hypot(a[0] - b[0], a[1] - b[1]) && rb() < .5 + lv * .5) { a = p; b = q; }
+    if (bad.some(p => near(p[0], p[1], a[0], a[1], b[0], b[1]) < 9) && rb() < .6 + lv * .37) { this.wait = this.t + .12; return; } const d = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, ux = d > 1 ? (b[0] - a[0]) / d : .8, uy = d > 1 ? (b[1] - a[1]) / d : .6, x0 = a[0] - ux * 9, y0 = a[1] - uy * 9, x1 = b[0] + ux * 9, y1 = b[1] + uy * 9; for (let i = 1; i <= 5; i++) this.blade?.push([lerp(x0, x1, i / 5), lerp(y0, y1, i / 5), this.t]); this.cut(x0, y0, x1, y1); this.wait = this.t + .3 + (1 - lv) * .75 + rb() * .35;
+  }
+  look() { const l = [H]; l.length = 0; for (const o of this.l) if (this.t > o.w) { const [x, y] = this.at(o); l.push(x, y, o.r * 1.1, o.k < 0 ? 9 : [5, 7, 3, 6, 1, 5][o.k]); } return l; }
+}
+class TrancheView extends Stand {
+  init() { this.s.blade = this.blade = []; this.drops = []; }
+  ev([k, i, x, y]) { if (k !== 'juice') return; for (let j = 0; j < 9; j++) this.drops.push({ x, y, vx: (Math.random() - .5) * 90, vy: -Math.random() * 60, r: .6 + Math.random() * 1.5, c: FRUIT[i][1], t: this.s.t }); }
+  world(c, s, t, dt) {
+    for (let i = 0; i < 5; i++) { c.fillStyle = T.cell; c.globalAlpha = .7; c.fillRect(i * 22 - 5, 0, 11, H); } c.globalAlpha = 1; this.drops = this.drops.filter(d => s.t - d.t < .7); for (const d of this.drops) { d.x += d.vx * dt; d.y += d.vy * dt; d.vy += 170 * dt; dot(c, d.x, d.y, d.r * (1 - (s.t - d.t) / .75), d.c); }
+    for (const o of s.h) { const q = s.t - o.t; half(c, o.x + o.vx * q, o.y + o.vy * q + UP * q * q / 2 * 1.3, o.r, o.k, o.a + o.va * q); } for (const o of s.l) { if (s.t < o.w) continue; const [x, y] = s.at(o), a = o.a + o.va * (s.t - o.w); if (o.k < 0) petard(c, x, y, o.r, s.t); else fruit(c, x, y, o.r, o.k, a); }
+    const b = this.blade; while (b.length && s.t - b[0][2] > .16) b.shift(); if (b.length > 1) { c.lineCap = c.lineJoin = 'round'; for (let i = 1; i < b.length; i++) { const k = 1 - (s.t - b[i][2]) / .16; if (Math.hypot(b[i][0] - b[i - 1][0], b[i][1] - b[i - 1][1]) > 70 || k <= 0) continue; c.strokeStyle = T.ink; c.lineWidth = .4 + 2.6 * k; c.beginPath(); c.moveTo(b[i - 1][0], b[i - 1][1]); c.lineTo(b[i][0], b[i][1]); c.stroke(); } }
+  }
+}
+export const tranche = stand({
+  id: 'tranche', name: 'Tranche', rule: 'Tranche les fruits en l\'air d\'un coup de doigt. Jamais les bombes.', trio: true,
+  how: 'Un point par fruit. Trois fruits ou plus dans le même geste comptent double et envoient une bombe chez un autre. Trancher une bombe coûte trois points et une seconde.',
+  art: '<g transform="rotate(-35 12 12)">' + P('M4.500 11A7.500 7.500 0 0 1 19.500 11Z', 'R') + P('M4.500 14.500A7.500 7.500 0 0 0 19.500 14.500Z', 'O') + '</g>' + L('M3 21L21 3', 'K', 2), demo: booth(Tranche, TrancheView, { seed: 12, from: 14, top: 0, zoom: .667, left: -25 }),
+}, Tranche, TrancheView);
+
+/* ---------- Couteaux ---------- */
+const CX = 50, CY = 52, RR = 25, GAP = .235, FLYT = .085, LEN = 17, turnOf = a => Math.atan2(Math.sin(a), Math.cos(a));
+class Couteaux extends Play {
+  constructor(seed) { super(seed, 7002); this.H = H; this.n = 0; this.fly = []; this.off = []; this.log(0); this.wait = .8; this.cd = 0; }
+  log(t) { const { r, n } = this, hard = Math.min(1, n / 9); this.o = { t, dir: r() < .5 ? -1 : 1, w: r.range(1.5, 2.1) + hard * 1.2, b: n < 1 ? 0 : r.range(.3, 1.1) * (.5 + hard), f: r.range(1.1, 2.2), need: Math.min(9, 5 + (n >> 1)), k: [], a: [] }; const { o } = this, free = () => { for (let i = 0; i < 60; i++) { const a = r() * TAU; if ([...o.k.map(k => k[0]), ...o.a].every(b => Math.abs(turnOf(a - b)) > .5)) return a; } return null; }; for (let i = 0; i < Math.min(3, n); i++) { const a = free(); if (a !== null) o.k.push([a, 0]); } for (let i = 0; i < 1 + r.int(2); i++) { const a = free(); if (a !== null) o.a.push(a); } o.left = o.need; }
+  angle(t) { const { o } = this, q = t - o.t; return o.dir * (o.w * q + o.b * Math.sin(o.f * q) * 1.6); }
+  down() { if (this.t < this.cd || this.t < this.o.t || this.o.left - this.fly.length < 1) return; this.cd = this.t + .12; this.fly.push(this.t); this.ev.push(['sfx', 'swish', { vol: .3, rate: 1.7 }]); }
+  gap(t) { const a = Math.PI / 2 - this.angle(t); return Math.min(9, ...this.o.k.map(k => Math.abs(turnOf(a - k[0])))); }
+  step(dt) {
+    const t = this.t += dt, { o } = this; this.off = this.off.filter(k => t - k.t < .8);
+    while (this.fly.length && t >= this.fly[0] + FLYT) {
+      this.fly.shift(); const a = turnOf(Math.PI / 2 - this.angle(t)); if (this.gap(t) < GAP) { this.fly.length = 0; this.off.push({ t, x: CX, y: CY + RR + 6, s: this.rb() < .5 ? -1 : 1 }); this.ev.push(['burst', 8, CX, CY + RR + 4, 12, 320, 7], ['sfx', 'zap', { vol: .5 }]); this.hurt(.9); break; }
+      o.k.push([a, t]); o.left--; this.hitAt = t; this.combo++; let v = 1; o.a = o.a.filter(b => { if (Math.abs(turnOf(a - b)) > .27) return true; v += 2; this.ev.push(['burst', 1, CX, CY + RR, 12, 280, 8], ['sfx', 'slice', { vol: .7 }]); return false; }); this.ev.push(['sfx', 'drop', { vol: .55, rate: 1.5 }, 'click'], ['note', Math.min(14, this.combo)]); this.add(v, CX + 14, CY + RR + 14);
+      if (!o.left) { this.add(3, CX, CY); this.gone = { ...o, t, at: this.angle(t) }; this.ev.push(['burst', 7, CX, CY, 26, 420, 13], ['ring', 7, CX, CY, 120], ['sfx', 'boom', { vol: .6, rate: 1.3 }, 'heavy'], ['shake', 7]); this.n++; this.fly.length = 0; this.log(t + .42); break; }
+    }
+  }
+  auto() { const { t, rb, lv, o } = this; if (t < this.wait || t < o.t || this.fly.length) return; const g = this.gap(t + FLYT); if (g > GAP + .03 + (rb() < .3 ? .08 : 0) || rb() < (1 - lv) * .006) { this.down(); this.wait = t + .22 + (1 - lv) * .55 + rb() * .3; } }
+  look() { const l = [CX, CY, RR, 7], a = this.angle(this.t); if (this.t < this.o.t) return []; for (const k of this.o.k) l.push(CX + Math.cos(a + k[0]) * (RR + 7), CY + Math.sin(a + k[0]) * (RR + 7), 4, 8); for (let i = 0; i < this.o.left; i++) l.push(12, 136 - i * 8, 3, 8); return l; }
+}
+const lame = (c, col, k = 1) => { c.fillStyle = T.dark ? '#D5DAE2' : '#AEB6C1'; c.beginPath(); c.moveTo(0, -LEN * .56); c.lineTo(2, -LEN * .36); c.lineTo(2, LEN * .1); c.lineTo(-2, LEN * .1); c.lineTo(-2, -LEN * .36); c.fill(); c.fillStyle = T.dark ? '#F2F4F7' : '#D9DEE5'; c.fillRect(-2, -LEN * .36, 1.6, LEN * .46); box(c, -3, LEN * .08, 6, 1.8, .7, '#2B2F37'); box(c, -1.9, LEN * .17, 3.8, LEN * .42, 1.3, shade(COL[col], -.2)); box(c, -1.9, LEN * .17, 2.8, LEN * .42, 1.2, COL[col]); };
+class CouteauxView extends Stand {
+  world(c, s, t) {
+    const { o } = s, me = SLOT[this.g.id], A = s.angle(s.t), wood = '#C79A6C', bump = s.hitAt ? Math.max(0, 1 - (s.t - s.hitAt) / .1) * 1.6 : 0; if (s.t >= o.t) {
+      const k = ease.back(clamp((s.t - o.t) / .25, 0, 1)); c.save(); c.translate(CX, CY - bump); c.scale(k, k); c.rotate(A); for (const [a] of o.k) { c.save(); c.rotate(a + Math.PI / 2 + Math.PI); c.translate(0, RR + LEN * .28); lame(c, me); c.restore(); } for (const a of o.a) { c.save(); c.rotate(a); c.translate(RR + 3.4, 0); c.rotate(Math.PI / 2); dot(c, 0, 0, 4.4, COL[1]); dot(c, -1.4, -1.4, 1, '#F3B1A6'); c.fillStyle = '#8FB061'; c.beginPath(); c.ellipse(1.6, -4.8, 2, 1, -.5, 0, 7); c.fill(); c.restore(); }
+      dot(c, 0, 0, RR, shade(wood, -.35)); dot(c, 0, 0, RR - 2.2, wood); c.strokeStyle = shade(wood, -.16); c.lineWidth = 1; for (const r of [6, 11.5, 17]) { c.beginPath(); c.arc(.6, .4, r, 0, 7); c.stroke(); } line(c, shade(wood, -.16), 1, [0, 0], [RR - 5, -4]); c.restore(); }
+    const g = s.gone; if (g && s.t - g.t < .6) { const q = s.t - g.t; for (let i = 0; i < 4; i++) { const a = g.at + i * TAU / 4; c.save(); c.globalAlpha = 1 - q / .6; c.translate(CX + Math.cos(a + .78) * q * 80, CY + Math.sin(a + .78) * q * 60 + q * q * 160); c.rotate(a + q * 5 * (i % 2 ? 1 : -1)); c.fillStyle = shade(wood, -.35); c.beginPath(); c.moveTo(0, 0); c.arc(0, 0, RR, 0, TAU / 4); c.fill(); c.fillStyle = wood; c.beginPath(); c.moveTo(0, 0); c.arc(0, 0, RR - 2.2, 0, TAU / 4); c.fill(); c.restore(); } c.globalAlpha = 1; }
+    for (const k of s.off) { const q = s.t - k.t; c.save(); c.globalAlpha = 1 - q / .8; c.translate(k.x + k.s * q * 60, k.y + q * 40 + q * q * 130); c.rotate(k.s * q * 14); lame(c, me); c.restore(); } for (const f of s.fly) { c.save(); c.translate(CX, lerp(122, CY + RR + LEN * .28, clamp((s.t - f) / FLYT, 0, 1))); lame(c, me); c.restore(); }
+    const left = o.left - s.fly.length; if (left > 0 && s.t >= o.t) { const k = ease.out(clamp((s.t - s.cd + .12) / .1, 0, 1)); c.save(); c.translate(CX, 122 + (1 - k) * 14); lame(c, me); c.restore(); } for (let i = 0; i < o.need; i++) { c.save(); c.translate(11, 138 - i * 9); c.rotate(Math.PI / 2); c.scale(.62, .62); c.globalAlpha = i < left ? 1 : .16; lame(c, me); c.restore(); } c.globalAlpha = 1;
+  }
+}
+export const couteaux = stand({
+  id: 'couteaux', name: 'Couteaux', rule: 'Touche pour planter un couteau dans la bûche. Jamais sur un autre couteau.', secs: 60,
+  how: 'Un point par couteau, trois s\'il coupe une pomme, trois de plus quand la bûche éclate. Deux lames qui se touchent, et tu perds une seconde. Les bûches changent de sens.',
+  art: O(12, 8.500, 7, 'O') + O(12, 8.500, 2.600, 'Y') + L('M12 12V17', 'G', 2.600) + L('M12 18.500V22', 'R', 3.400), demo: booth(Couteaux, CouteauxView, { seed: 8, from: 1.2, top: 6, zoom: .85, left: -8.8 }),
+}, Couteaux, CouteauxView);
+
+/* ---------- Paniers ---------- */
+const HY = 40, BY = 126, SHOT = .74, RIM = 9.5;
+class Paniers extends Play {
+  constructor(seed) { super(seed, 7003); this.H = H; this.n = 0; this.x = 50; this.S = []; this.ready = 0; this.wait = .8; this.hot = 0; this.net = -9; this.ph = this.r() * 6; this.hx = this.hoop(0); }
+  hoop(t) { const { n } = this; if (n < 3) return 50; const v = .7 + Math.min(12, n - 3) * .11; return 50 + Math.sin(this.ph + (this.pa ?? 0)) * Math.min(30, 12 + (n - 3) * 3) * (v ? 1 : 0); }
+  down(x, y, id) { this.d = [x, y, id]; } up(x, y, id) { const d = this.d; this.d = null; if (!d || id < 0 || this.t < this.ready) return; const dx = x - d[0], dy = d[1] - y; if (dy < 7) return; this.shoot(dx / dy); }
+  shoot(k) { const X = this.x + k * (BY - HY), aim = this.hx + this.vx * SHOT, d = X - aim, e = Math.abs(d) < 9 ? d * .72 : d; this.S.push({ t: this.t, x: this.x, X: aim + e, hot: this.hot > 2, a: this.rb() * 6 }); this.ready = this.t + .42; this.x = this.r.range(24, 76); this.ev.push(['sfx', 'swish', { vol: .5, rate: 1.1 }, 'click']); }
+  pos(o) { const k = (this.t - o.t) / SHOT; if (o.end) { const q = this.t - o.end; return [o.X + (o.vx ?? 0) * q, HY + (o.vy ?? 40) * q + 150 * q * q, .62]; } return [lerp(o.x, o.X, k), BY + (HY - BY) * k - 128 * k * (1 - k), lerp(1, .62, ease.out(k))]; }
+  step(dt) {
+    const t = this.t += dt; if (this.n >= 3) this.pa = (this.pa ?? 0) + dt * (.8 + Math.min(12, this.n - 3) * .13); const was = this.hx; this.hx = this.hoop(t); this.vx = lerp(this.vx ?? 0, (this.hx - was) / dt, .1); if (Math.abs(this.vx) > 90) this.vx = 0;
+    for (const o of this.S) { if (o.end || t - o.t < SHOT) continue; o.end = t; const d = o.X - this.hx, a = Math.abs(d); if (a < RIM - 3) { this.n++; this.hot++; this.net = t; o.in = true; o.vx = -d * 3; const v = a < 2.6 ? 3 : 2, w = v + (this.hot > 3 ? 1 : 0); this.add(w, this.hx, HY - 14); this.ev.push(['note', Math.min(15, 4 + this.hot * 2)], ['sfx', a < 2.6 ? 'done' : 'pop', { vol: .6 }, 'twice']); if (this.hot === 3) this.ev.push(['say', 'En feu', this.hx, HY - 28, 7]); if (this.hot > 3) this.ev.push(['burst', 7, this.hx, HY + 6, 10, 260, 8]); } else { this.hot = 0; if (a < RIM + 3.5) { o.vx = Math.sign(d) * 46; o.vy = -46; this.ev.push(['sfx', 'bad', { vol: .5 }, 'click']); this.rim = t; } else { o.vy = 60; this.ev.push(['sfx', 'drop', { vol: .3 }]); } } }
+    this.S = this.S.filter(o => !o.end || t - o.end < .8);
+  }
+  auto() { const { t, rb, lv } = this; if (t < this.wait || t < this.ready) return; const aim = this.hx + this.vx * SHOT, e = (rb() + rb() - 1) * (17 - lv * 9); this.shoot((aim + e - this.x) / (BY - HY)); this.wait = t + .85 + (1 - lv) * .7 + rb() * .5; }
+  look() { const l = [this.hx - RIM, HY, 2.5, 1, this.hx + RIM, HY, 2.5, 1]; for (const o of this.S) { const [x, y, k] = this.pos(o); l.push(x, y, 8 * k, 7); } if (this.t >= this.ready) l.push(this.x, BY, 8, 7); return l; }
+}
+const ballon = (c, x, y, r, a, hot, t) => { if (hot) for (let i = 0; i < 5; i++) dot(c, x + Math.sin(t * 30 + i * 2) * r * .4, y + r * (.5 + i * .32), r * (.7 - i * .11), i % 2 ? COL[3] : COL[1]); dot(c, x, y, r, '#B85F22'); dot(c, x, y - r * .05, r * .93, COL[7]); c.save(); c.translate(x, y); c.rotate(a); c.strokeStyle = '#4A2A16'; c.lineWidth = r * .1; c.beginPath(); c.moveTo(-r * .93, 0); c.lineTo(r * .93, 0); c.moveTo(0, -r * .93); c.lineTo(0, r * .93); c.stroke(); for (const s of [-1, 1]) { c.beginPath(); c.arc(s * r * 1.25, 0, r * .85, s > 0 ? 2.2 : -.94, s > 0 ? 4.08 : .94); c.stroke(); } c.restore(); };
+class PaniersView extends Stand {
+  world(c, s, t) {
+    const x = s.hx, f = T.dark ? '#3A2F29' : '#EBCFB2'; c.fillStyle = f; c.fillRect(0, 112, 100, 38); c.fillStyle = shade(f, T.dark ? .1 : -.08); for (let i = 0; i < 5; i++) c.fillRect(i * 23 - 4, 112, .8, 38); c.fillRect(0, 111, 100, 1.4); const sh = s.rim && s.t - s.rim < .25 ? Math.sin(s.t * 90) * .8 : 0;
+    c.fillStyle = T.sub; c.fillRect(x - 1.5, HY - 4, 3, 112 - HY); box(c, x - 19, HY - 30, 38, 28, 3, T.dark ? '#2B2F37' : '#C9CFD8'); box(c, x - 17.500, HY - 28.500, 35, 25, 2, T.dark ? '#D5DAE2' : '#fff'); c.strokeStyle = COL[1]; c.lineWidth = 1.4; c.strokeRect(x - 7, HY - 17, 14, 11);
+    const back = s.S.filter(o => !o.end || !o.in), thru = s.S.filter(o => o.end && o.in), ball = o => { const [X, Y, k] = s.pos(o); ballon(c, X, Y, 8 * k, o.a + (s.t - o.t) * 6, o.hot, s.t); }; for (const o of thru) ball(o); const n = Math.max(0, 1 - (s.t - s.net) / .35), q = Math.sin(n * 9) * 2 * n; c.strokeStyle = T.dark ? '#C3C9D2' : '#8C95A3'; c.lineWidth = .7; for (let i = 0; i <= 5; i++) { const a = -1 + i * .4; c.beginPath(); c.moveTo(x + a * RIM, HY + sh); c.quadraticCurveTo(x + a * RIM * .8 + q, HY + 7, x + a * RIM * .58, HY + 14 + n * 3); c.stroke(); } for (const j of [4.500, 9.500]) { const w = RIM * (1 - j * .032); c.beginPath(); c.moveTo(x - w, HY + j); c.lineTo(x + w, HY + j); c.stroke(); } box(c, x - RIM - 1, HY - 1.3 + sh, RIM * 2 + 2, 2.6, 1.3, COL[1]);
+    for (const o of back) ball(o); if (s.t >= s.ready - .12) { const k = ease.back(clamp((s.t - s.ready + .12) / .2, 0, 1)); c.globalAlpha = .16; c.fillStyle = '#16181D'; c.beginPath(); c.ellipse(s.x, BY + 9, 7 * k, 2 * k, 0, 0, 7); c.fill(); c.globalAlpha = 1; ballon(c, s.x, BY, 8 * k, .5, s.hot > 2, s.t); if (s.t < 4 && !s.n && !this.demo) { const u = s.t % 1.2 / 1.2; c.globalAlpha = .4 * (1 - u); dot(c, s.x, BY - 8 - u * 34, 4, T.ink); c.globalAlpha = 1; } }
+  }
+}
+export const paniers = stand({
+  id: 'paniers', name: 'Paniers', rule: 'Pousse le ballon vers le cercle d\'un coup de doigt.',
+  how: 'Seule la direction compte. Trois points au milieu du filet, deux sinon. À partir de trois paniers de suite, un point de plus à chaque fois. Le panier se met à bouger, de plus en plus vite.',
+  art: O(12, 16, 6.500, 'O') + L('M5.700 16H18.300M12 9.700V22.300', 'K', 1.200) + L('M4 4.500H20', 'R', 3) + L('M6.500 6.500L8 9M17.500 6.500L16 9', 'G', 1.400), demo: booth(Paniers, PaniersView, { seed: 4, from: 6, top: 0, zoom: .667, left: -25 }),
+}, Paniers, PaniersView);
+
+/* ---------- Envahisseurs ---------- */
+class Invasion extends Play {
+  constructor(seed) { super(seed, 7004); this.H = H; this.x = 50; this.X = 50; this.E = []; this.B = []; this.F = []; this.G = []; this.n = 0; this.gun = 0; this.fire = 0; this.safe = 0; this.dbl = 0; this.kills = 0; this.wait = 0; this.wave(); }
+  wave() { const { r, n } = this, w = 4 + r.int(3), h = Math.min(4, 2 + (n >> 1)), kind = r.int(3), col = 1 + r.int(7); this.w0 = this.t; this.sway = r.range(.6, 1.1); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { if (kind === 1 && (x + y) % 2 && w > 4) continue; if (kind === 2 && Math.abs(x - (w - 1) / 2) < y - 1) continue; const hp = n > 1 && r() < .1 + n * .035 ? 3 : 1; this.E.push({ gx: (x - (w - 1) / 2) * 13, gy: 16 + y * 12, y: -40 + y * 12, x: 50, hp, c: (col + y) % 7 + 1, s: hp > 1 ? 10 : 8.6 }); } this.n++; }
+  recv(k) { for (let i = 0; i < k; i++) this.E.push({ kam: true, x: 14 + this.rb() * 72, y: -8 - i * 14, hp: 1, c: 9, s: 8, v: 44 + this.rb() * 16 }); }
+  down(x) { this.X = clamp(x, 6, 94); this.dr = [x, this.x]; } move(x) { if (this.dr) this.X = clamp(this.dr[1] + (x - this.dr[0]) * 1.25, 6, 94); } up() { this.dr = null; }
+  step(dt) {
+    const t = this.t += dt, { r, E, B, F } = this, q = t - this.w0; if (!this.out) this.x += clamp(this.X - this.x, -190 * dt, 190 * dt);
+    if (t > this.gun && !this.out) { this.gun = t + .2; for (const d of t < this.dbl ? [-4, 0, 4] : [0]) B.push({ x: this.x + d, y: 131, vx: d * 3 }); this.ev.push(['sfx', 'pop', { vol: .1, rate: 2 }]); }
+    const main = E.filter(e => !e.kam); for (const e of E) { if (e.kam) { e.y += e.v * dt; e.x += Math.sin(t * 3 + e.v) * 14 * dt; if (e.y > H + 8) e.hp = 0; } else { const X = 50 + e.gx + Math.sin(q * this.sway) * 12, Y = e.gy + Math.max(0, q - 1) * (2.2 + this.n * .3); e.x = lerp(e.x, X, Math.min(1, dt * 6)); e.y = lerp(e.y, Y, Math.min(1, dt * 4)); if (e.y > 128) { e.hp = 0; this.add(-1, e.x, 124); } } }
+    if (t > this.fire && main.length && q > 1.2) { const e = r.pick(main); F.push({ x: e.x, y: e.y + 5, v: 52 + this.n * 3 }); this.fire = t + Math.max(.35, 1.25 - this.n * .1) * (.7 + r() * .6); }
+    for (const b of B) { b.y -= 190 * dt; b.x += b.vx * dt; for (const e of E) if (e.hp > 0 && Math.abs(e.x - b.x) < e.s / 2 + 1 && Math.abs(e.y - b.y) < e.s / 2 + 2) { b.y = -99; e.hp--; e.hit = t; if (e.hp > 0) { this.ev.push(['sfx', 'tap', { vol: .25 }]); break; } this.kills++; this.add(e.kam ? 2 : e.s > 9 ? 3 : 1); this.ev.push(['burst', e.c, e.x, e.y, 9, 240, 8], ['note', this.kills % 12, .45]); if (this.kills % 14 === 0) this.G.push({ x: e.x, y: e.y }); break; } } this.B = B.filter(b => b.y > -4); this.E = E.filter(e => e.hp > 0);
+    if (main.length && !this.E.some(e => !e.kam)) { this.add(4, 50, 50); this.ev.push(['send', 3], ['say', 'Vague nettoyée', 50, 62]); this.wave(); }
+    for (const f of F) f.y += f.v * dt; for (const o of this.G) { o.y += 26 * dt; if (Math.abs(o.x - this.x) < 9 && Math.abs(o.y - 136) < 8) { o.y = 999; this.dbl = t + 8; this.ev.push(['sfx', 'done', { vol: .7 }, 'twice'], ['say', 'Triple tir', 50, 100, 3]); } } this.G = this.G.filter(o => o.y < H + 6);
+    if (t > this.safe && !this.out) { const f = F.find(f => Math.abs(f.x - this.x) < 5 && Math.abs(f.y - 136) < 5), e = this.E.find(e => Math.abs(e.x - this.x) < 8.5 && Math.abs(e.y - 136) < 8); if (f || e) { if (f) f.y = 999; if (e) e.hp = 0; this.safe = t + 2.4; this.dbl = 0; this.add(-3, this.x, 124); this.ev.push(['burst', 0, this.x, 136, 16, 340, 10]); this.hurt(1); } } this.F = F.filter(f => f.y < H + 6);
+  }
+  auto() { const { t, rb, lv } = this; if (t < this.wait) return; this.wait = t + .1 + (1 - lv) * .22; const bad = [...this.F.map(f => [f.x, f.y, f.v, 5.5]), ...this.E.filter(e => e.kam).map(e => [e.x, e.y, e.v, 9])].filter(([x, y, v, w]) => y < 142 && (136 - y) / v < .75 && Math.abs(x - this.x) < w + 2.5); if (bad.length && rb() < .35 + lv * .62) { const s = bad.reduce((a, b) => a + (this.x - b[0]), 0) || 1; let X = this.x + Math.sign(s) * 13; if (X < 7 || X > 93) X = this.x - Math.sign(s) * 16; this.X = clamp(X, 6, 94); return; } const g = this.G[0], l = this.E.filter(e => e.y > 0).sort((a, b) => b.y - a.y || Math.abs(a.x - this.x) - Math.abs(b.x - this.x))[0]; this.X = clamp(g && g.y > 80 ? g.x : l ? l.x + (rb() - .5) * (1 - lv) * 14 : 50, 6, 94); }
+  look() { const l = [this.x, 136, 6, 0]; for (const e of this.E) l.push(e.x, e.y, e.s * .56, e.c); for (const f of this.F) l.push(f.x, f.y, 2, 1); return l; }
+}
+class InvasionView extends Stand {
+  init() { this.st = Array.from({ length: 26 }, (_, i) => [i * 37 % 100, i * 61 % 150, 4 + i % 3 * 5]); }
+  world(c, s, t) {
+    for (const [x, y, v] of this.st) { c.globalAlpha = .5; dot(c, x, (y + s.t * v) % H, .3 + v * .045, T.sub); } c.globalAlpha = 1; for (const b of s.B) box(c, b.x - .9, b.y - 3, 1.8, 6, .9, T.ink);
+    for (const e of s.E) { const w = e.hit && s.t - e.hit < .07 ? 1.15 : 1, z = e.s * w, b = Math.sin(s.t * 5 + e.x * .2); if (e.kam) { c.globalAlpha = .35; for (let i = 1; i < 4; i++) dot(c, e.x, e.y - 3 - i * 3.500, 2.8 - i * .6, COL[1]); c.globalAlpha = 1; } for (const q of [-1, 1]) box(c, e.x + q * z * .28 - 1, e.y + z * .4 + b * q * .5, 2, 2.6, .8, shade(COL[e.c], -.3)); this.bl(c, e.x - z / 2, e.y - z / 2, z, e.c); eyes(c, e.x, e.y - z * .04, z * .19, clamp((s.x - e.x) / 30, -1, 1), .8, Math.sin(s.t * 1.7 + e.gx) > .97); if (e.s > 9) for (let i = 0; i < e.hp; i++) dot(c, e.x - 2.4 + i * 2.4, e.y - z / 2 - 1.8, .8, T.ink); }
+    for (const f of s.F) { dot(c, f.x, f.y, 2, COL[1]); dot(c, f.x, f.y, 1, '#fff'); } for (const o of s.G) { const a = 1 + Math.sin(s.t * 8) * .08; box(c, o.x - 4.5 * a, o.y - 4.5 * a, 9 * a, 9 * a, 2.6, COL[3]); for (const d of [-2.2, 0, 2.2]) box(c, o.x + d - .6, o.y - 2.4, 1.2, 4.8, .6, '#16181D'); }
+    if (!s.out && (s.t > s.safe || s.t % .2 < .12)) { const x = s.x, k = clamp((s.X - s.x) / 12, -1, 1), me = SLOT[this.g.id]; c.save(); c.translate(x, 136); c.rotate(k * .14); for (const q of [-1, 1]) { box(c, q * 7 - 2, -1, 4, 8, 1.4, shade(COL[me], -.25)); dot(c, q * 7, 8.2 + Math.random(), 1.3, COL[3]); } box(c, -1.6, -9, 3.2, 7, 1.2, T.sub); this.bl(c, -5, -5, 10, me); c.restore(); }
+  }
+}
+export const invasion = stand({
+  id: 'invasion', name: 'Invasion', rule: 'Glisse pour bouger, ça tire tout seul. Esquive ce qui tombe.', secs: 75, trio: true,
+  how: 'Un point par bloc, trois pour les costauds. Une vague nettoyée rapporte quatre points et envoie trois kamikazes chez un autre. La caisse jaune donne le triple tir. Touché : trois points et une seconde de perdus.',
+  art: Q(2, 2.500, 5.500, 'R', 1.300) + Q(9.250, 2.500, 5.500, 'Y', 1.300) + Q(16.500, 2.500, 5.500, 'B', 1.300) + L('M12 11.500V14', 'K', 2) + P('M12 15.500L18 22H6Z', 'V'), demo: booth(Invasion, InvasionView, { seed: 9, from: 3, top: 0, zoom: .667, left: -25 }),
+}, Invasion, InvasionView);
+
+/* ---------- Billes ---------- */
+const BR = [4.300, 5.700, 7.400, 9.300, 11.400, 13.800, 16.500, 19.500], BC = [4, 1, 7, 3, 5, 2, 6, 9], TOP = 30, WL = 3, WR = 97, FL = 147;
+class Billes extends Play {
+  constructor(seed) { super(seed, 7005); this.H = H; this.b = []; this.x = 50; this.cur = 0; this.nx = this.r.int(3); this.cd = 0; this.wait = .5; this.over = 0; this.no = 0; this.k = 0; }
+  put(x, y, l) { const r = l < 0 ? 5.5 : BR[l]; this.b.push({ i: ++this.no, x: clamp(x, WL + r, WR - r), y, px: x, py: y, vx: 0, vy: 0, l, r, t: this.t, a: this.rb() * 6 }); return this.b.at(-1); }
+  recv(k) { for (let i = 0; i < k; i++) this.put(15 + this.rb() * 70, -8 - i * 12, -1); }
+  down(x) { this.hold = true; this.x = clamp(x, 5, 95); } move(x) { if (this.hold) this.x = clamp(x, 5, 95); } up(x, y, id) { if (!this.hold) return; this.hold = false; if (id >= 0) this.drop(); }
+  drop() { if (this.t < this.cd || this.out) return; const r = BR[this.cur]; this.put(clamp(this.x, WL + r, WR - r), 14, this.cur).vy = 40; this.cur = this.nx; this.nx = Math.min(3, Math.floor(this.r() * this.r() * 5)); this.cd = this.t + .45; this.ev.push(['sfx', 'drop', { vol: .35, rate: 1.4 }, 'tick']); }
+  step(dt) {
+    const t = this.t += dt, B = this.b; for (const o of B) { o.vy += 210 * dt; o.px = o.x; o.py = o.y; o.x += o.vx * dt; o.y += o.vy * dt; }
+    let mg = null; for (let it = 0; it < 4; it++) for (let i = 0; i < B.length; i++) { const p = B[i]; for (let j = i + 1; j < B.length; j++) { const q = B[j], dx = q.x - p.x, dy = q.y - p.y, m = p.r + q.r; if (Math.abs(dx) > m || Math.abs(dy) > m) continue; const d = Math.hypot(dx, dy) || .01; if (d >= m) continue; if (p.l === q.l && p.l >= 0 && !mg) mg = [p, q]; const mp = p.r * p.r, mq = q.r * q.r, o = (m - d) * .9 / d / (mp + mq); p.x -= dx * o * mq; p.y -= dy * o * mq; q.x += dx * o * mp; q.y += dy * o * mp; } if (p.x < WL + p.r) p.x = WL + p.r; else if (p.x > WR - p.r) p.x = WR - p.r; if (p.y > FL - p.r) p.y = FL - p.r; }
+    const f = Math.exp(-dt * 1.6); for (const o of B) { o.vx = clamp((o.x - o.px) / dt, -160, 160) * f; o.vy = clamp((o.y - o.py) / dt, -90, 220) * f; if (Math.abs(o.vx) < .6) o.vx *= .8; o.a += o.vx * dt / o.r; }
+    if (mg) { const [p, q] = mg, x = (p.x + q.x) / 2, y = (p.y + q.y) / 2, l = p.l + 1; this.b = B.filter(o => o !== p && o !== q && !(o.l < 0 && Math.hypot(o.x - x, o.y - y) < o.r + p.r * 2 + 3 && (this.ev.push(['burst', 8, o.x, o.y, 10, 240, 8]), true))); this.k = t - (this.mt ?? -9) < .9 ? this.k + 1 : 0; this.mt = t; if (l < BR.length) { const o = this.put(x, y, l); o.pop = true; o.vy = -12; } this.add(l * (l + 1) / 2 + this.k, x, y); this.ev.push(['burst', BC[p.l], x, y, 6 + l * 2, 200 + l * 25, 7 + l], ['note', l * 2 + this.k], ['sfx', 'pop', { vol: .4, rate: 1.5 - l * .11 }]); if (l >= 4) this.ev.push(['send', l - 3], ['ring', BC[Math.min(7, l)], x, y, 60 + l * 12], ['shake', l]); }
+    const high = this.b.some(o => t - o.t > 1.3 && o.y - o.r < TOP && Math.abs(o.vy) < 14); this.over = high ? this.over + dt : Math.max(0, this.over - dt * 2); if (this.over > 2) { for (const o of this.b) this.ev.push(['burst', o.l < 0 ? 8 : BC[o.l], o.x, o.y, 4, 300, 8]); this.b = []; this.over = 0; this.ev.push(['say', 'Trop plein', 50, 60]); this.hurt(2); }
+  }
+  auto() { const { t, rb, lv } = this; if (t < this.wait || t < this.cd) return; const l = this.cur, r = BR[l], clear = o => !this.b.some(q => q !== o && q.y < o.y - 1 && Math.abs(q.x - o.x) < q.r + r - 1.5), s = this.b.filter(o => o.l === l && clear(o)), up = this.b.filter(o => o.l === l + 1 && clear(o)); let x; if (s.length) x = s.sort((a, b) => a.y - b.y)[0].x; else if (up.length && rb() < .8) x = rb.pick(up).x; else { let best = -1; for (let i = 0; i < 9; i++) { const X = 6 + i * 11, h = Math.min(FL, ...this.b.filter(o => Math.abs(o.x - X) < o.r + r).map(o => o.y - o.r)) + rb() * 8; if (h > best) { best = h; x = X; } } } this.x = clamp(x + (rb() - .5) * (1 - lv) * 10, 5, 95); this.drop(); this.wait = t + .5 + (1 - lv) * .6 + rb() * .3; }
+  look() { return this.b.flatMap(o => [o.x, o.y, o.r, o.l < 0 ? 8 : BC[o.l]]); }
+}
+const bille = (c, x, y, r, l, a, t, pop = 1) => { const k = l < 0 ? COL[8] : l === 7 ? (T.dark ? '#E8EBEF' : '#16181D') : COL[BC[l]]; c.save(); c.translate(x, y); c.scale(pop, pop); dot(c, 0, 0, r, shade(k, l === 7 && T.dark ? -.25 : -.22)); dot(c, 0, -r * .05, r * .93, k); c.globalAlpha *= .28; c.fillStyle = '#fff'; c.beginPath(); c.ellipse(-r * .36, -r * .5, r * .3, r * .16, -.6, 0, 7); c.fill(); c.globalAlpha /= .28; if (l < 0) { c.rotate(a); line(c, shade(k, -.3), r * .14, [-r * .4, -r * .4], [r * .4, r * .4]); line(c, shade(k, -.3), r * .14, [r * .4, -r * .4], [-r * .4, r * .4]); } else { c.rotate(Math.sin(a) * .7); eyes(c, 0, r * .05, r * .25, 0, .4, Math.sin(t * 1.3 + r * 7 + a) > .985); } c.restore(); };
+class BillesView extends Stand {
+  world(c, s, t) {
+    box(c, 1, TOP - 4, 98, H - TOP + 3, 5, T.cell); const w = s.over > 0; c.strokeStyle = w ? COL[1] : T.line; c.lineWidth = w ? 1 + Math.sin(s.t * 14) * .3 : .7; c.setLineDash([3, 3]); c.beginPath(); c.moveTo(3, TOP); c.lineTo(97, TOP); c.stroke(); c.setLineDash([]); if (!s.out) { const r = BR[s.cur], x = clamp(s.x, WL + r, WR - r), k = ease.back(clamp((s.t - s.cd + .22) / .22, 0, 1)); if (s.t > s.cd - .22) { c.globalAlpha = .25; line(c, T.sub, .7, [x, 14 + r], [x, FL]); c.globalAlpha = 1; bille(c, x, 14, r, s.cur, 0, s.t, k); } this.side = lerp(this.side ?? 92, clamp(s.x, WL + BR[s.cur], WR - BR[s.cur]) > 72 ? 8 : clamp(s.x, 0, 100) < 28 ? 92 : this.side ?? 92, .15); bille(c, this.side, 8, BR[s.nx] * .62, s.nx, 0, s.t); }
+    for (const o of s.b) bille(c, o.x, o.y, o.r, o.l, o.a, s.t, o.pop ? ease.back(clamp((s.t - o.t) / .2, .3, 1)) : 1); if (w) { c.globalAlpha = .12; c.fillStyle = COL[1]; c.fillRect(1, TOP - 4, 98 * s.over / 2, 3); c.globalAlpha = 1; }
+  }
+}
+export const billes = stand({
+  id: 'billes', name: 'Billes', rule: 'Lâche des billes. Deux pareilles qui se touchent en font une plus grosse.', secs: 90, cat: 'blocs', trio: true,
+  how: 'Plus la bille est grosse, plus elle rapporte. Les grosses fusions envoient des cailloux chez un autre : ils partent quand une fusion se fait à côté. Au-dessus du trait deux secondes, tout est perdu.',
+  art: O(8, 15, 7, 'B') + O(18, 17.500, 4.500, 'Y') + O(16, 7, 5, 'R') + O(6.500, 4, 2.500, 'P'), demo: booth(Billes, BillesView, { seed: 6, from: 9, top: 0, zoom: .667, left: -25 }),
+}, Billes, BillesView);
+
+/* ---------- Passerelle ---------- */
+const PY = 92, EDGE = 26, GROW = 66;
+class Passerelle extends Play {
+  constructor(seed) { super(seed, 7006); this.H = 130; this.i = 0; this.P = [{ a: 0, b: 20 }]; for (let i = 1; i < 90; i++) { const k = Math.min(1, i / 26), g = this.r.range(12, 34 + k * 14), w = this.r.range(17 - k * 7, 24 - k * 12), p = this.P[i - 1]; this.P.push({ a: p.b + g, b: p.b + g + w }); } this.cam = 20 - EDGE; this.m = 'wait'; this.L = 0; this.x = 15; this.wait = .6; this.best = 0; this.old = []; }
+  set(m) { this.m = m; this.mt = this.t; } get q() { return this.t - this.mt; }
+  down() { if (this.m === 'wait' && !this.out) { this.L = 0; this.set('grow'); } } up() { if (this.m === 'grow') { this.set('fall'); this.ev.push(['sfx', 'swish', { vol: .4 }]); } }
+  step(dt) {
+    const t = this.t += dt, p = this.P[this.i], n = this.P[this.i + 1]; this.cam = lerp(this.cam, p.b - EDGE, 1 - Math.exp(-dt * 9));
+    if (this.m === 'grow') { this.L += GROW * dt; const k = Math.floor(this.L / 6); if (k !== this.kk) { this.kk = k; this.ev.push(['sfx', 'tick', { vol: .25, rate: .8 + this.L * .012 }]); } if (this.L > 74) this.up(); }
+    else if (this.m === 'fall' && this.q > .17) { const e = p.b + this.L, mid = (n.a + n.b) / 2; this.good = e >= n.a && e <= n.b; if (this.good && Math.abs(e - mid) < 1.9) { this.best++; const v = 1 + Math.min(4, this.best); this.add(v, EDGE + mid - p.b, PY - 16); this.ev.push(['note', 5 + this.best * 2], ['burst', 3, EDGE + mid - p.b, PY, 10, 260, 7], ['sfx', 'done', { vol: .5 }, 'twice']); if (this.best > 1) this.ev.push(['say', `Pile au milieu, ${this.best} de suite`, 50, 30]); } else { this.best = 0; this.ev.push(['sfx', 'drop', { vol: .5 }, 'click']); } this.set('walk'); }
+    else if (this.m === 'walk') { const to = this.good ? n.b - 5 : p.b + this.L; this.x += 118 * dt; if (this.x >= to) { this.x = to; if (this.good) { this.old.push([p.b, this.L]); if (this.old.length > 3) this.old.shift(); this.i++; this.L = 0; this.add(1); this.ev.push(['note', this.i % 9, .5]); this.set('wait'); } else { this.set('drop'); this.hurt(1); } } }
+    else if (this.m === 'drop' && this.q > .95) { this.x = p.b - 5; this.L = 0; this.set('wait'); }
+  }
+  auto() { const { t, rb, lv } = this; if (this.m === 'wait' && t > this.wait) { const p = this.P[this.i], n = this.P[this.i + 1]; this.want = (n.a + n.b) / 2 - p.b + (rb() + rb() - 1) * (15 - lv * 11); this.down(); } else if (this.m === 'grow' && this.L >= this.want) { this.up(); this.wait = t + .3 + (1 - lv) * .5 + rb() * .25; } }
+  look() { const l = [this.x - this.cam, PY - 6, 6, 0]; for (let j = Math.max(0, this.i - 1); j < this.i + 4; j++) { const p = this.P[j]; if (p) for (let y = PY + 5; y < 126; y += 11) l.push((p.a + p.b) / 2 - this.cam, y, Math.min(9, (p.b - p.a) / 2), 5); } return l; }
+}
+class PasserelleView extends Stand {
+  world(c, s, t) {
+    for (const [v, y, k] of [[.12, 58, .5], [.3, 72, .85]]) { c.fillStyle = T.cell; c.globalAlpha = k; for (let i = -1; i < 6; i++) { const x = ((i * 34 - s.cam * v) % 204 + 204) % 204 - 34; c.beginPath(); c.moveTo(x - 26, 130); c.lineTo(x + 6, y - (i * 7 + 9) % 13); c.lineTo(x + 40, 130); c.fill(); } } c.globalAlpha = 1; const X = x => x - s.cam, wood = '#B98A5E';
+    for (const [a, l] of s.old) if (X(a + l) > -5) box(c, X(a) - .5, PY - .2, l + 1, 1.8, .6, wood); for (let j = Math.max(0, s.i - 3); j < s.i + 5; j++) { const p = s.P[j], x = X(p.a), w = p.b - p.a; if (x > 104) break; box(c, x, PY, w, 60, 2, shade(COL[5], T.dark ? -.45 : -.25)); box(c, x, PY, w, 5, 1.6, COL[5]); if (j > s.i) box(c, x + w / 2 - 1.9, PY, 3.8, 1.8, .7, COL[1]); }
+    const p = s.P[s.i], ang = s.m === 'fall' ? ease.io(clamp(s.q / .17, 0, 1)) * Math.PI / 2 : s.m === 'walk' ? Math.PI / 2 : s.m === 'drop' ? Math.PI / 2 + Math.min(1, s.q * 3) * Math.PI / 2 : 0; if (s.L > 0) { c.save(); c.translate(X(p.b), PY + .6); c.rotate(ang); box(c, -.9, -s.L, 1.8, s.L, .7, wood); c.restore(); }
+    const z = 10, run = s.m === 'walk' ? Math.abs(Math.sin(s.t * 19)) * 2 : 0, sq = s.m === 'grow' ? .9 + Math.sin(s.t * 40) * .02 : 1, dy = s.m === 'drop' ? s.q * s.q * 190 : 0, me = SLOT[this.g.id]; c.save(); c.translate(X(s.x), PY - run + dy); c.rotate(s.m === 'drop' ? s.q * 5 : 0); for (const q of [-1, 1]) box(c, q * 2.4 - 1.2, -1.6 + (s.m === 'walk' ? Math.sin(s.t * 19 + q) * .8 : 0), 2.4, 2, .7, shade(COL[me], -.35)); c.scale(2 - sq, sq); this.bl(c, -z / 2, -z - .8, z, me); eyes(c, 1.6, -z * .6, 1.7, 1, s.m === 'grow' ? -.8 : 0); c.restore();
+  }
+}
+export const passerelle = stand({
+  id: 'passerelle', name: 'Passerelle', rule: 'Reste appuyé pour allonger la planche, lâche quand elle est à la bonne longueur.',
+  how: 'Trop courte ou trop longue, et tu tombes : une seconde de perdue. Au milieu du pilier, sur le trait rouge, des points en plus, et de plus en plus si tu enchaînes.',
+  art: Q(1, 13, 6, 'L', 1.200) + Q(1, 17.500, 6, 'L', 1.200) + Q(17, 13, 6, 'L', 1.200) + Q(17, 17.500, 6, 'L', 1.200) + L('M6 12.500H18', 'O', 2.200) + Q(2, 5.500, 5.500, 'R', 1.300), demo: booth(Passerelle, PasserelleView, { seed: 7, from: 3, top: 26 }),
+}, Passerelle, PasserelleView);
