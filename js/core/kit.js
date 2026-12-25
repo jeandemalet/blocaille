@@ -68,7 +68,9 @@ export class Choice extends Quiz {
 }
 /** Des cases à remplir au clavier, l'une après l'autre. make rend { nx, ny, l: [{ x, y, v, hid }], d: chiffres, v: points }. */
 export class Fill extends Quiz {
-  fresh() { this.typed = ''; this.fillT = new Map(); this.cur = this.q.l.find(e => e.hid) ?? null; }
+  /** Cases remplies, pour l'aperçu des autres. */
+  tell() { const l = this.q.l; this.g.snap([this.i, ...[...this.fillT.keys()].map(e => l.indexOf(e))]); }
+  fresh() { this.typed = ''; this.fillT = new Map(); this.cur = this.q.l.find(e => e.hid) ?? null; if (this.i) this.tell(); }
   place() {
     const b = this.box, n = this.q.d.length, lie = b.w > b.h * 1.15, C = lie ? Math.min(n, n > 6 ? 3 : 2) : n > 6 ? 5 : n, R = Math.ceil(n / C); let s;
     if (lie) { s = Math.min((b.h - 16) / R, b.w * .36 / C, 92); const w = s * C, x = b.x + b.w - w - 10; this.pad = this.q.d.map((_, i) => ({ x: x + i % C * s, y: b.y + (b.h - R * s) / 2 + (i / C | 0) * s, w: s - 8, h: s - 8 })); this.G = fit({ x: b.x + 6, y: b.y + 4, w: x - b.x - 24, h: b.h - 8 }, this.q.nx, this.q.ny, 84); }
@@ -79,15 +81,23 @@ export class Fill extends Quiz {
   key(e) { if (!this.busy && this.q.d.includes(+e.key) && e.key !== ' ') this.type(+e.key); }
   type(d) {
     const g = this.g, e = this.cur; if (!e) return; this.typed += d; const s = String(e.v); g.buzz('click'); if (!s.startsWith(this.typed)) { this.typed = ''; this.wrong(700); return; } if (s !== this.typed) { g.sfx('tap', { rate: 1.4 }); return; }
-    this.fillT.set(e, performance.now()); this.typed = ''; this.cur = this.q.l.find(x => x.hid && !this.fillT.has(x)) ?? null; const p = this.spot(e), q = this.G.q; if (this.cur) { g.note(this.fillT.size, { vol: .7 }); g.sfx('place', { vol: .4 }); } else this.right(p.x + q / 2, p.y, this.q.v ?? 1);
+    this.fillT.set(e, performance.now()); this.tell(); this.typed = ''; this.cur = this.q.l.find(x => x.hid && !this.fillT.has(x)) ?? null; const p = this.spot(e), q = this.G.q; if (this.cur) { g.note(this.fillT.size, { vol: .7 }); g.sfx('place', { vol: .4 }); } else this.right(p.x + q / 2, p.y, this.q.v ?? 1);
   }
   paint(c, b, dt, n, k) {
     this.under?.(c); const q = this.G.q; for (const e of this.q.l) { const { x, y } = this.spot(e), f = this.fillT.get(e), on = this.cur === e, z = q * (e.z ?? 1); if (e.hid && f === undefined) { box(c, x + 2, y + 2, z - 4, z - 4, z * .2, on ? T.ink : T.line); box(c, x + 4.5, y + 4.5, z - 9, z - 9, z * .15, T.panel); if (on) text(c, this.typed || '?', x + z / 2, y + z * .49, z * .5, this.typed ? T.ink : T.sub, { w: 700 }); } else cell(c, x, y, z, e.v, { col: f !== undefined ? COL[2] : T.cell, ink: f !== undefined ? '#fff' : T.ink, k: f !== undefined ? .75 + .25 * born(f, 240) : k, size: e.v > 99 ? .36 : .46 }); }
     this.pad.forEach((o, i) => key(c, o, String(this.q.d[i]), { size: o.h * .46 }));
   }
 }
-/** Robot d'un jeu à questions : tant de secondes par réponse, du plus lent au plus vif. */
-export const paced = (first, slow, fast, { miss = .16, stun = 1, v = 1 } = {}) => b => { let n = 0, i = 0, at = first * (.8 + b.rng() * .4); return { tick(t) { if (t < at || !b.live()) return; at = t + lerp(slow, fast, b.level) * (.7 + b.rng() * .6); if (b.rng() < miss * (1.4 - b.level)) { at += stun; return; } n += typeof v === 'function' ? v(i, b) : v; i++; b.score(n); } }; };
+/** L'aperçu d'un jeu à cases : celles qui sont données, celles que l'autre a remplies, jamais leurs chiffres. */
+export const filled = make => {
+  const bank = new Map(), ask = (seed, i) => { const k = seed + ' ' + i; if (!bank.has(k)) { if (bank.size > 40) bank.clear(); bank.set(k, make(rng(mix(seed, 9000 + i)), i)); } return bank.get(k); };
+  return {
+    mini: [1, 1], show: (b, i, f) => { const l = ask(b.seed, i).l, h = l.map((e, j) => e.hid ? j : -1).filter(j => j >= 0); return [i, ...h.slice(0, Math.floor(f * h.length))]; },
+    peek(c, m, x, y, s, g, id) { const { l, nx, ny } = ask(g.seed, m?.[0] ?? 0), q = s / Math.max(nx, ny), on = new Set(m?.slice(1)); l.forEach((e, j) => box(c, x + (s - nx * q) / 2 + e.x * q + q * .06, y + (s - ny * q) / 2 + e.y * q + q * .06, q * .88, q * .88, q * .18, on.has(j) ? COL[SLOT[id]] : e.hid ? T.cell : T.sub)); },
+  };
+};
+/** Robot d'un jeu à questions : tant de secondes par réponse, du plus lent au plus vif. show(b, i, f) rend sa grille i, avancée de 0 à 1, pour l'aperçu. */
+export const paced = (first, slow, fast, { miss = .16, stun = 1, v = 1, show } = {}) => b => { let n = 0, i = 0, at = first * (.8 + b.rng() * .4), from = 0, said = 0, was = ''; return { tick(t) { if (show && b.live() && t > said) { said = t + .3; const m = JSON.stringify(show(b, i, clamp((t - from) / (at - from), 0, 1))); if (m !== was) { was = m; b.snap(JSON.parse(m)); } } if (t < at || !b.live()) return; from = t; at = t + lerp(slow, fast, b.level) * (.7 + b.rng() * .6); if (b.rng() < miss * (1.4 - b.level)) { at += stun; return; } n += typeof v === 'function' ? v(i, b) : v; i++; b.score(n); } }; };
 
 /** Une question pour tous : le premier qui trouve marque, et la suivante arrive. */
 export const buzzer = (make, good, { gap = 1, max = 20, pts = () => 1, seed = 8000 } = {}) => s => {

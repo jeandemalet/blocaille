@@ -12,16 +12,18 @@ const VC = 4;
 class Deck {
   constructor(seed) { this.r = rng(mix(seed, 2100)); this.l = []; this.c = Array.from({ length: VC }, () => []); this.score = 0; this.run = 0; }
   at(i) { while (this.l.length <= i) this.l.push(1 + Math.min(9, this.r.int(11))); return this.l[i]; }
+  /** Les colonnes, pour l'aperçu des autres. */
+  str() { let s = ''; for (let y = 0; y < 6; y++) for (let k = 0; k < VC; k++) s += y < this.c[k].length ? 2 : 0; return s; }
   sum(k) { return this.c[k].reduce((a, v) => a + v, 0); }
   put(k) { const v = this.l.shift() ?? 0; this.c[k].push(v); const s = this.sum(k), l = this.c[k]; if (s === 21) { this.run++; const p = Math.max(2, l.length) + this.run - 1; this.score += p; this.c[k] = []; return { v, s, p, l }; } if (s > 21) { this.run = 0; this.c[k] = []; return { v, s, l, p: 0 }; } if (l.length >= 6) { this.run++; const p = 5 + this.run; this.score += p; this.c[k] = []; return { v, s, p, l }; } return { v, s }; }
 }
 export const vingtun = {
-  id: 'vingtun', name: 'Vingt et un', cat: 'calcul', rule: 'Range les cartes. Une colonne qui fait vingt et un part, au-delà elle brûle.', secs: 75,
+  mini: [VC, 6], cells: true, id: 'vingtun', name: 'Vingt et un', cat: 'calcul', rule: 'Range les cartes. Une colonne qui fait vingt et un part, au-delà elle brûle.', secs: 75,
   how: 'Les mêmes cartes pour tous, dans le même ordre. Touche une colonne pour y poser la tienne. Vingt et un tout rond rapporte autant de points que de cartes, et plus encore quand tu enchaînes. Une colonne qui dépasse brûle et te fait perdre du temps.',
   art: Q(1.5, 4, 9.5, 'R', 2) + Q(13, 4, 9.5, 'B', 2) + big(6.3, 12, '2', '#fff', 9.5) + big(17.7, 12, '1', '#fff', 9.5) + L('M4 19.500H20', 'K', 2.4),
   demo: [3.6, (c, t) => { const l = [[1, 9, .3], [3, 6, .9], [1, 7, 1.5], [1, 5, 2.1]], n = l.filter(e => t > e[2]).length; for (let i = 0; i < 4; i++) box(c, 6 + i * 23, 30, 20, 62, 5, T.cell); const h = [0, 0, 0, 0], s = [0, 0, 0, 0]; l.forEach(([k, v, a]) => { if (t < a) return; const y = h[k]++, u = io(t, a, a + .25), gone = k === 1 ? k01(t, 2.6, 2.85) : 0; s[k] += v; gem(c, 7 + k * 23, lerp(4, 72 - y * 18, u), 18, v, k === 1 && t > 2.4 ? 5 : 2, 1 - gone); }); for (let i = 0; i < 4; i++) if (s[i] && !(i === 1 && t > 2.6)) text(c, String(s[i]), 16 + i * 23, 24, 12, T.ink, { w: 800 }); if (n < 4) { const [k, v, a] = l[n]; gem(c, 41, 2, 18, v, 2); tip(c, 16 + k * 23, 60, k01(t, a - .3, a - .05)); } }],
   client: g => new Vingt(g),
-  bot(b) { const s = new Deck(b.seed); let at = 1.6; return { tick(t) { if (t < at || !b.live()) return; at = t + 1.9 - b.level * .9 + b.rng() * .6; const v = s.at(0); let k = -1, best = -1e9; for (let i = 0; i < VC; i++) { const n = s.sum(i) + v, w = n === 21 ? 99 : n > 21 ? -50 : (n === 11 || n === 10 || n === 12 ? 6 : 0) + (21 - n < 11 ? 3 : 0) - (n > 18 ? 4 : 0) + b.rng() * (6 - b.level * 5); if (w > best) { best = w; k = i; } } if (s.put(k).p === 0) at += .8; b.score(s.score); } }; },
+  bot(b) { const s = new Deck(b.seed); let at = 1.6; return { tick(t) { if (t < at || !b.live()) return; at = t + 1.9 - b.level * .9 + b.rng() * .6; const v = s.at(0); let k = -1, best = -1e9; for (let i = 0; i < VC; i++) { const n = s.sum(i) + v, w = n === 21 ? 99 : n > 21 ? -50 : (n === 11 || n === 10 || n === 12 ? 6 : 0) + (21 - n < 11 ? 3 : 0) - (n > 18 ? 4 : 0) + b.rng() * (6 - b.level * 5); if (w > best) { best = w; k = i; } } if (s.put(k).p === 0) at += .8; b.score(s.score); b.snap(s.str()); } }; },
 };
 class Vingt {
   constructor(g) { this.g = g; this.s = new Deck(g.seed); this.s.at(3); this.t = now(); this.gone = []; this.stop = 0; this.in = Array.from({ length: VC }, () => []); }
@@ -33,7 +35,7 @@ class Vingt {
   down(p) { const k = this.col.findIndex(o => p.x > o.x - 4 && p.x < o.x + o.w + 4 && p.y > o.y - 60); if (k >= 0) this.put(k); }
   key(e) { const k = +e.key - 1; if (k >= 0 && k < VC) this.put(k); }
   put(k) {
-    if (now() < this.stop) return; const g = this.g, n = this.s.c[k].length, o = this.col[k], r = this.s.put(k); this.s.at(3); this.t = now(); this.in[k].push({ v: r.v, t: now() }); g.sfx('place'); g.buzz('click');
+    if (now() < this.stop) return; const g = this.g, n = this.s.c[k].length, o = this.col[k], r = this.s.put(k); g.snap(this.s.str()); this.s.at(3); this.t = now(); this.in[k].push({ v: r.v, t: now() }); g.sfx('place'); g.buzz('click');
     if (r.p !== undefined) { const l = this.in[k]; this.in[k] = []; this.gone.push({ k, l, t: now(), ok: r.p > 0 }); const x = o.x + o.w / 2; if (r.p) { g.score(this.s.score); g.gain(r.p, x, o.y + 40, { size: 40 }); chord(Math.min(this.s.run, 6), 3, .8); g.sfx('pop', { when: .1 }); g.buzz('heavy'); l.forEach((e, i) => { const s = this.slot(k, i); g.fx.burst(s.x + s.z / 2, s.y + s.z / 2, 5, 6, 220, 9); }); } else { this.stop = now() + 900; g.sfx('bad'); g.buzz('twice'); g.fx.shake(12); g.fx.text(x, o.y + 40, String(r.s), { size: 34, color: COL[1] }); l.forEach((e, i) => { const s = this.slot(k, i); g.fx.fall(s.x, s.y, s.z, 2, i * .03); }); } } else g.note(2 + n, { vol: .5 });
   }
   draw(c, dt, t) {
