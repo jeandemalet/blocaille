@@ -25,7 +25,7 @@ Apple n'ouvre pas le Bluetooth aux jeux du web : un iPhone passe donc toujours p
 ## Les jeux
 
 <details>
-<summary><b>Arènes</b>, 20 jeux. Tout le monde sur le même terrain.</summary>
+<summary><b>Arènes</b>, 21 jeux. Tout le monde sur le même terrain.</summary>
 
 | Jeu | Règle |
 | --- | --- |
@@ -45,6 +45,7 @@ Apple n'ouvre pas le Bluetooth aux jeux du web : un iPhone passe donc toujours p
 | Cellules | Avale plus petit que toi. L'éclair te coupe en deux et lance une moitié. Aussi : Dernier debout, Turbo. |
 | Obus | Tire en arrière et relâche, comme un lance-pierre. Vise les autres canons. |
 | Cohue | Glisse ta foule vers les bonnes portes. La plus grande foule à l'arrivée gagne. |
+| Assaut | Reste appuyé pour tirer. Vise les portes, elles multiplient tes troupes. Le dernier mur debout gagne. |
 | Ponts | Ramasse les briques de ta couleur, bâtis ton pont, et arrive en haut le premier. |
 | Remparts | Garde ton mur. Renvoie la balle dans les bonus pour les prendre. |
 | Ronde | Attrape celui que tu poursuis, fuis celui qui te suit. Puis tout s'inverse. |
