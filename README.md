@@ -103,11 +103,13 @@ Apple n'ouvre pas le Bluetooth aux jeux du web : un iPhone passe donc toujours p
 </details>
 
 <details>
-<summary><b>Calcul</b>, 19 jeux. Du calcul tout simple, mais il faut aller vite.</summary>
+<summary><b>Calcul</b>, 21 jeux. Du calcul tout simple, mais il faut aller vite.</summary>
 
 | Jeu | Règle |
 | --- | --- |
 | Dix pile | Entoure des chiffres qui font dix ensemble. Aussi : Cible, Balance. |
+| La crue | Les chiffres montent. Entoure ce qui fait dix avant qu'ils débordent. |
+| Même ou dix | Deux chiffres égaux, ou qui font dix, partent s'ils se voient. |
 | Le compte | Un nombre, un signe, un nombre : fabrique la cible. |
 | Serpentin | Trace un chemin dont la somme fait la cible. Plus il est long, plus il rapporte. |
 | Le bon signe | Il manque un signe : lequel ? |
@@ -198,7 +200,7 @@ Apple n'ouvre pas le Bluetooth aux jeux du web : un iPhone passe donc toujours p
 </details>
 
 <details>
-<summary><b>Méninges</b>, 20 jeux. De la mémoire, de la logique et un peu de bluff.</summary>
+<summary><b>Méninges</b>, 21 jeux. De la mémoire, de la logique et un peu de bluff.</summary>
 
 | Jeu | Règle |
 | --- | --- |
@@ -208,6 +210,7 @@ Apple n'ouvre pas le Bluetooth aux jeux du web : un iPhone passe donc toujours p
 | Qui manque ? | Regarde bien. Ils reviennent mélangés, et l'un a disparu. |
 | La même, tournée | Une seule pièce est la même, simplement tournée. Méfie-toi du miroir. |
 | L'accord | Trois cartes où forme, couleur et nombre sont tous pareils ou tous différents. |
+| Parking | Touche une voiture : elle sort tout droit, si rien ne la bloque. |
 | Les liens | Relie les points de même couleur sans croiser les traits. |
 | Tuyaux | Tourne les tuyaux pour que l'eau arrive partout. |
 | Les tubes | Verse les couleurs d'un tube à l'autre, jusqu'à les trier. |
