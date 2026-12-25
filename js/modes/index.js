@@ -74,6 +74,8 @@ import { TETES } from './tetes.js';
 import { derapages } from './derapages.js';
 import { mine } from './mine.js';
 import { conquete } from './conquete.js';
+import { portes } from './portes.js';
+import { qui, telepathie, dessous, voleurs, encheres } from './nous.js';
 import { horde } from './horde.js';
 import { bucheron } from './bucheron.js';
 import { petittest, grandtest } from './examen.js';
@@ -90,12 +92,13 @@ export const CATS = [
   ['calcul', 'Calcul', 'Du calcul tout simple, mais il faut aller vite.'],
   ['adresse', 'Adresse', 'Du rythme, des réflexes et un pouce qui ne tremble pas.'],
   ['oeil', 'Coup d\'œil', 'La même question à tous, puis les réponses côte à côte.'],
+  ['nous', 'Entre nous', 'On se devine, on se trahit, et on choisit tous en secret.'],
   ['culture', 'Culture', 'Des choses à savoir, et à dire avant les autres.'],
-  ['tete', 'Méninges', 'De la mémoire, de la logique et un peu de bluff.'],
+  ['tete', 'Méninges', 'De la mémoire, de la logique et de la patience.'],
 ];
 const IN = Object.fromEntries(Object.entries({
   arenes: 'serpents territoire trou remparts trainees', blocs: 'chute briques blocs partage fusion cascade silhouette', calcul: 'dix compte serpentin signe ordre monnaie ratures',
-  courses: 'surf toboggan echasses pattes dunes perles traversee helice anneaux liane battement cube rebond vague averse voies envers tunnel', adresse: 'piano tour reflexe patate', tete: 'bluff pif memoire demineur',
+  courses: 'surf toboggan echasses pattes dunes perles traversee helice anneaux liane battement cube rebond vague averse voies envers tunnel', adresse: 'piano tour reflexe patate', nous: 'bluff pif', tete: 'memoire demineur',
 }).flatMap(([c, l]) => l.split(' ').map(id => [id, c])));
 /** Un jeu et ses façons de jouer. at : ses variantes, la première par défaut. */
 const game = (id, name, ...at) => { const f = { id, name, at, cat: IN[id] ?? at[0].cat, trio: at.some(m => m.trio) }; for (const m of at) { m.fam = f; m.label ??= m.name; } return f; };
@@ -103,7 +106,7 @@ const one = m => game(m.id, m.name, m);
 export const GAMES = [
   game('serpents', 'Serpents', ...serpents), game('territoire', 'Territoire', ...territoire), game('trou', 'Trou noir', ...trou),
   game('toupies', 'Toupies', ...toupies), game('neige', 'Boule de neige', ...neige), one(couronne), one(butin), one(moisson), one(cache), one(contagion), one(incognito), one(ballon), game('chars', 'Chars', ...chars), game('escadrille', 'Escadrille', ...escadrille), one(banquise), one(foule), one(conquete), game('lames', 'Lames', ...lames), game('fleau', 'Fléau', ...fleau), game('corsaires', 'Corsaires', ...corsaires), one(circuit), game('petards', 'Pétards', ...petards), game('cellules', 'Cellules', ...cellules), one(obus), one(cohue), one(mine), one(horde), one(assaut), one(ponts),
-  one(surf), one(toboggan), one(raccourci), one(copeaux), one(cabrioles), one(derapages), one(echasses), one(pattes), one(dunes), one(perles), one(traversee), one(helice), one(pilon), one(anneaux), one(liane), one(penaltys), one(petanque), one(golf), one(quilles), one(billard), one(catapulte), one(tranche), one(couteaux), one(canonnade), one(escorte), one(peche), one(flipper), one(paniers), one(invasion), one(passerelle), one(taupes), one(soleil), one(chaises), one(centmetres), one(bucheron), one(arc), one(echo), one(chute), one(bancal), one(gouttes), one(bulles), one(colonnes), one(briques), one(billes), game('blocs', 'Blocs', course, attaque, bombes, noir), game('partage', 'Blocs partagés', melee, pioche, passe), game('fusion', 'Fusion', fusion, sprint, sursis), game('dix', 'Dix pile', dix, cible, balance), one(crue), one(memedix), one(doublons), one(dixvol), one(dixbilles), one(ciseaux), one(chenille), one(coffre), one(dizaine),
+  one(surf), one(toboggan), one(raccourci), one(copeaux), one(cabrioles), one(derapages), one(echasses), one(pattes), one(dunes), one(perles), one(traversee), one(helice), one(pilon), one(anneaux), one(liane), one(penaltys), one(petanque), one(golf), one(quilles), one(billard), one(catapulte), one(tranche), one(couteaux), one(canonnade), one(escorte), one(peche), one(flipper), one(paniers), one(invasion), one(passerelle), one(taupes), one(soleil), one(chaises), one(centmetres), one(bucheron), one(arc), one(echo), one(chute), one(bancal), one(gouttes), one(bulles), one(colonnes), one(briques), one(billes), game('blocs', 'Blocs', course, attaque, bombes, noir), game('partage', 'Blocs partagés', melee, pioche, passe), game('fusion', 'Fusion', fusion, sprint, sursis), game('dix', 'Dix pile', dix, cible, balance), one(crue), one(memedix), one(doublons), one(dixvol), one(qui), one(telepathie), one(dessous), one(voleurs), one(encheres), one(portes), one(dixbilles), one(ciseaux), one(chenille), one(coffre), one(dizaine),
   one(compte), one(serpentin), one(signe), one(ordre), one(monnaie), one(ratures),
   one(plusun), one(sept), one(vingtun), one(devine), one(multiples), one(eclair), one(pyramide), one(sudoku), one(heure),
   one(battement), one(cube), one(rebond), one(vague), one(averse), one(voies), one(envers), one(tunnel),
