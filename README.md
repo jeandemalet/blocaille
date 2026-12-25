@@ -25,7 +25,7 @@ Apple n'ouvre pas le Bluetooth aux jeux du web : un iPhone passe donc toujours p
 ## Les jeux
 
 <details>
-<summary><b>Arènes</b>, 19 jeux. Tout le monde sur le même terrain.</summary>
+<summary><b>Arènes</b>, 20 jeux. Tout le monde sur le même terrain.</summary>
 
 | Jeu | Règle |
 | --- | --- |
@@ -33,6 +33,7 @@ Apple n'ouvre pas le Bluetooth aux jeux du web : un iPhone passe donc toujours p
 | Territoire | Sors, fais une boucle, rentre : elle est à toi. Coupe la traînée d'un autre et prends tout son terrain. Aussi : Dernier debout, Turbo. |
 | Trou noir | Tu es un trou : avale la ville pour grandir, puis avale les trous plus petits que toi. Aussi : Dernier debout, Turbo. |
 | Toupies | Pousse les autres dehors. Les billes te font grossir, l'éclair te lance. Aussi : Dernier debout, Turbo. |
+| Boule de neige | Fais grossir ta boule, puis envoie les autres dans le vide. Aussi : Dernier debout, Turbo. |
 | Couronne | Garde la couronne sur ta tête. Un choc, et elle change de porteur. |
 | Ballon | Pousse le ballon dans le but d'un autre. Garde le tien. |
 | Chars | Conduis d'un pouce, tire de l'autre. Les obus rebondissent une fois. Aussi : Dernier debout, Turbo. |
