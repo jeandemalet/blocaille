@@ -60,7 +60,7 @@ export const briques = {
     return {
       on(f, d) { if (d.p) s.wait += d.p; },
       tick(t) {
-        if (!b.live()) return; const x = land(s); if (x === null) { was = null; const g = s.gifts[0]; if (g) s.aim += clamp(g.x - s.aim, -.16, .16); else s.aim += clamp(W / 2 - s.aim, -.05, .05); } else { if (was === null) { off = (b.rng() + b.rng() - 1) * 1.5 + (b.rng() < .012 + s.v * .0034 * (1.25 - b.level) ? 2.4 * Math.sign(b.rng() - .5) : 0); was = 1; } const go = .24 + b.level * .3; s.aim += clamp(x + off * .55 - s.aim, -go, go); }
+        if (!b.live()) return; const x = land(s); if (x === null) { was = null; const g = s.gifts[0]; if (g) s.aim += clamp(g.x - s.aim, -.16, .16); else s.aim += clamp(W / 2 - s.aim, -.05, .05); } else { if (was === null) { off = (b.rng() + b.rng() - 1) * 1.5 + (b.rng() < .012 + s.v * .0046 * (1.08 - b.level) ? 2.4 * Math.sign(b.rng() - .5) : 0); was = 1; } const go = .24 + b.level * .3; s.aim += clamp(x + off * .55 - s.aim, -go, go); }
         s.to(t); for (const e of s.ev) if (e.k === 'envoi') { const l = b.foes(); if (l.length) b.to(l[turn++ % l.length], { p: 1 }); } s.ev.length = 0; if (t - said > .3) { said = t; b.score(s.score); b.snap(s.str()); } if (s.dead) { b.score(s.score); b.snap(s.str()); b.out(); }
       },
     };

@@ -125,12 +125,12 @@ export const baudruche = make({
   id: 'baudruche', name: 'Baudruche', rule: 'Reste appuyé pour gonfler, lâche avant que ça éclate.', time: 11, vivid: true,
   how: 'Tout le monde gonfle le même ballon, et personne ne sait quand il éclate. Lâche trop tôt, tu marques peu. Lâche trop tard, tu ne marques rien.',
   art: P('M12 1.500A8 9 0 0 1 12 19.500A8 9 0 0 1 12 1.500Z', 'R') + P('M12 18.500L9.500 22.500H14.500Z', 'R') + L('M7.500 8.500A5 5 0 0 1 9.500 5.500', 'P', 1.8),
-  make: r => ({ cap: 1.5 + r() ** 1.25 * 5.6 }), title: () => 'Gonfle, mais pas trop', truth: () => 'Le trait montre la limite', mark: (q, a) => a > 0 && a < q.cap ? 100 * a / q.cap : 0,
+  make: r => ({ cap: 1.4 + r() ** .9 * 5.6 }), title: () => 'Gonfle, mais pas trop', truth: () => 'Le trait montre la limite', mark: (q, a) => a > 0 && a < q.cap ? 100 * a / q.cap : 0,
   down(v) { if (!v.st.on) { v.st.on = performance.now(); v.st.n = 0; } }, up(v) { if (v.st.on) { const s = (performance.now() - v.st.on) / 1000; v.g.sfx('swish', { rate: .8 }); v.say(Math.round(s * 1000) / 1000); } },
   tick(v) { if (!v.st.on) return; const s = (performance.now() - v.st.on) / 1000; if (s >= v.q.cap) { v.st.pop = performance.now(); v.g.sfx('boom', { vol: .8, rate: 1.4 }); v.g.fx.shake(16); v.say(-1); } else if (s * 5 > v.st.n) { v.st.n++; v.g.sfx('tick', { rate: .7 + s * .16, vol: .5 }); v.g.buzz('tick'); } },
   play(c, q, a, t, v) { const col = v.demo ? 2 : SLOT[v.g.id]; if (v.st.pop) return burst(c, 50, 44, BR(q.cap), col, clamp((performance.now() - v.st.pop) / 500, 0, 1)); const s = v.demo ? clamp(t - .4, 0, a) : v.phase === 'wait' ? a : v.st.on ? (performance.now() - v.st.on) / 1000 : 0; bal(c, 50, 44, BR(s), col, t); },
   plate(c, q, a, k, col) { const pop = !(a > 0 && a < q.cap), s = pop ? q.cap : a; if (pop && k > .55) burst(c, 50, 44, BR(s) * .8, col, clamp((k - .55) / .45, 0, 1)); else bal(c, 50, 44, BR(s * k), col); if (k > .7) { c.strokeStyle = T.ink; c.lineWidth = 1.3; c.setLineDash([3, 3]); c.beginPath(); c.arc(50, 44, BR(q.cap), 0, 7); c.stroke(); c.setLineDash([]); } },
-  guess: (q, e, r) => { const s = 1.1 + r() * 3.6; return s < q.cap ? Math.round(s * 100) / 100 : -1; }, think: (q, a, r) => 1 + r() + (a > 0 ? a : q.cap), film: [{ cap: 5.4 }, () => 4.2, 5],
+  guess: (q, e, r, err) => { const s = Math.max(.5, 2.6 + slip(r) * 1.5 * err); return s < q.cap ? Math.round(s * 100) / 100 : -1; }, think: (q, a, r) => 1 + r() + (a > 0 ? a : q.cap), film: [{ cap: 5.4 }, () => 4.2, 5],
 });
 
 /* ---------- L'équilibre ----------
