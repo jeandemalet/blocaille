@@ -31,6 +31,7 @@ import { cohue } from './cohue.js';
 import { neige } from './neige.js';
 import { assaut } from './assaut.js';
 import { toboggan } from './toboggan.js';
+import { canonnade } from './canonnade.js';
 import { ponts } from './ponts.js';
 import { OEIL } from './juste.js';
 import { VIF } from './vif.js';
@@ -59,7 +60,7 @@ const one = m => game(m.id, m.name, m);
 export const GAMES = [
   game('serpents', 'Serpents', ...serpents), game('territoire', 'Territoire', ...territoire), game('trou', 'Trou noir', ...trou),
   game('toupies', 'Toupies', ...toupies), game('neige', 'Boule de neige', ...neige), one(couronne), one(ballon), game('chars', 'Chars', ...chars), one(banquise), one(foule), game('lames', 'Lames', ...lames), one(circuit), game('petards', 'Pétards', ...petards), game('cellules', 'Cellules', ...cellules), one(obus), one(cohue), one(assaut), one(ponts),
-  one(surf), one(toboggan), one(traversee), one(helice), one(anneaux), one(liane), one(golf), one(quilles), one(tranche), one(couteaux), one(paniers), one(invasion), one(passerelle), one(taupes), one(soleil), one(chaises), one(centmetres), one(arc), one(echo), one(chute), one(gouttes), one(bulles), one(colonnes), one(briques), one(billes), game('blocs', 'Blocs', course, attaque, bombes, noir), game('partage', 'Blocs partagés', melee, pioche, passe), game('fusion', 'Fusion', fusion, sprint, sursis), game('dix', 'Dix pile', dix, cible, balance),
+  one(surf), one(toboggan), one(traversee), one(helice), one(anneaux), one(liane), one(golf), one(quilles), one(tranche), one(couteaux), one(canonnade), one(paniers), one(invasion), one(passerelle), one(taupes), one(soleil), one(chaises), one(centmetres), one(arc), one(echo), one(chute), one(gouttes), one(bulles), one(colonnes), one(briques), one(billes), game('blocs', 'Blocs', course, attaque, bombes, noir), game('partage', 'Blocs partagés', melee, pioche, passe), game('fusion', 'Fusion', fusion, sprint, sursis), game('dix', 'Dix pile', dix, cible, balance),
   one(compte), one(serpentin), one(signe), one(ordre), one(monnaie), one(ratures),
   one(plusun), one(sept), one(vingtun), one(devine), one(multiples), one(eclair), one(pyramide), one(sudoku), one(heure),
   one(battement), one(cube), one(rebond), one(vague), one(averse), one(voies), one(envers), one(tunnel),

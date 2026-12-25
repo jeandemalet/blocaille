@@ -1,0 +1,60 @@
+import { Play, Stand, stand, booth, clamp, lerp, T, COL, SLOT, text, box, dot, rrect } from '../core/stand.js';
+import { o as O, q as Q, p as P } from '../core/art.js';
+
+/* ---------- Canonnade ----------
+ * Des boulets chiffrés rebondissent. Le chariot tire tout seul ; chaque balle retire un, et un boulet vidé se coupe en deux. */
+const H = 160, FLOOR = 146, CART = 9, G = 105, R = [5.4, 8.2, 11.6, 15.4], UP = [50, 70, 88, 103], SHOT = 215, MAXI = 4, TOP = 3;
+const tone = v => v < 6 ? 5 : v < 14 ? 2 : v < 28 ? 6 : v < 50 ? 1 : v < 90 ? 7 : 3;
+class Guns extends Play {
+  constructor(seed) { super(seed, 7700); this.H = H; this.x = 50; this.to = 50; this.l = []; this.b = []; this.gifts = []; this.n = 1; this.power = 1; this.cool = 0; this.next = .4; this.k = 0; this.kick = 0; this.roll = 0; this.fast = 0; this.ice = 0; this.row = 0; this.hands = 0; this.idle = true; }
+  /** Un boulet entre par le côté, suspendu, puis tombe. */
+  throwIn(size, hp, from, by) { const side = from ?? (this.r() < .5 ? -1 : 1); this.l.push({ x: side < 0 ? -R[size] : 100 + R[size], y: 24 + this.r() * 16, vx: -side * this.r.range(13, 21), vy: 0, size, hp, top: hp, hang: true, hit: 0, sq: 0, by, gift: by === undefined && this.k % 3 === 2 }); }
+  recv(n) { this.throwIn(2, Math.max(6, Math.round(n * this.r.range(.8, 1.1))), undefined, true); this.ev.push(['say', 'Un boulet pour toi', 50, 46, 1]); }
+  down(x, y, id) { this.hold ??= id; if (this.hold === id) { this.to = x; this.idle = false; } } move(x, y, id) { if (this.hold === id) this.to = x; } up(x, y, id) { if (this.hold === id || id === -1) this.hold = undefined; }
+  /** Vitesse qui ramène un boulet à sa hauteur de rebond. */
+  leap(o) { return Math.sqrt(2 * G * UP[o.size]); }
+  split(o) {
+    this.hands++; this.ev.push(['burst', tone(o.top), o.x, o.y, 8 + o.size * 5, 180 + o.size * 60, 7 + o.size * 2], ['note', this.row = Math.min(14, this.row + 1), .55]); if (o.size > 1) this.ev.push(['shake', o.size * 3]);
+    if (o.size > 0) { const h = Math.max(1, Math.ceil(o.top * .5)); for (const e of [-1, 1]) this.l.push({ x: o.x + e * R[o.size - 1] * .6, y: o.y, vx: e * this.r.range(14, 23), vy: -this.r.range(38, 62), size: o.size - 1, hp: h, top: h, hit: 0, sq: 0 }); }
+    if (o.gift) { const l = [this.n < MAXI && 'canon', this.power < TOP && 'force', 'gel'].filter(Boolean); this.gifts.push({ x: o.x, y: o.y, vy: -30, k: l[this.given = ((this.given ?? -1) + 1) % l.length], t: 0 }); }
+    if (this.hands % 9 === 0) this.ev.push(['send', Math.round(10 + this.t * .55)]);
+  }
+  step(dt) {
+    const t = this.t += dt, slow = t < this.ice ? .32 : 1; this.kick = Math.max(0, this.kick - dt * 12); const old = this.x; if (!this.out) this.x += clamp(this.to - this.x, -190 * dt, 190 * dt); this.x = clamp(this.x, CART, 100 - CART); this.roll += (this.x - old) / 3.4;
+    const want = 1 + (t > 16) + (t > 34), mass = this.l.reduce((a, o) => a + o.hp * (1 + o.size * .7), 0); if ((this.next -= dt) <= 0 && this.l.length < 9 && (mass < (40 + t * 3.4) * Math.sqrt(this.n * this.power) || !this.l.length)) { this.k++; const s = t < 9 ? 1 + (this.k % 2) : t < 26 ? 1 + this.r.int(2) + (this.r() < .25) : 1 + this.r.int(3); this.throwIn(Math.min(3, s), Math.round((4 + t * .62 + s * (3 + t * .24)) * this.r.range(.75, 1.25))); this.next = Math.max(1.5, 3.6 - t * .03) / want * 1.4; }
+    if (!this.out && !(this.idle && t < 3 && !this.robot) && (this.cool -= dt) <= 0) { this.cool = .088; this.kick = 1; const n = this.n; for (let i = 0; i < n; i++) this.b.push({ x: this.x + (i - (n - 1) / 2) * 3.3, y: FLOOR - 19, vx: (i - (n - 1) / 2) * 1.6 }); this.ev.push(['tir']); }
+    for (const b of this.b) { b.y -= SHOT * dt; b.x += b.vx * dt; for (const o of this.l) if (!b.dead && o.hp > 0 && (b.x - o.x) ** 2 + (b.y - o.y) ** 2 < (R[o.size] + .8) ** 2) { b.dead = true; const v = Math.min(o.hp, this.power); o.hp -= v; o.hit = 1; this.score++; this.ev.push(['touche', b.x, b.y, tone(o.hp)]); if (o.hp <= 0) this.split(o); } } this.b = this.b.filter(b => !b.dead && b.y > -4); this.l = this.l.filter(o => o.hp > 0);
+    const d = dt * slow; for (const o of this.l) {
+      const r = R[o.size]; o.hit = Math.max(0, o.hit - dt * 9); o.sq = Math.max(0, o.sq - dt * 6); o.x += o.vx * d; if (o.hang) { if (o.x > r + 5 && o.x < 95 - r) o.hang = false; continue; } o.vy += G * d; o.y += o.vy * d; if (o.x < r && o.vx < 0 || o.x > 100 - r && o.vx > 0) o.vx *= -1; if (o.y > FLOOR - r && o.vy > 0) { o.y = FLOOR - r; o.vy = -this.leap(o); o.sq = 1; this.ev.push(['bond', o.size]); }
+      if (!this.out && t > (this.safe ?? 0) && Math.abs(o.x - this.x) < r + CART * .72 && o.y + r > FLOOR - 14 && (Math.hypot(o.x - this.x, o.y - (FLOOR - 7)) < r + 7)) { this.safe = t + 3.2; this.row = 0; this.hurt(1.7); this.add(-Math.min(60, Math.ceil(this.score * .12)), this.x, FLOOR - 26); this.power = Math.max(1, this.power - 1); this.ev.push(['burst', 0, this.x, FLOOR - 8, 22, 320, 10]); }
+    }
+    for (const e of this.gifts) { e.t += dt; e.vy = Math.min(46, e.vy + 90 * dt); e.y = Math.min(FLOOR - 5, e.y + e.vy * dt); if (!this.out && Math.abs(e.x - this.x) < CART + 4 && e.y > FLOOR - 20) { e.t = 99; if (e.k === 'canon') this.n = Math.min(MAXI, this.n + 1); else if (e.k === 'force') this.power = Math.min(TOP, this.power + 1); else this.ice = t + 4; this.ev.push(['ring', 3, this.x, FLOOR - 10, 70], ['say', e.k === 'canon' ? 'Un canon de plus' : e.k === 'force' ? 'Balles plus fortes' : 'Au ralenti', 50, 60], ['sfx', 'done', { vol: .7 }, 'heavy']); } } this.gifts = this.gifts.filter(e => e.t < 7);
+  }
+  /** Le robot regarde où tomberont les boulets, puis se met sous le plus utile. */
+  auto(dt) {
+    if ((this.think = (this.think ?? 0) - dt) > 0) return; this.think = .05 + (1 - this.lv) * .2; this.idle = false; const S = this.t < this.ice ? .32 : 1; let best = this.x, low = 1e9;
+    for (let x = CART; x <= 100 - CART; x += 4.5) { let c = Math.abs(x - this.x) * .012 + this.rb() * (1 - this.lv) * .9, aim = 0; for (const o of this.l) { if (o.hang && o.y < 60) { if (Math.abs(o.x + o.vx * .5 - x) < R[o.size] + 2) aim = Math.max(aim, .35); continue; } for (let u = .05; u < .75; u += .1) { const X = o.x + o.vx * u * S, Y = o.y + o.vy * u * S + G * u * u * S / 2, w = Math.abs(X - x) - R[o.size] - 8.5; const at = lerp(this.x, x, Math.min(1, u * 190 / (Math.abs(x - this.x) + 1))); if (Y + R[o.size] > FLOOR - 17 && Math.abs(X - at) < R[o.size] + 9.5) c += 2.4 - u; if (w < 0 && Y > FLOOR - 40) c += .25; } if (Math.abs(o.x + o.vx * .35 - x) < R[o.size] + 1) aim = Math.max(aim, .5 + o.y / 300); } for (const e of this.gifts) if (Math.abs(e.x - x) < 6) aim = Math.max(aim, .95); c -= aim; if (c < low) { low = c; best = x; } } this.to = best;
+  }
+  look() { const l = [this.x, FLOOR - 7, 8, 9]; for (const o of this.l) l.push(o.x, o.y, R[o.size], tone(o.hp)); return l; }
+}
+class Guard extends Stand {
+  ev(e) { const g = this.g, n = performance.now(); if (e[0] === 'tir') { if (n - (this.shot ?? 0) > 85) { this.shot = n; g.sfx('tap', { vol: .16, rate: 1.5 + Math.random() * .3 }); } } else if (e[0] === 'touche') { (this.bits ??= []).push({ x: e[1], y: e[2], c: e[3], t: 0, a: Math.random() * 6.3 }); if (this.bits.length > 40) this.bits.shift(); if (n - (this.hit ?? 0) > 60) { this.hit = n; g.sfx('hit', { vol: .13, rate: 1.7 + Math.random() * .4 }); } } else if (e[0] === 'bond' && n - (this.bond ?? 0) > 120) { this.bond = n; g.sfx('drop', { vol: .1 + e[1] * .05, rate: 1.3 - e[1] * .18 }); } }
+  world(c, s, t, dt) {
+    const ice = s.t < s.ice; c.fillStyle = T.cell; c.fillRect(0, FLOOR, 100, H - FLOOR); c.fillStyle = T.line; c.fillRect(0, FLOOR, 100, 1.1); for (let i = 0; i < 6; i++) box(c, 6 + i * 17, FLOOR + 5.500, 8, 1.6, .8, T.line);
+    if (ice) { c.globalAlpha = .1; c.fillStyle = COL[5]; c.fillRect(0, 0, 100, FLOOR); c.globalAlpha = 1; }
+    c.fillStyle = s.power > 2 ? COL[1] : s.power > 1 ? COL[7] : T.ink; for (const b of s.b) { rrect(c, b.x - .75 - s.power * .12, b.y - 2.6, 1.5 + s.power * .24, 5.2, .9); c.fill(); }
+    for (const o of s.l) { // ombre au sol, puis le boulet, écrasé quand il rebondit
+      const r = R[o.size], k = clamp(1 - (FLOOR - o.y) / 150, .2, 1), col = COL[tone(o.hp)], q = 1 + Math.sin(o.sq * Math.PI) * .16; c.globalAlpha = .16 * k; c.fillStyle = T.ink; c.beginPath(); c.ellipse(o.x, FLOOR + .8, r * k, 1.5 * k, 0, 0, 7); c.fill(); c.globalAlpha = 1; c.save(); c.translate(o.x + o.hit * Math.sin(s.t * 90) * .5, o.y + (q - 1) * r); c.scale(q * (1 + o.hit * .035), (2 - q) * (1 + o.hit * .035)); c.fillStyle = col; c.beginPath(); c.arc(0, 0, r, 0, 7); c.fill(); c.globalAlpha = .24; c.fillStyle = '#FFFFFF'; c.beginPath(); c.arc(0, 0, r, 0, 7); c.fill(); c.globalAlpha = 1; c.fillStyle = col; c.beginPath(); c.arc(r * .07, r * .08, r * .885, 0, 7); c.fill(); c.fillStyle = '#FFFFFF'; if (o.hit > .3) { c.globalAlpha = o.hit * .22; c.beginPath(); c.arc(0, 0, r, 0, 7); c.fill(); } c.globalAlpha = 1; const n = String(Math.ceil(o.hp)); text(c, n, 0, r * .06, r * (n.length > 2 ? .82 : 1.02), col === COL[3] ? '#16181D' : '#FFFFFF', { w: 800 }); c.restore();
+    }
+    for (const e of s.gifts) { const bob = e.y >= FLOOR - 5.1 ? Math.sin(e.t * 6) * .7 : 0; if (e.t > 5.4 && e.t % .24 < .1) continue; const col = e.k === 'gel' ? COL[5] : e.k === 'force' ? COL[1] : COL[3]; box(c, e.x - 5, e.y - 5 + bob, 10, 10, 2.6, col); c.fillStyle = e.k === 'canon' ? '#16181D' : '#FFFFFF'; if (e.k === 'gel') { for (let i = 0; i < 3; i++) { c.save(); c.translate(e.x, e.y + bob); c.rotate(i * Math.PI / 3); c.fillRect(-3.2, -.55, 6.4, 1.1); c.restore(); } } else if (e.k === 'canon') { for (const x of [-1.9, 1.1]) { rrect(c, e.x + x - .3, e.y - 3 + bob, 1.5, 6, .7); c.fill(); } } else { c.beginPath(); c.moveTo(e.x, e.y - 3.2 + bob); c.lineTo(e.x + 3, e.y + .2 + bob); c.lineTo(e.x + 1.1, e.y + .2 + bob); c.lineTo(e.x + 1.1, e.y + 3 + bob); c.lineTo(e.x - 1.1, e.y + 3 + bob); c.lineTo(e.x - 1.1, e.y + .2 + bob); c.lineTo(e.x - 3, e.y + .2 + bob); c.fill(); } }
+    if (this.bits) { this.bits = this.bits.filter(b => (b.t += dt) < .22); for (const b of this.bits) { const k = b.t / .22; c.globalAlpha = 1 - k; dot(c, b.x + Math.cos(b.a) * k * 7, b.y + Math.abs(Math.sin(b.a)) * k * 6, 1.1 * (1 - k * .6), COL[b.c]); } c.globalAlpha = 1; }
+    const x = s.x, y = FLOOR, col = COL[SLOT[this.g.id]], blink = s.out || (s.safe ?? 0) > s.t && s.t % .24 < .12; c.save(); if (blink) c.globalAlpha = .4; if (s.out) { c.translate(x, y); c.rotate(Math.sin(s.t * 40) * .05); c.translate(-x, -y); }
+    c.globalAlpha *= .16; c.fillStyle = T.ink; c.beginPath(); c.ellipse(x, y + .8, 11, 1.5, 0, 0, 7); c.fill(); c.globalAlpha = blink ? .4 : 1; const w = 3.4 + s.n * 2.3; box(c, x - w / 2, y - 20.500 + s.kick * 1.7, w, 12, 1.8, T.ink); box(c, x - w / 2 - .7, y - 21 + s.kick * 1.7, w + 1.4, 3, 1.2, T.ink); rrect(c, x - 9, y - 12, 18, 9, 3); c.fillStyle = col; c.fill(); box(c, x - 6.500, y - 10, 13, 1.8, .9, '#FFFFFF33'); for (const e of [-5.6, 5.6]) { dot(c, x + e, y - 3.5, 3.5, T.ink); c.save(); c.translate(x + e, y - 3.5); c.rotate(s.roll); box(c, -2.2, -.45, 4.4, .9, .4, T.panel); box(c, -.45, -2.2, .9, 4.4, .4, T.panel); c.restore(); } c.restore();
+    if (s.idle && !this.demo && t > .2) text(c, 'Glisse le chariot', 50, 92, 7, T.ink, { w: 700 });
+  }
+}
+export const canonnade = stand({
+  id: 'canonnade', name: 'Canonnade', secs: 75, trio: true, rule: 'Glisse le chariot, il tire tout seul. Vide les boulets sans te faire toucher.',
+  how: 'Le nombre dit combien de balles il faut. Un boulet vidé se coupe en deux, jusqu\'aux plus petits. Chaque balle qui touche rapporte un point. Les cadeaux ajoutent un canon, renforcent les balles ou ralentissent tout. Neuf boulets vidés en envoient un gros chez un autre.',
+  art: O(12, 8, 6.8, 'B') + '<path d="M10.600 5.800L12.400 4.800V11.200" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>' + P('M10.500 14.800H13.500V18H18.500V21H5.500V18H10.500Z', 'R') + O(8, 21.6, 1.8, 'K') + O(16, 21.6, 1.8, 'K'), demo: booth(Guns, Guard, { seed: 6, from: 7, secs: 8, top: 22, zoom: .8, left: -12 }),
+}, Guns, Guard);
