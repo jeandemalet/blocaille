@@ -6,10 +6,10 @@ from PIL import Image, ImageDraw
 ROOT = Path(__file__).resolve().parent.parent
 class Q(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *a): pass
-srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Q, directory=str(ROOT / 'web'))); threading.Thread(target=srv.serve_forever, daemon=True).start(); shots = []
+http.server.ThreadingHTTPServer.request_queue_size = 128; srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Q, directory=str(ROOT / 'web'))); threading.Thread(target=srv.serve_forever, daemon=True).start(); shots = []
 with sync_playwright() as p:
     b = p.chromium.launch(args=['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist']); c = b.new_context(viewport={'width': 390, 'height': 800}, device_scale_factor=2, has_touch=True); c.add_init_script("localStorage.setItem('blocaille.name','\"Ada\"')")
-    g = c.new_page(); g.goto(f'http://localhost:{srv.server_port}/'); g.wait_for_timeout(500); g.evaluate('app.create(true)'); g.wait_for_timeout(300); g.evaluate('app.host.addBot()'); g.wait_for_timeout(500)
+    g = c.new_page(); g.goto(f'http://localhost:{srv.server_port}/'); g.wait_for_timeout(500); g.evaluate('app.create(true)'); g.wait_for_timeout(300); g.evaluate('app.host.addBot(); app.host.addBot()'); g.wait_for_timeout(500)
     shot = lambda: shots.append(Image.open(io.BytesIO(g.screenshot())).convert('RGB')); shot()
     # Un robot invisible joue à la place d'Ada : le pouce suit sa route.
     for i, goal in (('serpents', 34), ('territoire', 9), ('trou', 150)):

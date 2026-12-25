@@ -82,7 +82,7 @@ def ensure_repo():
     except urllib.error.HTTPError as e:
         if e.code != 404:
             raise
-        repo = api('POST', '/user/repos', {'name': REPO.split('/')[1], 'private': False, 'homepage': SITE, 'description': 'Cent dix-neuf petits jeux de blocs à plusieurs, côte à côte, sur Android et iPhone.', 'has_wiki': False, 'has_projects': False})
+        repo = api('POST', '/user/repos', {'name': REPO.split('/')[1], 'private': False, 'homepage': SITE, 'description': 'Cent vingt-cinq petits jeux de blocs à plusieurs, côte à côte, sur Android et iPhone.', 'has_wiki': False, 'has_projects': False})
         print('Dépôt créé :', REPO)
     if repo['private']:
         raise SystemExit('ARRET : le dépôt devrait être public')

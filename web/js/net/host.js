@@ -11,7 +11,7 @@ export const newCode = () => Array.from({ length: 4 }, () => 'ABCDEFGHJKLMNPRSTU
 /** La partie, tenue par un seul téléphone : joueurs, manches, scores. Les autres s'y relient. */
 export class Host extends Emitter {
   constructor({ solo = false } = {}) {
-    super(); this.code = newCode(); this.solo = solo; this.players = []; this.links = new Map(); this.phase = 'lobby'; this.sel = MODES[0].id; this.cup = null; this.cupN = 0; this.rounds = 0;
+    super(); this.code = newCode(); this.solo = solo; this.players = []; this.links = new Map(); this.phase = 'lobby'; this.sel = MODES[0].id; this.cup = null; this.cupN = 0; this.cupIn = null; this.fav = []; this.rounds = 0;
     this.clock = setInterval(() => this.tick(), 33);
   }
   now() { return performance.now(); }
@@ -58,12 +58,13 @@ export class Host extends Emitter {
   tell(p, o) { p.link?.send(JSON.stringify(o)); }
   all(o, but = -1) { const s = JSON.stringify(o); for (const p of this.players) if (p.link && p.id !== but) p.link.send(s); }
   sync() {
-    this.all({ t: 'room', code: this.code, solo: this.solo, phase: this.phase, sel: this.sel, cupN: this.cupN, cup: this.cup && { i: this.cup.i, n: this.cup.modes.length }, players: this.players.map(p => ({ id: p.id, name: p.name, bot: !!p.bot, lv: p.lv ?? 1, on: !!p.on || !!p.bot, wins: p.wins, pts: p.pts, vote: p.vote ?? null, via: p.via, rtt: p.rtt ?? 0 })) });
+    this.all({ t: 'room', code: this.code, solo: this.solo, phase: this.phase, sel: this.sel, cupN: this.cupN, cupIn: this.cupIn, cup: this.cup && { i: this.cup.i, n: this.cup.modes.length }, players: this.players.map(p => ({ id: p.id, name: p.name, bot: !!p.bot, lv: p.lv ?? 1, on: !!p.on || !!p.bot, wins: p.wins, pts: p.pts, vote: p.vote ?? null, via: p.via, rtt: p.rtt ?? 0 })) });
     this.emit('room');
   }
   // Commandes de l'hôte
   select(id) { this.sel = id; this.cupN = 0; this.sync(); }
-  setCup(n) { this.cupN = n; this.sync(); }
+  /** Une coupe de n jeux, dans les rayons choisis (tous si rien n'est dit) et parmi les préférés de l'hôte. */
+  setCup(n, shelves = this.cupIn, fav = this.fav) { this.cupN = n; this.cupIn = shelves; this.fav = fav; this.sync(); }
   addBot(level = .55) {
     const id = [...Array(MAX).keys()].find(i => !this.players.some(p => p.id === i)); if (id === undefined) return;
     this.players.push({ id, pid: 'bot' + id, bot: true, level, name: BOTS.find(n => !this.players.some(p => p.name === n)), wins: 0, pts: 0 }); this.players.sort((a, b) => a.id - b.id); this.sync();
@@ -75,8 +76,9 @@ export class Host extends Emitter {
   }
   /** Tirage de la coupe : un jeu, puis une de ses variantes. À trois, plus de la moitié sont faits pour trois. */
   draw() {
-    const r = rng(newSeed()), n = this.cupN, k = this.players.filter(p => p.on || p.bot).length === 3 ? Math.ceil(n * .6) : 0, l = r.shuffle(GAMES.filter(f => f.trio)).slice(0, k);
-    return r.shuffle([...l, ...r.shuffle(GAMES.filter(f => !l.includes(f))).slice(0, n - k)]).map(f => r.pick(l.includes(f) ? f.at.filter(m => m.trio) : f.at).id);
+    const r = rng(newSeed()), n = this.cupN, I = this.cupIn; let pool = GAMES.filter(f => !I || I.includes(f.cat) || I.includes('favoris') && this.fav.includes(f.id)); if (!pool.length) pool = GAMES;
+    const k = this.players.filter(p => p.on || p.bot).length === 3 ? Math.ceil(n * .6) : 0, l = r.shuffle(pool.filter(f => f.trio)).slice(0, k), out = [...l, ...r.shuffle(pool.filter(f => !l.includes(f)))].slice(0, n); while (out.length < n) out.push(...r.shuffle([...pool]).slice(0, n - out.length));
+    const used = new Set(); return r.shuffle(out).map(f => { const all = l.includes(f) ? f.at.filter(m => m.trio) : f.at, left = all.filter(m => !used.has(m.id)), m = r.pick(left.length ? left : all); used.add(m.id); return m.id; });
   }
   launch(id) {
     clearTimeout(this.auto); const who = this.players.filter(p => p.on || p.bot); if (!who.length) return;

@@ -5,17 +5,24 @@ import { World, Ring, judge, pilot, reel, hero, group, craft, aim, dist, kinds, 
 import { rgb, tilt } from '../core/gl.js';
 
 // Des arènes où l'on se bouscule : toupies, couronne, ballon, chars.
-const ONE = { fast: 1, one: false }, GOLD = rgb('#E4AF33'), STEEL = rgb('#8D95A2'), DARK = rgb('#2B2F37'), WHITE = [1, 1, 1], stone = () => rgb(T.dark ? '#4A515D' : '#B9BFC9');
-const solo = m => ({ arena: true, referee: true, cat: 'arenes', trio: true, ...m, server: s => m.server(s, ONE), client: g => m.client(g, ONE), bot: b => m.bot(b, ONE) });
+const ONE = { fast: 1, one: false }, GOLD = rgb('#E4AF33'), STEEL = rgb('#8D95A2'), DARK = rgb('#2B2F37'), WHITE = [1, 1, 1];
+export const stone = () => rgb(T.dark ? '#4A515D' : '#B9BFC9');
+export const solo = m => ({ arena: true, referee: true, cat: 'arenes', trio: true, ...m, server: s => m.server(s, ONE), client: g => m.client(g, ONE), bot: b => m.bot(b, ONE) });
 /** Des obstacles tirés de la graine, loin des départs et du centre. */
-const blocksOf = (seed, R, n, seats, { min = 1.6, max = 3, mid = 3.2, pillar = .4, far = 3.4 } = {}) => {
+export const blocksOf = (seed, R, n, seats, { min = 1.6, max = 3, mid = 3.2, pillar = .4, far = 3.4 } = {}) => {
   const r = rng(mix(seed, 6100)), l = []; for (let i = 0; i < 400 && l.length < n; i++) { const a = r() * TAU, d = Math.sqrt(r()) * (R - 2.4), x = Math.cos(a) * d, z = Math.sin(a) * d, o = r() < pillar ? { x, z, r: r.range(min * .45, max * .38) } : { x, z, w: r.range(min, max), h: r.range(min, max) }, s = o.r ?? Math.hypot(o.w, o.h) / 2; if (d < mid + s || d > R - s - 1.7 || seats.some(([X, Z]) => Math.hypot(X - x, Z - z) < far + s) || l.some(e => Math.hypot(e.x - x, e.z - z) < s + e.s + 1.9)) continue; l.push(Object.assign(o, { s, c: 1 + r.int(7), y: r.range(.8, 1.5) })); } return l;
 };
-const seatsOf = (n, R) => Array.from({ length: n }, (_, i) => seat(n, i, R));
+export const seatsOf = (n, R) => Array.from({ length: n }, (_, i) => seat(n, i, R));
 /** Un mur du décor, en trame s'il cache quelqu'un. */
-const drawWall = (sc, w, a = 1) => { const c = tint(rgb(COL[w.c]), T.dark ? -.12 : .12); if (w.r) { sc.put('cyl', w.x, 0, w.z, w.r * 2, w.y, w.r * 2, c, { b: .1, a }); sc.put('cyl', w.x, w.y - .02, w.z, w.r * 1.5, .14, w.r * 1.5, tint(c, .3), { b: .05, a }); } else { sc.put('box', w.x, 0, w.z, w.w, w.y, w.h, c, { b: .12, a }); sc.put('box', w.x, w.y - .02, w.z, w.w - .4, .12, w.h - .4, tint(c, .3), { b: .05, a }); } };
+export const drawWall = (sc, w, a = 1) => { const c = tint(rgb(COL[w.c]), T.dark ? -.12 : .12); if (w.r) { sc.put('cyl', w.x, 0, w.z, w.r * 2, w.y, w.r * 2, c, { b: .1, a }); sc.put('cyl', w.x, w.y - .02, w.z, w.r * 1.5, .14, w.r * 1.5, tint(c, .3), { b: .05, a }); } else { sc.put('box', w.x, 0, w.z, w.w, w.y, w.h, c, { b: .12, a }); sc.put('box', w.x, w.y - .02, w.z, w.w - .4, .12, w.h - .4, tint(c, .3), { b: .05, a }); } };
 /** Une bande de blocs tout autour, colorée selon l'angle. */
-const fence = (sc, R, col, h = .55) => { const n = Math.round(R * 4.4); for (let i = 0; i < n; i++) { const a = (i + .5) / n * TAU, [c, y] = col(a, i); if (y !== 0) sc.put('box', Math.cos(a) * (R + .28), 0, Math.sin(a) * (R + .28), .56, y ?? h, TAU * R / n * .94, c, { yaw: -a, b: .1 }); } };
+export const fence = (sc, R, col, h = .55) => { const n = Math.round(R * 4.4); for (let i = 0; i < n; i++) { const a = (i + .5) / n * TAU, [c, y] = col(a, i); if (y !== 0) sc.put('box', Math.cos(a) * (R + .28), 0, Math.sin(a) * (R + .28), .56, y ?? h, TAU * R / n * .94, c, { yaw: -a, b: .1 }); } };
+
+/** Une pastille au bord de l'écran vers un point qui en est sorti ; art dessine dedans. */
+export function edge(v, c, p, col, art) {
+  const g = v.g, A = g.area, s = v.sc.spot(p.x, 1, p.z), m = 34, x0 = g.sl + m, x1 = g.W - g.sr - m, y0 = A.y + m, y1 = A.y + A.h - m; if (s.x > x0 - 20 && s.x < x1 + 20 && s.y > y0 - 20 && s.y < y1 + 20) return;
+  const cx = g.W / 2, cy = A.y + A.h / 2, dx = s.x - cx, dy = s.y - cy, k = Math.min(Math.abs((dx > 0 ? x1 - cx : x0 - cx) / (dx || 1)), Math.abs((dy > 0 ? y1 - cy : y0 - cy) / (dy || 1))), a = Math.atan2(dy, dx); c.save(); c.translate(cx + dx * k, cy + dy * k); c.fillStyle = col; c.beginPath(); c.arc(0, 0, 17, 0, 7); c.fill(); c.rotate(a); c.beginPath(); c.moveTo(29, 0); c.lineTo(15, -10); c.lineTo(15, 10); c.fill(); c.rotate(-a); art(c); c.restore();
+}
 
 /* ---------- Toupies ----------
  * Des toupies sur un plateau sans bord. Les billes les font grossir, le bouton les lance. */
@@ -91,7 +98,7 @@ class Crown extends Ring {
     this.falls(dt, (b, y) => hero(sc, b.x, y, b.z, b.dir, this.col(b.id), { s: 1.35 })); this.shards(dt); const d = this.dots(); this.end(c, d, (x, y, r) => { const q = r / this.R0; c.fillStyle = COL[3]; c.beginPath(); c.arc(x + p.x * q, y + p.z * q, 7.5, 0, 7); c.fill(); }); if (!this.demo) this.arrow(c, p);
   }
   /** Où est la couronne quand elle sort de l'écran. */
-  arrow(c, p) { const g = this.g, A = g.area, s = this.sc.spot(p.x, 1, p.z), m = 34, x0 = g.sl + m, x1 = g.W - g.sr - m, y0 = A.y + m, y1 = A.y + A.h - m; if (s.x > x0 - 20 && s.x < x1 + 20 && s.y > y0 - 20 && s.y < y1 + 20) return; const cx = g.W / 2, cy = A.y + A.h / 2, dx = s.x - cx, dy = s.y - cy, k = Math.min(Math.abs((dx > 0 ? x1 - cx : x0 - cx) / (dx || 1)), Math.abs((dy > 0 ? y1 - cy : y0 - cy) / (dy || 1))), x = cx + dx * k, y = cy + dy * k, a = Math.atan2(dy, dx); c.save(); c.translate(x, y); c.fillStyle = COL[3]; c.beginPath(); c.arc(0, 0, 17, 0, 7); c.fill(); c.rotate(a); c.beginPath(); c.moveTo(29, 0); c.lineTo(15, -10); c.lineTo(15, 10); c.fill(); c.rotate(-a); c.fillStyle = '#16181D'; c.beginPath(); for (const [u, v] of [[-9, -5], [-4.5, -.5], [0, -7], [4.5, -.5], [9, -5], [7, 6], [-7, 6]]) c.lineTo(u, v); c.fill(); c.restore(); }
+  arrow(c, p) { edge(this, c, p, COL[3], c => { c.fillStyle = '#16181D'; c.beginPath(); for (const [u, v] of [[-9, -5], [-4.5, -.5], [0, -7], [4.5, -.5], [9, -5], [7, 6], [-7, 6]]) c.lineTo(u, v); c.fill(); }); }
 }
 
 /* ---------- Ballon ----------

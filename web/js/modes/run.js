@@ -1,13 +1,15 @@
-import { T, COL, SLOT, rrect, text } from '../core/theme.js';
+import { T, COL, SLOT, text } from '../core/theme.js';
 import { Swipe } from '../core/stage.js';
-import { clamp } from '../core/util.js';
+import { clamp, lerp } from '../core/util.js';
+import { rgb } from '../core/gl.js';
+import { Arena, reel, craft, turn, tint } from '../core/ring.js';
 
 const DX = [0, 1, 0, -1], DY = [-1, 0, 1, 0];
 
 /* ---------- Traînées ----------
  * Chaque téléphone avance le sien sur l'horloge commune : aucun retard sous le doigt.
  * L'hôte tranche : une case appartient à qui y est entré le premier. */
-const TW = 24, TH = 32, ROUNDS = 4, SPEED = [116, 102, 90, 80];
+const TW = 24, TH = 36, ROUNDS = 4, SPEED = [116, 102, 90, 80];
 /** Longueur d'une trace au pas k : elle s'efface par la queue, mais s'allonge, puis de plus en plus vite, pour que la manche finisse. */
 const len = k => 18 + k / 6 + Math.max(0, k - 50) * .6, life = k => len(k) | 0, tail = k => Math.max(0, k - len(k) - 1);
 function starts(ids, k) {
@@ -16,7 +18,7 @@ function starts(ids, k) {
 const step = (c, d, W, H) => { const x = c % W + DX[d], y = (c / W | 0) + DY[d]; return x < 0 || y < 0 || x >= W || y >= H ? -1 : y * W + x; };
 
 export const trainees = {
-  id: 'trainees', name: 'Traînées', rule: 'Glisse pour tourner. Ni murs ni traces : elles s\'effacent, mais s\'allongent.', secs: 0, referee: true, rounds: true,
+  id: 'trainees', name: 'Traînées', rule: 'Glisse pour tourner. Ni murs ni traces : elles s\'effacent, mais s\'allongent.', secs: 0, referee: true, rounds: true, demo: reel(() => trainees, { secs: 9, seed: 6 }),
   server(s) {
     let k = -1, R = null;
     const begin = () => {
@@ -56,47 +58,64 @@ export const trainees = {
   },
 };
 
-class Trails {
-  constructor(g) { this.g = g; this.want = []; this.sw = new Swipe(d => this.turn(this.lie ? 3 - d : d)); this.layout(); }
-  /** En largeur, lignes et colonnes s'échangent : même terrain pour tous, couché sur cet écran. */
-  layout() { const A = this.g.area, lie = this.lie = !!this.g.bar, w = this.nx = lie ? TH : TW, h = this.ny = lie ? TW : TH; this.q = Math.min((A.w - 20) / w, (A.h - 8) / h); this.x = (A.w - this.q * w) / 2; this.y = A.y + (A.h - this.q * h) / 2; }
+/** Des motos qui laissent un mur derrière elles, vues de haut sur un plateau penché. */
+const WALL = .95, TILT = 1.2, INK = [.09, .095, .115];
+class Trails extends Arena {
+  constructor(g) { super(g, { fast: 1 }, 60); this.want = []; this.sw = new Swipe(d => this.turn(this.lie ? 3 - d : d)); this.layout(); }
+  /** En largeur, lignes et colonnes s'échangent : même terrain pour tous, couché sur cet écran. La caméra se place pour que tout le plateau tienne. */
+  layout() {
+    const { W, H, area: A } = this.g, lie = this.lie = !!this.g.bar || this.g.land, X = (lie ? TH : TW) / 2 + .7, Z = (lie ? TW : TH) / 2 + .7; let d = 60, z = 0; if (!W) return;
+    for (let i = 0; i < 14; i++) { this.sc.view(0, 0, z, d, TILT, W, H); const l = [[-X, 0, -Z], [X, 0, -Z], [-X, 0, Z], [X, 0, Z], [-X, 1.2, -Z], [X, 1.2, -Z]].map(p => this.sc.spot(...p)), x0 = Math.min(...l.map(p => p.x)), x1 = Math.max(...l.map(p => p.x)), y0 = Math.min(...l.map(p => p.y)), y1 = Math.max(...l.map(p => p.y)); z += ((y0 + y1) / 2 - A.y - A.h / 2) / (y1 - y0) * Z * 2; d *= Math.max((x1 - x0) / (A.w - 10), (y1 - y0) / (A.h - 6)); }
+    this.eye = [z, d]; this.X = X - .7; this.Z = Z - .7;
+  }
   down(p) { this.sw.down(p); } move(p) { this.sw.move(p); } up() { this.sw.up(); } key(e) { this.sw.key(e); } cancel() { this.sw.up(); }
-  turn(d) { const me = this.R?.p.get(this.g.id); if (!me?.on) return; const last = this.want.at(-1) ?? me.d; if (d === last || d === (last + 2) % 4) return; if (this.want.length < 3) { this.want.push(d); this.g.sfx('tick', { vol: .5 }); this.g.buzz('tick'); } }
+  turn(d) { const me = this.R1?.p.get(this.g.id); if (!me?.on) return; const last = this.want.at(-1) ?? me.d; if (d === last || d === (last + 2) % 4) return; if (this.want.length < 3) { this.want.push(d); this.g.sfx('tick', { vol: .5 }); this.g.buzz('tick'); } }
   on(_, d) {
-    const g = this.g, R = this.R;
-    if (d.r !== undefined) { this.want = []; this.own = new Int8Array(TW * TH).fill(-1); this.tk = new Int32Array(TW * TH); this.R = { ...d, p: new Map(d.p.map(e => { const c = e.y * TW + e.x; this.own[c] = e.id; return [e.id, { on: true, d: e.d, k: 0, l: [c] }]; })) }; this.win = null; if (d.r) g.sfx('count'); return; }
+    const g = this.g, R = this.R1;
+    if (d.r !== undefined) { this.want = []; this.own = new Int8Array(TW * TH).fill(-1); this.tk = new Int32Array(TW * TH); this.R1 = { ...d, p: new Map(d.p.map(e => { const c = e.y * TW + e.x; this.own[c] = e.id; return [e.id, { on: true, d: e.d, a: null, k: 0, l: [c] }]; })) }; this.win = null; if (d.r) g.sfx('count'); return; }
     if (!R) return;
-    if (d.c) { const [id, k, c] = d.c, p = R.p.get(id); if (id !== g.id && p) { p.k = k; p.l.push(c); this.mark(c, id, k); } }
+    if (d.c) { const [id, k, c] = d.c, p = R.p.get(id); if ((id !== g.id || this.demo) && p) { p.k = k; if (c >= 0) p.l.push(c); else p.wall = true; this.mark(c, id, k); } }
     if (d.ok) { const p = R.p.get(g.id); if (p) p.crash = false; }
     if (d.x) for (const i of d.x) {
       const p = R.p.get(i); if (!p?.on) continue; p.on = false; p.dead = performance.now(); for (let c = 0; c < this.own.length; c++) if (this.own[c] === i) this.own[c] = -1;
-      const h = this.pos(p.l.at(-1)); g.fx.burst(h.x, h.y, SLOT[i], 26, 330, 10); g.fx.ring(h.x, h.y, this.q * 5, SLOT[i]); g.sfx('crash', { vol: i === g.id ? 1 : .6 }); if (i === g.id) { g.buzz('fall'); g.fx.shake(14); }
+      const h = this.at(p.l.at(-1)), col = this.col(i); this.boom(h.x, .5, h.z, col, 26, 8, .55); for (let j = Math.max(0, p.l.length - life(p.k)); j < p.l.length; j += 3) { const o = this.at(p.l[j]); this.boom(o.x, .5, o.z, col, 2, 3, .34); } if (this.sc.vp) { const o = this.sc.spot(h.x, .4, h.z); g.fx.ring(o.x, o.y, 90, SLOT[i]); } g.sfx('crash', { vol: i === g.id ? 1 : .6 }); if (i === g.id) { g.buzz('fall'); g.fx.shake(14); }
     }
     if (d.win !== undefined) { this.win = d.win; if (d.win === g.id) { g.sfx('done'); g.buzz('heavy'); } }
   }
   busy(c, k) { return this.own[c] >= 0 && k - this.tk[c] <= life(k); }
-  mark(c, id, k) { if (!this.busy(c, k)) { this.own[c] = id; this.tk[c] = k; } }
-  pos(c) { const a = (c % TW + .5) * this.q, b = ((c / TW | 0) + .5) * this.q; return { x: this.x + (this.lie ? b : a), y: this.y + (this.lie ? a : b) }; }
+  mark(c, id, k) { if (c >= 0 && !this.busy(c, k)) { this.own[c] = id; this.tk[c] = k; } }
+  /** Centre d'une case, dans le monde. */
+  at(c) { const a = c % TW + .5 - TW / 2, b = (c / TW | 0) + .5 - TH / 2; return this.lie ? { x: b, z: a } : { x: a, z: b }; }
   walk() {
-    const R = this.R, me = R?.p.get(this.g.id); if (!me?.on || me.crash) return; const now = this.g.now(); let guard = 0;
+    const R = this.R1, me = R?.p.get(this.g.id); if (!me?.on || me.crash) return; const now = this.g.now(); let guard = 0;
     while (now >= R.t0 + me.k * R.dt && !me.crash && guard++ < 40) {
       if (this.want.length) me.d = this.want.shift(); const c = step(me.l.at(-1), me.d, TW, TH); me.k++; this.g.send({ r: R.r, k: me.k, c });
       if (c < 0 || this.busy(c, me.k)) me.crash = true; if (c < 0) me.wall = true; if (c >= 0) { me.l.push(c); this.mark(c, this.g.id, me.k); }
     }
   }
-  draw(c) {
-    const g = this.g, q = this.q, R = this.R; if (g.live()) this.walk();
-    c.fillStyle = T.panel; rrect(c, this.x - 4, this.y - 4, q * this.nx + 8, q * this.ny + 8, 10); c.fill(); if (!R) return; g.side = `${R.r + 1} sur ${ROUNDS}`; const now = g.now();
-    for (const [id, p] of R.p) {
-      const gone = p.dead ? clamp((performance.now() - p.dead) / 450, 0, 1) : 0; if (gone >= 1) continue; c.globalAlpha = 1 - gone; c.strokeStyle = COL[SLOT[id]]; c.lineCap = 'round'; c.lineJoin = 'round';
-      const l = p.l, f = p.wall ? 1 : clamp((now - (R.t0 + (p.k - 1) * R.dt)) / R.dt, 0, 1), e = this.pos(l.at(-1)), b = this.pos(l.at(-2) ?? l[0]), hx = b.x + (e.x - b.x) * f, hy = b.y + (e.y - b.y) * f;
-      // La queue glisse sans à-coup et s'affine sur ses dernières cases
-      const from = Math.min(tail(p.k - 1) + (tail(p.k) - tail(p.k - 1)) * f, l.length - 1), s0 = Math.floor(from), A0 = this.pos(l[s0]), A1 = this.pos(l[Math.min(s0 + 1, l.length - 1)]), u = from - s0, thin = from > 0 ? 7 : 0; let ox = A0.x + (A1.x - A0.x) * u, oy = A0.y + (A1.y - A0.y) * u, i = s0 + 1;
-      for (; i < l.length - 1 && i <= s0 + thin; i++) { const z = this.pos(l[i]); c.lineWidth = q * (.12 + .62 * clamp((i - s0 - u) / thin, 0, 1)); c.beginPath(); c.moveTo(ox, oy); c.lineTo(z.x, z.y); c.stroke(); ox = z.x; oy = z.y; }
-      c.lineWidth = q * .74; c.beginPath(); c.moveTo(ox, oy); for (; i < l.length - 1; i++) { const z = this.pos(l[i]); c.lineTo(z.x, z.y); } c.lineTo(hx + .01, hy); c.stroke();
-      c.fillStyle = T.ink; c.beginPath(); c.arc(hx, hy, q * .56, 0, 7); c.fill(); c.fillStyle = COL[SLOT[id]]; c.beginPath(); c.arc(hx, hy, q * .3, 0, 7); c.fill(); c.globalAlpha = 1;
-      const w = (R.t0 - now) / 1000; if (w > 0 && p.on) { text(c, id === g.id ? 'Toi' : g.name(id), hx, hy - q * 1.2 - 8, 14, COL[SLOT[id]], { w: 700 }); const s = this.pos(l[0]), z = q * (1.8 + Math.sin(now / 130) * .3), e = this.lie ? 3 - p.d : p.d; c.fillStyle = COL[SLOT[id]]; c.beginPath(); c.arc(s.x + DX[e] * z, s.y + DY[e] * z, q * .22, 0, 7); c.arc(s.x + DX[e] * z * 1.5, s.y + DY[e] * z * 1.5, q * .16, 0, 7); c.fill(); }
+  /** Un pan de mur entre deux points alignés. */
+  pan(a, b, h, col, hi) { const x = (a.x + b.x) / 2, z = (a.z + b.z) / 2, w = Math.abs(a.x - b.x), d = Math.abs(a.z - b.z); if (h < .04) return; this.sc.put('box', x, 0, z, w + .46, h, d + .46, col, { b: .1 }); if (hi) this.sc.put('box', x, h - .03, z, w + .18, .07, d + .18, hi, { b: .02 }); }
+  floor() {
+    const { sc, X, Z } = this, a = rgb(T.dark ? '#262A31' : '#F7F8F9'), l = rgb(T.dark ? '#333944' : '#DDE1E6'), e = rgb(T.dark ? '#4A515D' : '#B9BFC9'); sc.put('box', 0, -1.022, 0, X * 2 + .4, 1, Z * 2 + .4, a, { b: 0 }); for (let x = -X + 2; x < X; x += 2) sc.put('box', x, -.022, 0, .07, .011, Z * 2, l, { b: 0 }); for (let z = -Z + 2; z < Z; z += 2) sc.put('box', 0, -.022, z, X * 2, .011, .07, l, { b: 0 });
+    for (const s of [-1, 1]) { sc.put('box', s * (X + .35), -1, 0, .7, 1.7, Z * 2 + 1.4, e, { b: .14 }); sc.put('box', 0, -1, s * (Z + .35), X * 2 + 1.4, 1.7, .7, e, { b: .14 }); }
+  }
+  bike(x, z, a, col, s, lean) {
+    const put = craft(this.sc, x, 0, z, a, s), dk = tint(col, -.35); put('box', -.05, .2, 0, 1.75, .42, .62, col, { b: .16 }); put('box', .5, .42, 0, .62, .3, .52, tint(col, .25), { b: .12 }); for (const f of [-.62, .62]) put('box', f, 0, 0, .56, .5, .4, INK, { b: .2 });
+    put('box', -.22, .58, lean * .16, .62, .66, .66, dk, { b: .16 }); put('box', -.16, 1.02, lean * .24, .66, .56, .68, col, { b: .18 }); for (const d of [-.17, .17]) { put('ball', .13, 1.14, d + lean * .24, .22, .28, .24, [1, 1, 1], { b: 0 }); put('ball', .21, 1.2, d + lean * .24, .11, .16, .13, INK, { b: 0 }); }
+  }
+  draw(c, dt) {
+    const { g, sc, R1: R } = this; if (!this.eye) this.layout(); this.lag = lerp(this.lag, dt, .03); if (!this.demo && this.lag > .0225 && this.q > 1.01) { this.q = Math.max(1, this.q - .3); this.lag = .016; } if (g.live()) this.walk();
+    sc.view(0, 0, this.eye[0], this.eye[1], TILT, g.W, g.H); sc.clear(); Object.assign(sc.ground, { R: 0, a: INK, b: INK }); this.tag = []; this.floor(); if (!this.demo) g.side = R ? `${R.r + 1} sur ${ROUNDS}` : ''; const now = g.now(), pn = performance.now();
+    if (R) for (const [id, p] of R.p) {
+      const gone = p.dead ? clamp((pn - p.dead) / 380, 0, 1) : 0; if (gone >= 1) continue; const col = this.col(id), hi = tint(col, .45), H = WALL * (1 - gone), l = p.l, f = p.wall ? 1 : clamp((now - (R.t0 + (p.k - 1) * R.dt)) / R.dt, 0, 1), e = this.at(l.at(-1)), b = this.at(l.at(-2) ?? l[0]), h = { x: lerp(b.x, e.x, f), z: lerp(b.z, e.z, f) };
+      // La queue s'enfonce dans le sol sans à-coup, sur ses dernières cases
+      const from = Math.min(tail(p.k - 1) + (tail(p.k) - tail(p.k - 1)) * f, l.length - 1), s0 = Math.floor(from), u = from - s0, A0 = this.at(l[s0]), A1 = this.at(l[Math.min(s0 + 1, l.length - 1)]), thin = from > 0 ? 7 : 0; let o = { x: lerp(A0.x, A1.x, u), z: lerp(A0.z, A1.z, u) }, i = s0 + 1;
+      for (; i < l.length - 1 && i <= s0 + thin; i++) { const z = this.at(l[i]); this.pan(o, z, H * clamp((i - s0 - u) / thin, 0, 1), col); o = z; }
+      for (let last = null; i <= l.length - 1; i++) { const z = i === l.length - 1 ? h : this.at(l[i]), w = i === l.length - 1 ? null : this.at(l[i + 1]); last = z; if (!w || Math.abs(w.x - o.x) > .01 && Math.abs(w.z - o.z) > .01) { this.pan(o, last, H, col, hi); o = z; } }
+      const d = this.lie ? [DY[p.d], DX[p.d]] : [DX[p.d], DY[p.d]], go = l.length > 1 ? Math.atan2(e.z - b.z, e.x - b.x) : Math.atan2(d[1], d[0]); p.a ??= go; const q = turn(p.a, go); p.a += q * Math.min(1, dt * 22); if (!p.dead) this.bike(h.x, h.z, p.a, col, 1.5, clamp(q * 1.4, -1, 1));
+      const w = (R.t0 - now) / 1000; if (w > 0 && p.on) { this.name(id, h.x, 2.6, h.z); for (let j = 0; j < 3; j++) { const m = 1.7 + j * .9 + Math.sin(pn / 130) * .15; sc.put('cyl', h.x + d[0] * m, 0, h.z + d[1] * m, .56 - j * .12, .1, .56 - j * .12, col, { b: .03 }); } }
     }
-    if (this.win != null) text(c, this.win === g.id ? 'Gagné' : g.name(this.win), g.W / 2, this.y + q * this.ny / 2, 38, COL[SLOT[this.win]], { w: 800 });
+    this.R = 60; this.shards(dt); this.finish(c); if (this.demo) return;
+    if (this.win != null) text(c, this.win === g.id ? 'Gagné' : g.name(this.win), g.W / 2, g.area.y + g.area.h * .46, 40, COL[SLOT[this.win]], { w: 800 });
   }
 }

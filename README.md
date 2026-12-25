@@ -1,6 +1,6 @@
 # Blocaille
 
-Cent dix-neuf petits jeux de blocs à jouer à plusieurs, côte à côte, chacun sur son téléphone. Une manche dure une minute environ. De 1 à 6 joueurs, et des robots pour compléter.
+Cent vingt-cinq petits jeux de blocs à jouer à plusieurs, côte à côte, chacun sur son téléphone. Une manche dure une minute environ. De 1 à 6 joueurs, et des robots pour compléter.
 
 ![Le salon, Serpents, Territoire et Trou noir](docs/apercu.png)
 
@@ -24,50 +24,198 @@ Apple n'ouvre pas le Bluetooth aux jeux du web : un iPhone passe donc toujours p
 
 ## Les jeux
 
-**Les arènes**, en relief, tous sur le même terrain. Chacune se joue en classique, en dernier debout (une vie, le terrain rétrécit) ou en turbo.
+<details>
+<summary><b>Arènes</b>, 17 jeux. Tout le monde sur le même terrain.</summary>
 
 | Jeu | Règle |
 | --- | --- |
-| Serpents | Mange, grandis, et fais buter les autres contre ton corps. |
-| Territoire | Fais une boucle et reviens chez toi : ce que tu entoures est à toi. Coupe la trace d'un autre et tu prends son terrain. |
-| Trou noir | Un trou dans une ville avale les plots, les voitures, les immeubles, puis les trous plus petits. |
-
-**À trois**, faits pour que chacun ait deux adversaires à surveiller.
-
-| Jeu | Règle |
-| --- | --- |
-| Remparts | Garde ton mur avec la raquette, et vise les bonus : éclair, balles en plus, ralenti, bouclier. |
+| Serpents | Mange, grandis, et fais buter les autres contre ton corps. Aussi : Dernier debout, Turbo. |
+| Territoire | Sors, fais une boucle, rentre : elle est à toi. Coupe la traînée d'un autre et prends tout son terrain. Aussi : Dernier debout, Turbo. |
+| Trou noir | Tu es un trou : avale la ville pour grandir, puis avale les autres trous. Aussi : Dernier debout, Turbo. |
+| Toupies | Pousse les autres dehors. Les billes te font grossir, l'éclair te lance. Aussi : Dernier debout, Turbo. |
+| Couronne | Garde la couronne sur ta tête. Un choc, et elle change de porteur. |
+| Ballon | Pousse le ballon dans le but d'un autre. Garde le tien. |
+| Chars | Conduis d'un pouce, tire de l'autre. Les obus rebondissent une fois. Aussi : Dernier debout, Turbo. |
+| Banquise | Chaque dalle tombe après ton passage. Reste debout le dernier. |
+| Foule | Touche les passants, ils te suivent. Le plus grand groupe avale les autres. |
+| Lames | Ramasse des lames, elles tournent autour de toi. Puis approche-toi des autres. Aussi : Dernier debout, Turbo. |
+| Circuit | Quatre tours. La voiture va où ton pouce pointe, l'éclair donne un coup de turbo. |
+| Pétards | Pose des bombes, casse les caisses, et ne reste pas dans l'axe. Aussi : Dernier debout, Turbo. |
+| Cellules | Avale plus petit que toi. L'éclair te coupe en deux et lance une moitié. Aussi : Dernier debout, Turbo. |
+| Obus | Tire en arrière et relâche, comme un lance-pierre. Vise les autres canons. |
+| Remparts | Garde ton mur. Renvoie la balle dans les bonus pour les prendre. |
 | Ronde | Attrape celui que tu poursuis, fuis celui qui te suit. Puis tout s'inverse. |
+| Traînées | Glisse pour tourner. Ni murs ni traces : elles s'effacent, mais s'allongent. |
+
+</details>
+
+<details>
+<summary><b>Courses</b>, 13 jeux. On avance, on évite, et ça va de plus en plus vite.</summary>
+
+| Jeu | Règle |
+| --- | --- |
+| Surf | Glisse : change de voie, saute, roule. Le temps tenu et les pièces font le score. |
+| Traversée | Touche pour avancer, glisse pour aller sur le côté. Attention aux voitures. |
+| Hélice | Glisse pour tourner la tour. Tombe par les trous, jamais sur le rouge. |
+| Anneaux | Touche pour sauter. Ne traverse que la partie de ta couleur. |
+| Liane | Reste appuyé pour t'accrocher et te balancer, lâche pour sauter. |
+| Battement | Touche pour battre des ailes. Passe dans les trous, ils rétrécissent. |
+| Cube | Touche pour sauter. Les pointes tuent, les blocs te portent. |
+| Rebond | Glisse le doigt pour viser la plateforme suivante. Le rouge monte. |
+| Vague | Appuie pour monter, relâche pour descendre. Reste dans le couloir. |
+| Averse | Glisse le doigt n'importe où pour bouger. Ne touche rien de ce qui tombe. |
+| Deux voies | Un pouce par côté. Prends tous les ronds, évite les carrés. |
+| À l'envers | Touche pour renverser la gravité. Évite les blocs, ne tombe pas dans les trous. |
+| Tunnel | Tiens à gauche ou à droite pour tourner. Glisse-toi par l'ouverture. |
+
+</details>
+
+<details>
+<summary><b>Blocs</b>, 11 jeux. Des pièces à poser, à glisser, à casser. Chacun voit la grille des autres.</summary>
+
+| Jeu | Règle |
+| --- | --- |
+| Chute | Glisse pour déplacer, touche pour tourner, un coup vers le bas pour lâcher. |
+| Gouttes | Quatre gouttes collées de la même couleur éclatent. Vise la réaction en chaîne. |
+| Bulles | Vise et tire. Trois bulles pareilles éclatent, et tout ce qui pend tombe. |
+| Colonnes | Aligne trois blocs de la même couleur, dans n'importe quel sens. |
+| Casse-briques | Renvoie la balle. Neuf briques cassées poussent une rangée chez un autre. |
+| Billes | Lâche des billes. Deux pareilles qui se touchent en font une plus grosse. |
+| Blocs | Mêmes pièces pour tous. Le plus de points gagne. Aussi : Attaque, Bombes, Dans le noir. |
+| Blocs partagés | Une seule grille pour tous. Tu vois les pièces des autres arriver : double-les. Aussi : Pioche, Passe-passe. |
+| Fusion | Glisse : deux blocs pareils n'en font qu'un. À 64, une pierre chez un autre. Aussi : Sprint, Sursis. |
+| Cascade | Échange deux formes voisines pour en aligner trois. Quatre ou plus : une arme. |
+| Silhouette | Remplis la forme avec toutes les pièces. Le plus rapide prend le plus. |
+
+</details>
+
+<details>
+<summary><b>Calcul</b>, 21 jeux. Du calcul tout simple, mais il faut aller vite.</summary>
+
+| Jeu | Règle |
+| --- | --- |
+| Dix pile | Entoure des chiffres qui font dix ensemble. Aussi : Cible, Balance. |
+| Le compte | Un nombre, un signe, un nombre : fabrique la cible. |
+| Serpentin | Trace un chemin dont la somme fait la cible. Plus il est long, plus il rapporte. |
+| Le bon signe | Il manque un signe : lequel ? |
+| Vrai ou faux | Le compte est juste ? À droite. Il est faux ? À gauche. |
+| Dans l'ordre | Une grille pour tous. Touche les nombres dans l'ordre, avant les autres. |
+| La monnaie | Fais l'appoint, au centime près. |
+| Ratures | Barre des nombres : chaque ligne et chaque colonne doit faire son total. |
+| Un de plus | Touche des nombres égaux collés : ils n'en font plus qu'un, un cran plus haut. |
+| Sept | Un jeton part quand son nombre dit combien se touchent dans sa ligne ou sa colonne. |
+| Vingt et un | Range les cartes. Une colonne qui fait vingt et un part, au-delà elle brûle. |
+| Devine | Un nombre secret. Chaque essai resserre l'étau pour tout le monde. |
+| Multiples | Une règle, des bulles qui montent. Touche les bonnes avant les autres. |
+| Éclair | Des nombres passent un par un. Combien en tout ? |
+| La suite | Quatre nombres qui se suivent : lequel vient après ? |
+| Pyramide | Chaque brique vaut la somme des deux du dessous. |
+| Petit sudoku | Chaque chiffre une seule fois par ligne, par colonne et par cadre. |
+| Quelle heure | Touche la pendule qui donne l'heure demandée. |
+| L'équilibre | Glisse l'appui sous la planche pour qu'elle ne penche pas. |
+| Sur la ligne | Place le nombre au bon endroit entre les deux bouts. |
+| Le tas de cubes | Combien de cubes dans le tas ? Ceux de dessous comptent aussi. |
+
+</details>
+
+<details>
+<summary><b>Adresse</b>, 18 jeux. Du rythme, des réflexes et un pouce qui ne tremble pas.</summary>
+
+| Jeu | Règle |
+| --- | --- |
+| Mini-golf | Tire en arrière comme un lance-pierre, puis lâche. Le moins de coups possible. |
+| Quilles | Place la boule, puis lance-la d'un coup de doigt vers le haut. |
+| Tranche | Tranche les fruits en l'air d'un coup de doigt. Jamais les bombes. |
+| Couteaux | Touche pour planter un couteau dans la bûche. Jamais sur un autre couteau. |
+| Paniers | Pousse le ballon vers le cercle d'un coup de doigt. |
+| Invasion | Glisse pour bouger, ça tire tout seul. Esquive ce qui tombe. |
+| Passerelle | Reste appuyé pour allonger la planche, lâche quand elle est à la bonne longueur. |
+| Taupes | Tape les taupes avant les autres. Jamais les bombes. |
+| Soleil | Reste appuyé pour avancer. Quand il se retourne, plus personne ne bouge. |
+| Chaises | Quand la musique s'arrête, touche une chaise. Il en manque une. |
+| Cent mètres | Tape à gauche, à droite, à gauche, à droite. Le plus vite possible. |
+| Tir à l'arc | Glisse pour viser, lâche pour tirer. Compense le vent. |
+| Curling | Lance le palet d'un coup de doigt. Il doit s'arrêter au centre. |
+| Tempo | Écoute quatre coups, puis continue au même rythme. |
+| Piano | Touche, tiens les longues, suis les glissières. Trois erreurs, tu sors. Aussi : Course. |
+| La tour | Touche pour lâcher l'étage. Ce qui dépasse tombe. |
+| Réflexe | Touche la forme montrée en haut avant les autres. Parfois elle n'y est pas. |
+| Patate chaude | Finis l'épreuve pour passer la bombe avant qu'elle saute. |
+
+</details>
+
+<details>
+<summary><b>Coup d'œil</b>, 14 jeux. La même question à tous, puis les réponses côte à côte.</summary>
+
+| Jeu | Règle |
+| --- | --- |
+| D'un trait | Trace la forme d'un seul trait. La plus régulière gagne. |
+| Moitié-moitié | Coupe la forme en deux parts égales, d'un coup de doigt. |
+| Dans la tête | Le compteur se cache. Arrête-le pile au bon moment. |
+| La bonne teinte | Une couleur s'affiche puis s'efface. Retrouve-la. |
+| Compas | Ouvre l'angle demandé, à l'œil. |
+| Baudruche | Reste appuyé pour gonfler, lâche avant que ça éclate. |
+| Le point commun | Un seul signe est dans les deux ronds. Trouve-le avant les autres. |
+| L'intrus | Tous pareils, sauf un. Touche-le avant les autres. |
+| La paire | Deux cartes sont exactement pareilles. Touche les deux. |
+| L'unique | Chaque signe est là au moins deux fois, sauf un. Lequel ? |
+| La majorité | Quelle couleur est la plus nombreuse ? À l'œil, sans compter. |
+| Les fils | Suis le fil depuis le bloc. Où arrive-t-il ? |
+| L'encre | Un mot de couleur, écrit dans une autre couleur. Laquelle est l'encre ? |
+| Labyrinthe | Sors du labyrinthe en le suivant du doigt. |
+
+</details>
+
+<details>
+<summary><b>Culture</b>, 10 jeux. Des choses à savoir, et à dire avant les autres.</summary>
+
+| Jeu | Règle |
+| --- | --- |
+| Drapeaux | Un pays, quatre drapeaux. Touche le bon avant les autres. |
+| Capitales | La capitale du pays, parmi quatre villes. Le premier qui sait marque. |
+| Avant, après | Deux événements. Touche celui qui est arrivé en premier. |
+| Plus ou moins | Le plus haut, le plus lourd, le plus peuplé : touche le bon des deux. |
+| Proverbes | Le début du proverbe s'affiche. Trouve la fin avant les autres. |
+| Orthographe | Trois façons de l'écrire, une seule est juste. |
+| Contraires | Un mot s'affiche. Trouve son contraire parmi les quatre. |
+| Animaux | Le petit de la laie, le cri du cerf : trouve le mot juste. |
+| Lettres en vrac | Remets les lettres dans l'ordre. La première est déjà posée. |
+| Le mot caché | Un mot est caché dans la grille. Trouve-le et raye-le du doigt. |
+
+</details>
+
+<details>
+<summary><b>Méninges</b>, 21 jeux. De la mémoire, de la logique et un peu de bluff.</summary>
+
+| Jeu | Règle |
+| --- | --- |
+| Écho | Écoute, regarde, puis refais la mélodie. Elle s'allonge à chaque tour. |
+| Le schéma | Regarde le trait, puis refais-le de mémoire. |
+| Où était-il ? | Des blocs apparaissent puis s'effacent. Remets celui qu'on te donne à sa place. |
+| Qui manque ? | Regarde bien. Ils reviennent mélangés, et l'un a disparu. |
+| La même, tournée | Une seule pièce est la même, simplement tournée. Méfie-toi du miroir. |
+| L'accord | Trois cartes où forme, couleur et nombre sont tous pareils ou tous différents. |
+| Les liens | Relie les points de même couleur sans croiser les traits. |
+| Tuyaux | Tourne les tuyaux pour que l'eau arrive partout. |
+| Les tubes | Verse les couleurs d'un tube à l'autre, jusqu'à les trier. |
+| Bouchon | Pousse les blocs pour ouvrir la sortie au tien. |
+| Le chemin | Passe par toutes les cases, une seule fois chacune, d'un seul trait. |
+| La glissade | Ton bloc glisse jusqu'au mur. Arrête-le pile sur le rond. |
+| Tout éteindre | Une touche change la lampe et ses quatre voisines. Éteins tout. |
+| Inondation | Change la couleur du coin et avale tout, en peu de coups. |
+| Le taquin | Glisse les pièces pour remettre les nombres dans l'ordre. |
+| Logigramme | Les nombres disent combien de cases se suivent. Noircis les bonnes. |
 | Ruche | Prends les cases à côté des tiennes, même celles des autres. Coupées de leur base, elles tombent. |
 | Bluff | Choisis un nombre en secret. À deux dessus, personne ne l'a. |
-
-**Les familles**, un même geste et plusieurs façons de jouer.
-
-| Jeu | Variantes |
-| --- | --- |
-| Blocs | Course, Attaque, Bombes, Dans le noir |
-| Blocs partagés | Mêlée (une grille pour tous), Pioche (les pièces au milieu), Passe-passe (le reste de ta main part chez le voisin) |
-| Dix pile | Classique, Cible (une grille pour tous, un nombre à faire), Balance (quel plateau est le plus lourd ?) |
-| Fusion | Pierres, Sprint (le premier à 256), Sursis (ton temps fond, chaque fusion t'en rend) |
-
-**En vitesse**
-
-| Jeu | Règle |
-| --- | --- |
-| Piano | Les mêmes touches pour tous, de plus en plus vite, avec des longues à tenir et des glissières : le dernier debout gagne. Ou la course à cent cinquante points, chacun à son rythme. |
-| Cascade | Échange deux formes pour en aligner trois. Les armes et les cascades envoient des pierres. |
-| Traînées | Glisse pour tourner. Ni murs ni traces : elles s'effacent, mais s'allongent. |
-| La tour | Touche pour lâcher l'étage. Ce qui dépasse tombe. |
-| Silhouette | Remplis la forme avec toutes les pièces. |
-| Au pif | Combien de blocs viennent de passer ? |
-| Réflexe | Touche la forme montrée en haut avant les autres. |
+| Au pif | Un tas de blocs passe en un éclair. Combien ? Le plus proche gagne. |
 | Mémoire | Retiens les cases allumées, puis retrouve-les toutes. |
-| Démineur | Un champ de mines pour tous. |
-| Patate chaude | Finis l'épreuve pour passer la bombe avant qu'elle saute. |
+| Démineur | Un champ pour tous. Appui long : drapeau, +3. Mine : −5. |
+
+</details>
 
 Quand chacun a sa grille, celle des autres s'affiche en petit, en direct.
 
-La Coupe enchaîne 3, 5 ou 8 jeux tirés au sort et compte les points.
+La Coupe enchaîne 3, 5 ou 8 jeux tirés au sort et compte les points. On choisit les rayons où elle pioche, ou seulement ses jeux préférés, marqués d'un cœur.
 
 Le jeu se tient en hauteur ou en largeur, même en pleine manche. Il suit le thème clair ou sombre du téléphone, ou celui que tu choisis sur l'accueil.
 

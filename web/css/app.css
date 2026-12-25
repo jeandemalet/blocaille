@@ -87,6 +87,7 @@ svg { display: block; width: 100%; height: 100%; }
 .cats { display: flex; gap: 6px; overflow-x: auto; margin: 0 calc(-1 * var(--r) - 18px) 10px calc(-1 * var(--l) - 18px); padding: 0 calc(var(--r) + 18px) 0 calc(var(--l) + 18px); scrollbar-width: none; flex: none; touch-action: pan-x; }
 .cats::-webkit-scrollbar { display: none; }
 .cats button { flex: 1 0 auto; min-height: 38px; border-radius: 10px; padding: 0 12px; background: var(--cell); font-weight: 600; font-size: 14px; transition: transform .09s; }
+.cats.mix button { color: var(--sub); } .cats.mix button.on { background: var(--yellow); color: #16181D; }
 .cats button:active { transform: scale(.95); }
 .modes { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; flex: 1; min-height: 0; grid-auto-rows: minmax(74px, auto); align-content: start; overflow-y: auto; position: relative; touch-action: pan-y; padding-bottom: 20px; -webkit-mask-image: linear-gradient(#000 calc(100% - 24px), transparent); mask-image: linear-gradient(#000 calc(100% - 24px), transparent); }
 .modes h4 { grid-column: 1 / -1; font-size: 14px; font-weight: 700; color: var(--sub); align-self: end; padding: 0 2px; margin-bottom: -2px; }
@@ -100,6 +101,8 @@ svg { display: block; width: 100%; height: 100%; }
 .rule { min-height: 68px; margin: 10px 2px 12px; font-size: 15.5px; color: var(--ink); display: flex; align-items: center; justify-content: center; gap: 14px; text-wrap: pretty; }
 .rule span { flex: 1; }
 .rule small { display: block; margin-top: 3px; font-size: 13.5px; font-weight: 600; color: var(--sub); }
+.rule .heart { color: var(--sub); width: 44px; height: 44px; margin: 0 -6px 0 -8px; padding: 10px; align-self: center; } .rule .heart.on { background: none; color: var(--red); } .rule .heart.on path { fill: currentColor; } .rule .heart.beat svg { animation: beat .32s cubic-bezier(.3, 1.6, .5, 1); }
+@keyframes beat { 0% { transform: scale(.6); } 100% { transform: none; } }
 .rule .demo { background: var(--panel); border-radius: 12px; }
 .wait { min-height: 64px; display: grid; place-items: center; color: var(--sub); font-weight: 600; text-align: center; }
 .cup { flex: none; min-width: 108px; min-height: 64px; padding: 0 14px; }
