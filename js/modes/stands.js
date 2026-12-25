@@ -2,11 +2,10 @@
 import { Play, Stand, stand, booth, clamp, lerp, T, COL, SLOT, text, box, dot } from '../core/stand.js';
 import { shade } from '../core/theme.js';
 import { ease } from '../core/util.js';
-import { line } from '../core/mini.js';
+import { line, eyes } from '../core/mini.js';
 import { q as Q, o as O, p as P, l as L } from '../core/art.js';
 
 const TAU = Math.PI * 2, H = 150, near = (px, py, ax, ay, bx, by) => { const dx = bx - ax, dy = by - ay, l = dx * dx + dy * dy, k = l ? clamp(((px - ax) * dx + (py - ay) * dy) / l, 0, 1) : 0; return Math.hypot(px - ax - dx * k, py - ay - dy * k); };
-const eyes = (c, x, y, r, dx = 0, dy = 0, shut = false) => { for (const q of [-1, 1]) { if (shut) { line(c, '#16181D', r * .3, [x + q * r - r * .5, y], [x + q * r + r * .5, y]); continue; } dot(c, x + q * r, y, r * .72, '#fff'); dot(c, x + q * r + dx * r * .26, y + dy * r * .26, r * .38, '#16181D'); } };
 
 /* ---------- Tranche ---------- */
 const FRUIT = [['#6E9A4A', '#D9534A', 1], ['#DE7B34', '#F4B06A', 0], ['#E4AF33', '#F8E19A', 0], ['#6A5196', '#BBA2DA', 0], ['#C5402D', '#F5E6C8', 1], ['#4B9AB3', '#B5DDE8', 0]], UP = 118;
@@ -45,7 +44,7 @@ class TrancheView extends Stand {
   }
 }
 export const tranche = stand({
-  id: 'tranche', name: 'Tranche', rule: 'Tranche les fruits en l\'air d\'un coup de doigt. Jamais les bombes.', trio: true,
+  id: 'tranche', name: 'Tranche', rule: 'Tranche les fruits en l\'air d\'un coup de doigt. Jamais les bombes.', trio: true, aim: true,
   how: 'Un point par fruit. Trois fruits ou plus dans le même geste comptent double et envoient une bombe chez un autre. Trancher une bombe coûte trois points et une seconde.',
   art: '<g transform="rotate(-35 12 12)">' + P('M4.500 11A7.500 7.500 0 0 1 19.500 11Z', 'R') + P('M4.500 14.500A7.500 7.500 0 0 0 19.500 14.500Z', 'O') + '</g>' + L('M3 21L21 3', 'K', 2), demo: booth(Tranche, TrancheView, { seed: 12, from: 14, top: 0, zoom: .667, left: -25 }),
 }, Tranche, TrancheView);
@@ -146,7 +145,7 @@ class InvasionView extends Stand {
   }
 }
 export const invasion = stand({
-  id: 'invasion', name: 'Invasion', rule: 'Glisse pour bouger, ça tire tout seul. Esquive ce qui tombe.', secs: 75, trio: true,
+  id: 'invasion', name: 'Invasion', rule: 'Glisse pour bouger, ça tire tout seul. Esquive ce qui tombe.', secs: 75, trio: true, aim: true,
   how: 'Un point par bloc, trois pour les costauds. Une vague nettoyée rapporte quatre points et envoie trois kamikazes chez un autre. La caisse jaune donne le triple tir. Touché : trois points et une seconde de perdus.',
   art: Q(2, 2.500, 5.500, 'R', 1.300) + Q(9.250, 2.500, 5.500, 'Y', 1.300) + Q(16.500, 2.500, 5.500, 'B', 1.300) + L('M12 11.500V14', 'K', 2) + P('M12 15.500L18 22H6Z', 'V'), demo: booth(Invasion, InvasionView, { seed: 9, from: 3, top: 0, zoom: .667, left: -25 }),
 }, Invasion, InvasionView);
@@ -177,9 +176,9 @@ class BillesView extends Stand {
   }
 }
 export const billes = stand({
-  id: 'billes', name: 'Billes', rule: 'Lâche des billes. Deux pareilles qui se touchent en font une plus grosse.', secs: 90, cat: 'blocs', trio: true,
+  id: 'billes', name: 'Billes', rule: 'Lâche des billes. Deux pareilles qui se touchent en font une plus grosse.', secs: 90, cat: 'blocs', trio: true, aim: true,
   how: 'Plus la bille est grosse, plus elle rapporte. Les grosses fusions envoient des cailloux chez un autre : ils partent quand une fusion se fait à côté. Au-dessus du trait deux secondes, tout est perdu.',
-  art: O(8, 15, 7, 'B') + O(18, 17.500, 4.500, 'Y') + O(16, 7, 5, 'R') + O(6.500, 4, 2.500, 'P'), demo: booth(Billes, BillesView, { seed: 6, from: 9, top: 0, zoom: .667, left: -25 }),
+  art: O(8, 15, 7, 'B') + O(18, 17.500, 4.500, 'Y') + O(16, 7, 5, 'R') + O(6.500, 4, 2.500, 'P'), demo: booth(Billes, BillesView, { seed: 6, from: 22, top: 0, zoom: .667, left: -25 }),
 }, Billes, BillesView);
 
 /* ---------- Passerelle ---------- */
@@ -191,7 +190,7 @@ class Passerelle extends Play {
   step(dt) {
     const t = this.t += dt, p = this.P[this.i], n = this.P[this.i + 1]; this.cam = lerp(this.cam, p.b - EDGE, 1 - Math.exp(-dt * 9));
     if (this.m === 'grow') { this.L += GROW * dt; const k = Math.floor(this.L / 6); if (k !== this.kk) { this.kk = k; this.ev.push(['sfx', 'tick', { vol: .25, rate: .8 + this.L * .012 }]); } if (this.L > 74) this.up(); }
-    else if (this.m === 'fall' && this.q > .17) { const e = p.b + this.L, mid = (n.a + n.b) / 2; this.good = e >= n.a && e <= n.b; if (this.good && Math.abs(e - mid) < 1.9) { this.best++; const v = 1 + Math.min(4, this.best); this.add(v, EDGE + mid - p.b, PY - 16); this.ev.push(['note', 5 + this.best * 2], ['burst', 3, EDGE + mid - p.b, PY, 10, 260, 7], ['sfx', 'done', { vol: .5 }, 'twice']); if (this.best > 1) this.ev.push(['say', `Pile au milieu, ${this.best} de suite`, 50, 30]); } else { this.best = 0; this.ev.push(['sfx', 'drop', { vol: .5 }, 'click']); } this.set('walk'); }
+    else if (this.m === 'fall' && this.q > .17) { const e = p.b + this.L, mid = (n.a + n.b) / 2; this.good = e >= n.a && e <= n.b; if (this.good && Math.abs(e - mid) < 1.9) { this.best++; const v = 1 + Math.min(4, this.best); this.add(v, EDGE + mid - p.b, PY - 16); this.ev.push(['note', 5 + this.best * 2], ['burst', 3, EDGE + mid - p.b, PY, 10, 260, 7], ['sfx', 'done', { vol: .5 }, 'twice']); if (this.best > 1) this.ev.push(['say', `Au milieu, ${this.best} de suite`, 50, 30]); } else { this.best = 0; this.ev.push(['sfx', 'drop', { vol: .5 }, 'click']); } this.set('walk'); }
     else if (this.m === 'walk') { const to = this.good ? n.b - 5 : p.b + this.L; this.x += 118 * dt; if (this.x >= to) { this.x = to; if (this.good) { this.old.push([p.b, this.L]); if (this.old.length > 3) this.old.shift(); this.i++; this.L = 0; this.add(1); this.ev.push(['note', this.i % 9, .5]); this.set('wait'); } else { this.set('drop'); this.hurt(1); } } }
     else if (this.m === 'drop' && this.q > .95) { this.x = p.b - 5; this.L = 0; this.set('wait'); }
   }
