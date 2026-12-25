@@ -47,7 +47,7 @@ class Crossing extends Trial {
   down(p) { this.o = [p.x, p.y, p.id]; } move(p) { const o = this.o; if (!o || o[2] !== p.id) return; const dx = p.x - o[0], dy = p.y - o[1]; if (Math.hypot(dx, dy) > 22) { this.o = null; if (!this.s.dead) this.s.swipe(dx, dy); } } up(p) { if (this.o?.[2] === p.id && !this.s.dead) this.s.go(0, 1); this.o = null; } cancel() { this.o = null; }
   key(e) { const m = { ArrowUp: [0, 1], ArrowDown: [0, -1], ArrowLeft: [-1, 0], ArrowRight: [1, 0], ' ': [0, 1] }[e.key]; if (m && !this.s.dead) this.s.go(...m); }
   world(c, n, w) {
-    this.eye; const s = this.s, e = this.e, G = T.dark ? ['#2E3B2C', '#334231'] : ['#C5D9A4', '#BBD198'], road = T.dark ? '#24282F' : '#59616E', water = T.dark ? '#1F3B47' : '#8CC3D3'; for (let j = Math.floor(e - 4); j < e + 10; j++) {
+    this.eye; const s = this.s, e = this.e, G = T.dark ? ['#587549', '#527044'] : ['#C5D9A4', '#BBD198'], road = T.dark ? '#3A404A' : '#59616E', water = T.dark ? '#35718A' : '#8CC3D3'; for (let j = Math.floor(e - 4); j < e + 10; j++) {
       const o = j < 0 ? { k: 0, tr: [] } : s.at(j), y = this.y(j) - CQ / 2; c.fillStyle = o.k === 0 ? G[mod(j, 2)] : o.k === 1 ? road : water; c.fillRect(-1, y, CW + 2, CQ + .1); if (o.k === 1 && j + 1 < s.R.length && s.at(j + 1).k === 1) { c.fillStyle = 'rgba(255,255,255,.45)'; for (let x = 1; x < CW; x += 9) c.fillRect(x, y - .3, 5, .6); }
       if (o.k === 2) for (const a of s.things(o, n)) { box(c, a - o.len / 2, y + 1.3, o.len, CQ - 2.2, 2.8, '#7A5238'); box(c, a - o.len / 2, y + .9, o.len, CQ - 2.6, 2.8, '#A87650'); for (const q of [-.25, .1, .32]) box(c, a + q * o.len, y + 2.6 + (q > 0 ? 1.6 : 0), 3, .6, .3, '#8A5E40'); }
     }
