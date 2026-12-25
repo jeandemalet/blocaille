@@ -141,7 +141,7 @@ class App {
   startGame(m) {
     this.sheetOff(); this.finder.stop(); this.game?.close(); this.show('game', null); this.game = new Game(this, m); this.awake(); ui.querySelector('.card')?.remove();
     const r = this.client.room, md = byId(m.mode), lead = m.at - this.client.now(); store.set('played', [md.fam.id, ...store.get('played', []).filter(i => i !== md.fam.id)].slice(0, 8)); if (lead < 600) return;
-    const card = h('div.card', h('div', r?.cup && h('small', r.cup.tie ? 'Départage' : `Jeu ${r.cup.i + 1} sur ${r.cup.n}`), h('span', { html: icon(m.mode, md.fam.id) }), h('h2', md.name), md.label !== md.name && md.fam.at.length > 1 && h('h3', md.label), h('p', md.rule))); ui.append(card); sfx('swish', { vol: .6 });
+    const card = h('div.card', h('div', lead > 5000 ? h('span', demo(m.mode, 148, true)) : h('span', { html: icon(m.mode, md.fam.id) }), h('section', r?.cup && h('small', r.cup.tie ? 'Départage' : `Jeu ${r.cup.i + 1} sur ${r.cup.n}`), h('h2', md.name), md.label !== md.name && md.fam.at.length > 1 && h('h3', md.label), h('p', md.rule)))); ui.append(card); sfx('swish', { vol: .6 });
     setTimeout(() => { card.classList.add('bye'); setTimeout(() => card.remove(), 220); }, Math.max(0, lead - 3150));
   }
   results(m) {
