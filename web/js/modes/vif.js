@@ -9,7 +9,7 @@ const TAU = Math.PI * 2, hyp = Math.hypot;
 
 /** Au plus vite : une question pour tous, le premier qui trouve marque.
  * make(r, k) ; good(q, a) ; solve(q, r) ; play(c, q, t, v) dans un cadre de size(lie) unités ; hit(q, x, y, v) la réponse touchée, ou n boutons dessinés par lab(c, q, i, s). */
-const vif = G => ({
+export const vif = G => ({
   id: G.id, name: G.name, rule: G.rule, how: G.how, art: G.art, demo: G.demo, cat: G.cat ?? 'oeil', trio: G.trio, secs: G.secs ?? 75, referee: true,
   server: buzzer(G.make, G.good, { gap: G.gap ?? 1.5, max: G.max ?? 22 }), client: g => new Vif(g, G), bot: buzzBot(G.make, G.solve, G.slow, G.fast, { hard: G.hard, hold: G.hold }),
 });
@@ -20,8 +20,8 @@ class Vif extends Buzz {
   place() {
     if (!this.q) return; const A = this.g.area, G = this.G, q = this.q, lie = A.w > A.h * 1.15, n = G.n?.(q) ?? 0, top = 48; let R = { x: A.x + 14, y: A.y + top, w: A.w - 28, h: A.h - top - 16 }; this.lie = lie;
     this.but = []; if (n) {
-      const C = lie ? 2 : G.wide ? 2 : n > 4 ? 3 : G.row ? n : 2, N = Math.ceil(n / C), gap = 11; let w, h; if (lie) { const W = G.flat ? Math.min(R.w, 560) : Math.min(R.w * .46, 380); if (G.flat) R.x -= (R.w - W) / 2; h = Math.min((R.h + gap) / N - gap, 128); w = (W + gap) / C - gap; const y = R.y + (R.h - N * (h + gap) + gap) / 2; for (let i = 0; i < n; i++) this.but.push({ x: R.x + R.w - W + i % C * (w + gap), y: y + (i / C | 0) * (h + gap), w, h }); R.w -= W + 18; }
-      else { const W = Math.min(R.w, 460); w = (W + gap) / C - gap; h = G.flat ? Math.min(w * .82, R.h * .36, 170) : Math.min(w * (G.wide ? .5 : .8), R.h * (N > 1 ? .2 : .24), 140); const y = G.flat ? R.y + (R.h - N * (h + gap) + gap) * .42 : R.y + R.h - N * (h + gap) + gap, x = R.x + (R.w - W) / 2; for (let i = 0; i < n; i++) this.but.push({ x: x + i % C * (w + gap), y: y + (i / C | 0) * (h + gap), w, h }); R.h -= N * (h + gap) + 8; }
+      const C = G.col || G.duo && !lie ? 1 : lie || G.wide ? 2 : n > 4 ? 3 : G.row ? n : 2, N = Math.ceil(n / C), gap = 11; let w, h; if (lie) { const W = G.flat ? Math.min(R.w, 560) : Math.min(R.w * .46, 380); if (G.flat) R.x -= (R.w - W) / 2; h = Math.min((R.h + gap) / N - gap, 128); w = (W + gap) / C - gap; const y = R.y + (R.h - N * (h + gap) + gap) / 2; for (let i = 0; i < n; i++) this.but.push({ x: R.x + R.w - W + i % C * (w + gap), y: y + (i / C | 0) * (h + gap), w, h }); R.w -= W + 18; }
+      else { const W = Math.min(R.w, 460); w = (W + gap) / C - gap; h = G.col ? Math.min(R.h * .2, 92) : G.duo ? Math.min(R.h * .34, 190) : G.flat ? Math.min(w * .82, R.h * .36, 170) : Math.min(w * (G.wide ? .5 : .8), R.h * (N > 1 ? .2 : .24), 140); const y = G.flat ? R.y + (R.h - N * (h + gap) + gap) * .42 : R.y + R.h - N * (h + gap) + gap, x = R.x + (R.w - W) / 2; for (let i = 0; i < n; i++) this.but.push({ x: x + i % C * (w + gap), y: y + (i / C | 0) * (h + gap), w, h }); R.h -= N * (h + gap) + 8; }
     }
     const [w, h] = G.size?.(R.w > R.h * 1.1) ?? [100, 100], u = Math.min(R.w / w, R.h / h, 6.4); this.S = { x: R.x + (R.w - w * u) / 2, y: R.y + (R.h - h * u) / 2, u, w, h };
   }
@@ -34,7 +34,7 @@ class Vif extends Buzz {
   add(i, n) { const l = this.pick, j = l.indexOf(i); if (j >= 0) { l.splice(j, 1); this.g.sfx('tap', { rate: .8 }); return; } l.push(i); this.g.sfx('pick'); this.g.buzz('click'); if (l.length === n) return [...l]; }
   paint(c, b, dt, n) {
     const { G, q, S, g } = this, t = this.age, hold = G.hold?.(q) ?? 0; text(c, G.title(q, t), g.W / 2, b.y + 22, 25, T.ink, { w: 800, max: g.W - 28 }); c.save(); c.translate(S.x, S.y); c.scale(S.u, S.u); G.play(c, q, t, this); c.restore();
-    this.but.forEach((o, i) => { const ok = this.end && this.end.by !== null && i === this.end.a, no = bad(this, i), k = this.end ? 1 : ease.back(clamp((t - hold - i * .05) / .25, 0, 1)); if (k <= 0) return; c.save(); c.translate(o.x + o.w / 2, o.y + o.h / 2); c.scale(k, k); c.translate(-o.x - o.w / 2, -o.y - o.h / 2); if (no) c.globalAlpha = .4; key(c, o, c => G.lab(c, q, i, Math.min(o.w, o.h), ok ? inkOn(SLOT[this.end.by]) : T.ink, o), { col: ok ? COL[SLOT[this.end.by]] : T.panel }); if (no) { c.globalAlpha = 1; nope(c, o.x + o.w - 8, o.y + 8, 13); } c.restore(); });
+    this.but.forEach((o, i) => { const ok = this.end && this.end.by !== null && i === this.end.a, no = bad(this, i), k = this.end ? 1 : ease.back(clamp((t - hold - i * .05) / .25, 0, 1)); if (k <= 0) return; c.save(); c.translate(o.x + o.w / 2, o.y + o.h / 2); c.scale(k, k); c.translate(-o.x - o.w / 2, -o.y - o.h / 2); if (no) c.globalAlpha = .4; key(c, o, c => G.lab(c, q, i, Math.min(o.w, o.h), ok ? inkOn(SLOT[this.end.by]) : T.ink, o, this), { col: ok ? COL[SLOT[this.end.by]] : T.panel }); if (no) { c.globalAlpha = 1; nope(c, o.x + o.w - 8, o.y + 8, 13); } c.restore(); });
   }
 }
 

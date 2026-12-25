@@ -28,6 +28,7 @@ import { vingtun, plusun, sept } from './calcul2.js';
 import { battement, vague, cube, envers, voies, tunnel, averse, rebond } from './courses.js';
 import { OEIL } from './juste.js';
 import { VIF } from './vif.js';
+import { SAVOIR } from './savoir.js';
 import { TETES } from './tetes.js';
 import { eclair, suite, heure, pyramide, sudoku, multiples, devine } from './calcul3.js';
 
@@ -56,7 +57,7 @@ export const GAMES = [
   one(compte), one(serpentin), one(signe), one(vrai), one(ordre), one(monnaie), one(ratures),
   one(plusun), one(sept), one(vingtun), one(devine), one(multiples), one(eclair), one(suite), one(pyramide), one(sudoku), one(heure),
   one(battement), one(cube), one(rebond), one(vague), one(averse), one(voies), one(envers), one(tunnel),
-  ...OEIL.map(one), ...VIF.map(one), ...TETES.map(one),
+  ...OEIL.map(one), ...VIF.map(one), ...SAVOIR.map(one), ...TETES.map(one),
   game('piano', 'Piano', ...pianos), one(cascade), one(remparts), one(ronde), one(ruche), one(bluff), one(trainees), one(tour), one(silhouette), one(pif), one(reflexe), one(memoire), one(demineur), one(patate),
 ];
 export const MODES = GAMES.flatMap(f => f.at);
