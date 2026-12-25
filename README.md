@@ -1,6 +1,6 @@
 # Blocaille
 
-Cent vingt-cinq petits jeux de blocs à jouer à plusieurs, côte à côte, chacun sur son téléphone. Une manche dure une minute environ. De 1 à 6 joueurs, et des robots pour compléter.
+148 petits jeux à jouer à plusieurs, côte à côte, chacun sur son téléphone. Une manche dure une minute environ. De 1 à 6 joueurs, et des robots pour compléter.
 
 ![Le salon, Serpents, Territoire et Trou noir](docs/apercu.png)
 
@@ -60,12 +60,13 @@ Apple n'ouvre pas le Bluetooth aux jeux du web : un iPhone passe donc toujours p
 </details>
 
 <details>
-<summary><b>Courses</b>, 18 jeux. On avance, on évite, et ça va de plus en plus vite.</summary>
+<summary><b>Courses</b>, 19 jeux. On avance, on évite, et ça va de plus en plus vite.</summary>
 
 | Jeu | Règle |
 | --- | --- |
 | Surf | Glisse : change de voie, saute, roule. Le temps tenu et les pièces font le score. |
 | Toboggan | Glisse jusqu'en bas le premier. Saute par-dessus le bord pour couper au plus court. |
+| Raccourci | Ramasse des planches, puis coupe par l'eau : elles se posent sous tes pieds. |
 | Échasses | Glisse pour ramasser des cubes. Chaque mur en garde : garde-en toujours un. |
 | Pattes | Dessine des pattes à ton bloc. Elles tournent, il avance. Arrive le premier. |
 | Dunes | Appuie pour plonger dans les descentes, lâche pour t'envoler. Va le plus loin possible. |

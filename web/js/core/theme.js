@@ -81,4 +81,10 @@ export function text(c, str, x, y, size, color = T.ink, { w = 600, al = 'center'
   c.font = `${w} ${size}px ${FONT}`; c.fillStyle = color; c.textAlign = al; c.textBaseline = 'middle';
   max ? c.fillText(str, x, y, max) : c.fillText(str, x, y);
 }
+/** Le même texte à une taille qui change sans arrêt : dessiné une fois en grand, puis étiré. Réservé aux chiffres et aux mots très courts. */
+const signs = new Map();
+export function sign(c, str, x, y, size, color = T.ink, w = 800) {
+  if (size < 1) return; const k = str + color + w; let e = signs.get(k); if (!e) { if (signs.size > 260) signs.clear(); const v = document.createElement('canvas'), q = v.getContext('2d'), Z = 72; q.font = `${w} ${Z}px ${FONT}`; v.width = Math.ceil(q.measureText(str).width) + 12; v.height = Z * 1.5; text(q, str, v.width / 2, v.height / 2, Z, color, { w }); e = { v, w: v.width / Z, h: v.height / Z }; signs.set(k, e); }
+  c.drawImage(e.v, x - e.w * size / 2, y - e.h * size / 2, e.w * size, e.h * size);
+}
 export function heart(c, x, y, r) { c.beginPath(); c.moveTo(x, y + r * .9); c.bezierCurveTo(x - r * 1.7, y - r * .2, x - r * .8, y - r * 1.3, x, y - r * .4); c.bezierCurveTo(x + r * .8, y - r * 1.3, x + r * 1.7, y - r * .2, x, y + r * .9); c.fill(); }

@@ -1,4 +1,4 @@
-import { T, COL, SLOT, rrect, text } from '../core/theme.js';
+import { T, COL, SLOT, rrect, text, sign } from '../core/theme.js';
 import { Scene, rgb, tint, tilt } from '../core/gl.js';
 import { rng, mix, clamp, lerp } from '../core/util.js';
 import { o as O, q as Q } from '../core/art.js';
@@ -157,7 +157,7 @@ class Cohue {
     this.bits = this.bits.filter(b => { b.t += dt; b.vy -= 22 * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.s += b.vs * dt; if (b.t > .9 || (!b.fall && b.y < 0)) return false; const z = -(b.s - s); if (b.fall) this.person(b.x, z, b.col, 0, b.y); else sc.put('box', b.x, b.y, z, .24, .24, .24, b.col, { b: .03, yaw: b.t * 9 }); return true; });
     if (!sc.render(c, this.q ?? fine.q)) text(c, 'Ce téléphone n\'affiche pas la 3D', W / 2, H / 2, 18, T.ink, { max: W - 40 });
     const A = g.area; if (!g.demo) { const y = A.y - (g.land ? 8 : 12), e = g.land ? 16 : 30, gr = c.createLinearGradient(0, y, 0, y + e); gr.addColorStop(0, T.bg); gr.addColorStop(1, T.bg + '00'); c.fillStyle = T.bg; c.fillRect(-20, -20, W + 40, y + 20.5); c.fillStyle = gr; c.fillRect(-20, y, W + 40, e); } const top = g.demo ? -99 : A.y + 14;
-    for (const [e, x, z, w] of signs.sort((a, b) => b[2] - a[2])) { if (z < .3 || z > 62) continue; const p = sc.spot(x, 1.45, -z), u = p.k * unit; if (p.y < top) continue; if (e[0] === '!') { this.horde(c, p.x, p.y, u * .62); continue; } const q = label(e), k = Math.min(1.5, (w - .7) / (.62 * q.length)); text(c, q, p.x, p.y, u * k, '#FFFFFF', { w: 800 }); }
+    for (const [e, x, z, w] of signs.sort((a, b) => b[2] - a[2])) { if (z < .3 || z > 62) continue; const p = sc.spot(x, 1.45, -z), u = p.k * unit; if (p.y < top) continue; if (e[0] === '!') { this.horde(c, p.x, p.y, u * .62); continue; } const q = label(e), k = Math.min(1.5, (w - .7) / (.62 * q.length)); sign(c, q, p.x, p.y, u * k, '#FFFFFF'); }
     if (g.demo) return; for (const [o, z, , b] of bands) { if (z < -.5 || z > 46) continue; const e = m.paid.get(o), n = Math.ceil(o.n - (e?.v ?? 0)); if (n < 1) continue; const p = sc.spot(o.x, 1.5 + wide(o.n) * .5, -z - wide(o.n) * .5); if (p.y > top) this.tag(c, String(n), p.x, p.y, clamp(p.k * unit * .62, 9, 22), b, dark ? '#16181D' : '#FFFFFF'); }
     for (const [id, x, n] of tags) { const p = sc.spot(x, 1.6 + wide(n) * .3, -wide(n) * .6); if (p.x > 14 && p.x < W - 14) this.tag(c, String(n), p.x, p.y, 13, COL[SLOT[id]]); }
     if (!m.off || spy) { const n = Math.round(spy ? spy.n : m.n), R = wide(Math.min(n, CAP)), p = sc.spot(mx, 0, R + .9); this.tag(c, String(n), p.x, Math.min(p.y + 12, A.y + A.h - 26), 26 + hop * 7, COL[SLOT[seen ?? g.id]]); }
@@ -171,7 +171,7 @@ class Cohue {
       if (h) { slab(-HW, h[0]); slab(h[1], HW); } else slab(-HW, HW); for (const e of [-1, 1]) if (!h || (e < 0 ? h[0] > -HW : h[1] < HW)) sc.put('box', X + e * (HW + .16), -.5, z, .32, .86, TILE + .02, rim, { b: .04 });
     }
   }
-  tag(c, s, x, y, k, col, ink) { c.font = `800 ${k}px Lexend, sans-serif`; const w = c.measureText(s).width + k * .9, h = k * 1.45; c.fillStyle = col; rrect(c, x - w / 2, y - h / 2, w, h, h * .32); c.fill(); text(c, s, x, y + k * .04, k, ink ?? (col === COL[3] || col === COL[4] ? '#16181D' : '#FFFFFF'), { w: 800 }); }
+  tag(c, s, x, y, k, col, ink) { c.font = '800 20px Lexend, sans-serif'; const w = c.measureText(s).width * k / 20 + k * .9, h = k * 1.45; c.fillStyle = col; rrect(c, x - w / 2, y - h / 2, w, h, h * .32); c.fill(); sign(c, s, x, y + k * .04, k, ink ?? (col === COL[3] || col === COL[4] ? '#16181D' : '#FFFFFF')); }
   /** Le dessin de la porte violette : trois bonshommes qui foncent. */
   horde(c, x, y, u) { c.fillStyle = '#FFFFFF'; for (const [a, b, k] of [[-1, .25, .8], [1, .25, .8], [0, 0, 1.15]]) { c.beginPath(); c.arc(x + a * u, y + (b - .55) * u, .36 * u * k, 0, 7); c.fill(); rrect(c, x + a * u - .42 * u * k, y + (b - .12) * u, .84 * u * k, .95 * u * k, .3 * u * k); c.fill(); } }
 }
