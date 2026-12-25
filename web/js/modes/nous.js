@@ -18,7 +18,7 @@ const guest = think => b => { let r = -1, q = null, at = 1e15; return { on(_, d)
 const lots = (r, l) => { let k = r() * l.reduce((a, b) => a + b, 0), i = 0; while (i < l.length - 1 && (k -= l[i]) > 0) i++; return i; };
 const mode = (o, View) => ({ secs: 0, referee: true, rounds: true, trio: true, cat: 'nous', server: table(o.t), client: g => new View(g, o.t.n), bot: guest(o.think), ...o });
 
-class Table {
+export class Table {
   constructor(g, n) { this.g = g; this.N = n; this.r = -1; this.in = new Set(); this.ids = g.ids; }
   /** Les cases à toucher : autant de colonnes qu'il faut pour qu'elles soient bien proportionnées. */
   grid(n, G, want = 1.5, top = 190) { let best = null, z = 0; for (let k = 1; k <= n; k++) { const m = Math.ceil(n / k), w = G.w / k, h = Math.min(top, G.h / m), v = Math.min(w, h * want) * Math.min(w / want, h); if (v > z) { z = v; best = [k, m, Math.min(w, h * 2.6), h]; } } const [k, m, w, h] = best; return Array.from({ length: n }, (_, i) => { const row = i / k | 0, c = Math.min(k, n - row * k); return { i, x: G.x + (G.w - c * w) / 2 + (i % k) * w + 5, y: G.y + (G.h - m * h) / 2 + row * h + 5, w: w - 10, h: h - 10 }; }); }

@@ -1,6 +1,6 @@
 # Blocaille
 
-192 petits jeux à jouer à plusieurs, côte à côte, chacun sur son téléphone. Une manche dure une minute environ. De 1 à 6 joueurs, et des robots pour compléter.
+196 petits jeux à jouer à plusieurs, côte à côte, chacun sur son téléphone. Une manche dure une minute environ. De 1 à 6 joueurs, et des robots pour compléter.
 
 ![Le salon, Serpents, Territoire et Trou noir](docs/apercu.png)
 
@@ -25,7 +25,7 @@ Apple n'ouvre pas le Bluetooth aux jeux du web : un iPhone passe donc toujours p
 ## Les jeux
 
 <details>
-<summary><b>Arènes</b>, 32 jeux. Tout le monde sur le même terrain.</summary>
+<summary><b>Arènes</b>, 33 jeux. Tout le monde sur le même terrain.</summary>
 
 | Jeu | Règle |
 | --- | --- |
@@ -58,6 +58,7 @@ Apple n'ouvre pas le Bluetooth aux jeux du web : un iPhone passe donc toujours p
 | La horde | Esquive les bestioles, tu tires tout seul. Ramasse leurs pépites avant les autres. |
 | Assaut | Reste appuyé pour tirer. Vise les portes, elles multiplient tes troupes. Le dernier mur debout gagne. |
 | Ponts | Ramasse les briques de ta couleur, bâtis ton pont, et arrive en haut le premier. |
+| Torpilles | Trouve et coule les flottes des autres. Tout le monde tire en même temps. |
 | Remparts | Garde ton mur. Renvoie la balle dans les bonus pour les prendre. |
 | Ronde | Attrape celui que tu poursuis, fuis celui qui te suit. Puis tout s'inverse. |
 | Traînées | Glisse pour tourner. Ni murs ni traces : elles s'effacent, mais s'allongent. |
@@ -142,7 +143,7 @@ Apple n'ouvre pas le Bluetooth aux jeux du web : un iPhone passe donc toujours p
 </details>
 
 <details>
-<summary><b>Calcul</b>, 28 jeux. Du calcul tout simple, mais il faut aller vite.</summary>
+<summary><b>Calcul</b>, 29 jeux. Du calcul tout simple, mais il faut aller vite.</summary>
 
 | Jeu | Règle |
 | --- | --- |
@@ -152,6 +153,7 @@ Apple n'ouvre pas le Bluetooth aux jeux du web : un iPhone passe donc toujours p
 | Doublons | Envoie ton nombre dans une colonne. Deux voisins pareils font le double. |
 | Dix au vol | Relie d'un trait des chiffres en l'air qui font dix. |
 | Les portes | Glisse ta troupe vers la porte qui te laisse le plus de monde. |
+| Loto | Calcule, puis coche le résultat s'il est sur ton carton. |
 | Dix aux billes | Tire en arrière, lâche, et touche la bille qui fait dix avec la tienne. |
 | Ciseaux | Coupe chaque ruban au bon endroit : le bout qui tombe doit faire dix. |
 | La chenille | Lance un chiffre dans la file. Ce qui se suit et fait dix disparaît. |
@@ -178,7 +180,7 @@ Apple n'ouvre pas le Bluetooth aux jeux du web : un iPhone passe donc toujours p
 </details>
 
 <details>
-<summary><b>Adresse</b>, 27 jeux. Du rythme, des réflexes et un pouce qui ne tremble pas.</summary>
+<summary><b>Adresse</b>, 28 jeux. Du rythme, des réflexes et un pouce qui ne tremble pas.</summary>
 
 | Jeu | Règle |
 | --- | --- |
@@ -204,6 +206,7 @@ Apple n'ouvre pas le Bluetooth aux jeux du web : un iPhone passe donc toujours p
 | Cent mètres | Tape à gauche, à droite, à gauche, à droite. Le plus vite possible. |
 | Bûcheron | Touche à gauche ou à droite pour couper de ce côté. Évite les branches. |
 | Tir à l'arc | Glisse pour viser, lâche pour tirer. Compense le vent. |
+| Totem | Ta carte a le même signe qu'une autre ? Attrape le totem. |
 | Curling | Lance le palet d'un coup de doigt. Il doit s'arrêter au centre. |
 | Piano | Touche, tiens les longues, suis les glissières. Trois erreurs, tu sors. Aussi : Course. |
 | La tour | Touche pour lâcher l'étage. Ce qui dépasse tombe. |
@@ -236,11 +239,12 @@ Apple n'ouvre pas le Bluetooth aux jeux du web : un iPhone passe donc toujours p
 </details>
 
 <details>
-<summary><b>Entre nous</b>, 7 jeux. On se devine, on se trahit, et on choisit tous en secret.</summary>
+<summary><b>Entre nous</b>, 8 jeux. On se devine, on se trahit, et on choisit tous en secret.</summary>
 
 | Jeu | Règle |
 | --- | --- |
 | Qui de nous | Vote pour la personne que les autres vont choisir. |
+| L'imposteur | Tout le monde a le même mot, sauf un. Dites chacun un indice à voix haute, puis votez. |
 | Télépathie | Réponds comme les autres, sans vous parler. |
 | Juste en dessous | Tu gagnes ton nombre, sauf si quelqu'un a joué juste en dessous. |
 | Partager ou voler | Partager le trésor, ou tout voler ? Un seul voleur prend tout, deux perdent tout. |
