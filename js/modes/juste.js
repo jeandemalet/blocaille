@@ -170,7 +170,7 @@ function G5(v, x, y) { const l = v.st.l; for (let i = 0; i < 9; i++) if (hyp(x -
  * Des blocs apparaissent puis s'effacent : remettre l'un d'eux où il était. */
 const seeP = q => 1.5 + q.l.length * .38;
 export const place = make({
-  id: 'place', name: 'Où était-il ?', rule: 'Des blocs apparaissent puis s\'effacent. Remets celui qu\'on te donne à sa place.', time: 9, wait: seeP, cat: 'tete',
+  id: 'place', name: 'Où était-il\u00a0?', rule: 'Des blocs apparaissent puis s\'effacent. Remets celui qu\'on te donne à sa place.', time: 9, wait: seeP, cat: 'tete',
   how: 'Tu vois les blocs quelques secondes, puis il n\'en reste qu\'un, sans sa place. Glisse-le là où il était. Il y en a un de plus à chaque manche.',
   art: Q(3, 3, 6, 'B', 1) + Q(15, 6, 6, 'Y', 1) + L('M6 15.500H12V21.500H6Z', 'G', 1.6) + Q(13.500, 14, 7, 'R', 1.2),
   make: (r, k) => { const n = 3 + k, cs = r.shuffle([1, 2, 3, 4, 5, 6, 7]), l = []; while (l.length < n) { const e = [r.range(9, 91), r.range(9, 91), cs[l.length]]; if (l.every(o => hyp(o[0] - e[0], o[1] - e[1]) > 21)) l.push(e.map(r1)); } return { l, i: r.int(n) }; },

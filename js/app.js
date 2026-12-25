@@ -6,7 +6,7 @@ import { buzz, setHaptic } from './core/haptic.js';
 import { qr } from './core/qr.js';
 import { plural } from './core/util.js';
 import { icon, UI } from './icons.js';
-import { GAMES, CATS, byId, full, say } from './modes/index.js';
+import { GAMES, THREE, CATS, byId, full, say } from './modes/index.js';
 import { how, demo } from './about.js';
 import { Game } from './game.js';
 import { Host } from './net/host.js';
@@ -104,8 +104,8 @@ class App {
     if (H && r.players.length < 6) folk.push(h('button.chip.add', { onclick: () => { sfx('join', { vol: .6 }); buzz('tick'); H.addBot(); } }, h('span', { html: UI.plus, style: 'width:18px;height:18px;color:inherit' }), 'Robot'));
     const cup = r.cupN > 0, sel = byId(r.sel), pick = m => { this.kind[m.fam.id] = m; if (H) H.select(m.id); else { this.vote = m.id; this.client.send({ t: 'vote', m: m.id }); } }, marks = ok => h('em', r.players.filter(p => p.vote && ok(byId(p.vote))).map(p => h('u', { style: `background:${colorOf(p.id)}` })));
     const tile = f => h('button.tile' + (!cup && f === sel.fam ? '.on' : ''), { html: icon(f.id), onclick: () => { sfx('tap'); buzz('tick'); pick(f === sel.fam ? sel : this.kind[f.id] ?? f.at[0]); } }, h('div', f.name), marks(m => m.fam === f)), top = this.screen === 'lobby' ? ui.querySelector('.modes')?.scrollTop : this.top ?? 0;
-    const last = store.get('played', []).map(id => GAMES.find(f => f.id === id)).filter(Boolean).slice(0, 4), shelf = (id, name, l) => l.length ? [h('h4', { id: 's-' + id }, name), ...l.map(tile)] : [], trio = r.players.length === 3 ? GAMES.filter(f => f.trio) : [];
-    const tiles = [...shelf('joues', 'Joués récemment', last), ...shelf('trio', 'Faits pour trois', trio), ...CATS.flatMap(([id, name]) => shelf(id, name, GAMES.filter(f => f.cat === id && !trio.includes(f))))];
+    const last = store.get('played', []).map(id => GAMES.find(f => f.id === id)).filter(Boolean).slice(0, 4), shelf = (id, name, l) => l.length ? [h('h4', { id: 's-' + id }, name), ...l.map(tile)] : [], trio = r.players.length === 3 ? THREE : [];
+    const tiles = [...shelf('joues', 'Joués récemment', last), ...shelf('trio', 'Faits pour trois', trio), ...CATS.flatMap(([id, name]) => shelf(id, name, GAMES.filter(f => f.cat === id)))];
     const cats = h('div.cats', H && h('button', { onclick: () => { sfx('pick'); buzz('click'); const l = GAMES.filter(f => f !== sel.fam); pick(l[Math.random() * l.length | 0].at[0]); this.seek = true; } }, 'Au hasard'), CATS.map(([id, name]) => h('button', { onclick: () => { sfx('tap'); const m = ui.querySelector('.modes'); m.scrollTo({ top: m.querySelector('#s-' + id).offsetTop - 8, behavior: 'smooth' }); } }, name)));
     const host = r.players.find(p => p.via === 'local'), solo = r.players.length < 2;
     this.show('lobby', h('main.screen.lobby',

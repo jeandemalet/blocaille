@@ -34,6 +34,7 @@ import { eclair, suite, heure, pyramide, sudoku, multiples, devine } from './cal
 /** Les rayons du salon : leur nom, et ce qu'on y trouve. */
 export const CATS = [
   ['arenes', 'Arènes', 'Tout le monde sur le même terrain.'],
+  ['courses', 'Courses', 'Trois vies, et ça va de plus en plus vite.'],
   ['blocs', 'Blocs', 'Des pièces à poser, à glisser, à casser. Chacun voit la grille des autres.'],
   ['calcul', 'Calcul', 'Du calcul tout simple, mais il faut aller vite.'],
   ['adresse', 'Adresse', 'Du rythme, des réflexes et un pouce qui ne tremble pas.'],
@@ -43,7 +44,7 @@ export const CATS = [
 ];
 const IN = Object.fromEntries(Object.entries({
   arenes: 'serpents territoire trou remparts trainees', blocs: 'chute briques blocs partage fusion cascade silhouette', calcul: 'dix compte serpentin signe vrai ordre monnaie ratures',
-  adresse: 'surf piano tour reflexe patate ronde', tete: 'ruche bluff pif memoire demineur',
+  courses: 'surf traversee helice anneaux liane battement cube rebond vague averse voies envers tunnel', adresse: 'piano tour reflexe patate ronde', tete: 'ruche bluff pif memoire demineur',
 }).flatMap(([c, l]) => l.split(' ').map(id => [id, c])));
 /** Un jeu et ses façons de jouer. at : ses variantes, la première par défaut. */
 const game = (id, name, ...at) => { const f = { id, name, at, cat: IN[id] ?? at[0].cat, trio: at.some(m => m.trio) }; for (const m of at) { m.fam = f; m.label ??= m.name; } return f; };
@@ -59,6 +60,8 @@ export const GAMES = [
   game('piano', 'Piano', ...pianos), one(cascade), one(remparts), one(ronde), one(ruche), one(bluff), one(trainees), one(tour), one(silhouette), one(pif), one(reflexe), one(memoire), one(demineur), one(patate),
 ];
 export const MODES = GAMES.flatMap(f => f.at);
+/** À trois, les douze à essayer d'abord : on s'y gêne, on s'y vise, on s'y ligue. */
+export const THREE = 'ruche ronde bluff serpents couronne ballon petards chaises territoire chars partage patate'.split(' ').map(id => GAMES.find(f => f.id === id));
 export const byId = id => MODES.find(m => m.id === id);
 /** Nom complet : le jeu, et sa façon de jouer quand elle ne le dit pas déjà. */
 export const full = m => m.fam.at.length < 2 || m.label === m.name ? m.name : `${m.name}, ${m.label.toLowerCase()}`;
