@@ -1,4 +1,4 @@
-import { T, COL, STONE, block, rrect, text, shade } from '../core/theme.js';
+import { T, COL, STONE, rrect, text, shade } from '../core/theme.js';
 import { rng, mix, clamp, lerp, ease } from '../core/util.js';
 import { o as disc, l } from '../core/art.js';
 import { box, k01, dot } from '../core/mini.js';

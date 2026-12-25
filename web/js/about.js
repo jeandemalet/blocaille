@@ -169,7 +169,7 @@ const eye = 'IntersectionObserver' in window ? new IntersectionObserver(l => { f
 function paint(cv, now) {
   const s = Math.min(3, devicePixelRatio || 1) * cv.size, px = Math.round(s); if (cv.width !== px) cv.width = cv.height = px; const c = cv.getContext('2d'), [p, f] = D[cv.id_] ?? byId(cv.id_).demo; c.setTransform(px / 100, 0, 0, px / 100, 0, 0); c.clearRect(0, 0, 100, 100); c.globalAlpha = 1; f(c, calm.matches ? p * .55 : (now / 1000 + cv.shift) % p);
 }
-function loop(now) { going = 0; for (const cv of on) { if (!cv.isConnected) { if (cv.was) { on.delete(cv); eye?.unobserve(cv); } continue; } cv.was = true; if (cv.seen !== false && !document.hidden) paint(cv, now); } if (on.size) going = requestAnimationFrame(loop); }
+function loop(now) { going = 0; for (const cv of on) { if (!cv.isConnected) { on.delete(cv); eye?.unobserve(cv); continue; } if (cv.seen !== false && !document.hidden) paint(cv, now); } if (on.size) going = requestAnimationFrame(loop); }
 /** Vignette figée à une fraction k de sa boucle. */
 export function still(id, size, k) { const cv = document.createElement('canvas'), px = size * 2, c = cv.getContext('2d'); cv.width = cv.height = px; cv.style.cssText = `width:${size}px;height:${size}px`; c.scale(px / 100, px / 100); const [p, f] = D[id] ?? byId(id).demo; f(c, p * k); return cv; }
 /** Vignette animée d'un jeu. */

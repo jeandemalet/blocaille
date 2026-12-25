@@ -1,7 +1,7 @@
 // Coups d'œil : la même question à tous, chacun répond de son côté, puis toutes les réponses sont montrées côte à côte.
-import { T, COL, SLOT, block, text, shade } from './theme.js';
+import { T, COL, SLOT, block, text } from './theme.js';
 import { rng, mix, clamp, lerp, ease, inRect } from './util.js';
-import { box, dot, key } from './kit.js';
+import { box, key } from './kit.js';
 
 const SALT = 7000, SHOW = 4.2;
 /** Un bloc net, même quand on dessine à l'échelle : (x, y) son coin, dans le repère courant. */

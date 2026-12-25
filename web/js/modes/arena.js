@@ -1,4 +1,4 @@
-import { T, COL, SLOT, block, rrect, text } from '../core/theme.js';
+import { T, COL, SLOT, rrect, text } from '../core/theme.js';
 import { Scene, rgb, tint, tilt } from '../core/gl.js';
 import { clamp, lerp } from '../core/util.js';
 

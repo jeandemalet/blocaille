@@ -1,11 +1,11 @@
 import { rng, mix, ease } from '../core/util.js';
 import { chord } from '../core/audio.js';
 import { q as Q, o as O, p as P, l as L } from '../core/art.js';
-import { World, Ring, judge, pilot, reel, hero, dist, kinds, radius, seat, turn, tint, TAU, T, COL, SLOT, text, clamp, lerp } from '../core/ring.js';
+import { World, Ring, judge, pilot, reel, hero, kinds, radius, seat, turn, tint, TAU, T, COL, SLOT, text, clamp, lerp } from '../core/ring.js';
 import { Arena, Ghost, LATE } from './arena.js';
 import { rgb } from '../core/gl.js';
 import { box, dot, line, hint } from '../core/kit.js';
-import { shade, block } from '../core/theme.js';
+import { block } from '../core/theme.js';
 
 const DARK = rgb('#2B2F37'), WHITE = [1, 1, 1], r2 = v => Math.round(v * 100) / 100;
 

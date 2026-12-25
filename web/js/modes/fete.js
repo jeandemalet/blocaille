@@ -3,7 +3,7 @@ import { T, COL, SLOT, block, text, shade } from '../core/theme.js';
 import { rng, mix, clamp, lerp, ease, inRect } from '../core/util.js';
 import { box, dot, line, now, since, born, key, hint } from '../core/kit.js';
 import { eyes, k01, tip } from '../core/mini.js';
-import { turns, glance, slip, bk } from '../core/turns.js';
+import { turns, glance, bk } from '../core/turns.js';
 import { q as Q, o as O, p as P, l as L } from '../core/art.js';
 
 const TAU = Math.PI * 2, WOOD = '#B98A5E';

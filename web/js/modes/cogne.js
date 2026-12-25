@@ -1,7 +1,7 @@
 import { rng, mix } from '../core/util.js';
 import { chord } from '../core/audio.js';
 import { q as Q, o as O, p as P, l as L } from '../core/art.js';
-import { World, Ring, judge, pilot, reel, hero, group, craft, aim, dist, kinds, seat, turn, tint, TAU, T, COL, SLOT, text, clamp, lerp, SAFE } from '../core/ring.js';
+import { World, Ring, judge, pilot, reel, hero, group, craft, aim, dist, kinds, seat, turn, tint, TAU, T, COL, SLOT, clamp, lerp } from '../core/ring.js';
 import { rgb, tilt } from '../core/gl.js';
 
 // Des arènes où l'on se bouscule : toupies, couronne, ballon, chars.

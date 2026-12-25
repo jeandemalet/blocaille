@@ -1,4 +1,4 @@
-import { T, COL, SLOT, rrect, text, shade } from '../core/theme.js';
+import { T, COL, rrect, shade } from '../core/theme.js';
 import { clamp, ease, mix, rng } from '../core/util.js';
 import { chord } from '../core/audio.js';
 

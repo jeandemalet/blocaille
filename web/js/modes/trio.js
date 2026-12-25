@@ -1,6 +1,6 @@
 import { T, COL, SLOT, block, rrect, text } from '../core/theme.js';
 import { clamp, ease, lerp } from '../core/util.js';
-import { chord, sfx } from '../core/audio.js';
+import { chord } from '../core/audio.js';
 
 // Des jeux pensés pour trois : terrains à trois côtés égaux, rôles en boucle, alliances d'un instant. Jouables de deux à six.
 const TAU = Math.PI * 2;

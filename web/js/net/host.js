@@ -91,6 +91,10 @@ export class Host extends Emitter {
     this.all({ t: 'end', rank: end, last, wait: this.cup && !last ? 7000 : 0 }); this.sync();
     if (this.cup && !last) this.auto = setTimeout(() => this.next(), 7000);
   }
+  /** Un autre jeu sans repasser par le salon : jamais un des derniers joués ; à trois, une fois sur deux un jeu fait pour trois. */
+  surprise(played = []) {
+    if (this.phase !== 'end' || this.cup) return; const r = rng(newSeed()), n = this.players.filter(p => p.on || p.bot).length, l = GAMES.filter(f => !played.includes(f.id)), t = l.filter(f => f.trio), f = r.pick(n === 3 && t.length && r() < .5 ? t : l); this.sel = r.pick(f.at).id; this.launch(this.sel);
+  }
   /** Suite de la coupe, revanche, ou retour au salon. */
   next() { if (this.phase !== 'end') return; if (this.cup) { if (this.cup.i < this.cup.modes.length - 1) this.launch(this.cup.modes[++this.cup.i]); else this.lobby(); } else this.launch(this.sel); }
   lobby() { clearTimeout(this.auto); this.round?.stop(); this.round = null; this.cup = null; this.phase = 'lobby'; this.players = this.players.filter(p => p.on || p.bot); this.sync(); }

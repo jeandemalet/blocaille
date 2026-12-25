@@ -1,5 +1,5 @@
-import { T, COL, SLOT } from '../core/theme.js';
-import { rng, mix, clamp, lerp, ease } from '../core/util.js';
+import { T, SLOT } from '../core/theme.js';
+import { clamp, lerp, ease } from '../core/util.js';
 import { chord } from '../core/audio.js';
 import { Arena, Ghost, LATE, kinds, radius, seat, turn, TAU, PAL, tint } from './arena.js';
 

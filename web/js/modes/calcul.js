@@ -1,9 +1,9 @@
-import { T, COL, SLOT, block, rrect, text } from '../core/theme.js';
+import { T, COL, SLOT, rrect, text } from '../core/theme.js';
 import { rng, mix, clamp, lerp, ease } from '../core/util.js';
 import { chord } from '../core/audio.js';
 import { C, q as Q, o as O, l as L, p as P } from '../core/art.js';
-import { k01, io, pop, slot, tip, along } from '../core/mini.js';
-import { Quiz, paced, key, cell, panel, press, row, fit, inset, at, box, dot, line, now, since, born, inkOn, hint } from '../core/kit.js';
+import { k01, io, pop, slot, tip } from '../core/mini.js';
+import { Quiz, paced, key, cell, panel, press, row, fit, inset, at, box, dot, line, now, since, born, inkOn } from '../core/kit.js';
 
 const num = (c, x, y, q, v, col = T.cell, ink = T.ink, k = 1) => cell(c, x, y, q, v, { col, ink, k });
 export const big = (x, y, s, c, z = 11) => `<text x="${x}" y="${y}" font-family="Lexend" font-weight="800" font-size="${z}" text-anchor="middle" fill="${C[c] ?? c}">${s}</text>`;
