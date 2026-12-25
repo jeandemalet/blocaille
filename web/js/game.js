@@ -91,14 +91,14 @@ export class Game {
   }
   banner(c, s, y) { c.font = '800 24px Lexend, sans-serif'; const w = c.measureText(s).width + 44; c.fillStyle = T.ink; rrect(c, (this.W - w) / 2, y, w, 48, 12); c.fill(); text(c, s, this.W / 2, y + 25, 24, T.bg, { w: 800 }); }
   /** Petite grille d'un joueur. */
-  grid(c, m, x, y, s) {
-    if (this.mode.peek) return this.mode.peek(c, m, x, y, s); let [w, h] = this.mode.mini; if (!w) w = h = Math.sqrt(m?.length || 9); const q = s / Math.max(w, h), ox = x + (s - q * w) / 2, oy = y + (s - q * h) / 2;
+  grid(c, m, x, y, s, id) {
+    if (this.mode.peek) return this.mode.peek(c, m, x, y, s, this, id); let [w, h] = this.mode.mini; if (!w) w = h = Math.sqrt(m?.length || 9); const q = s / Math.max(w, h), ox = x + (s - q * w) / 2, oy = y + (s - q * h) / 2;
     c.fillStyle = T.cell; rrect(c, ox - 1.5, oy - 1.5, q * w + 3, q * h + 3, 4); c.fill(); if (!m) return;
     for (let i = 0; i < m.length; i++) { const v = +m[i]; if (v) { c.fillStyle = v === 9 ? T.ink : COL[v]; c.fillRect(ox + i % w * q + .4, oy + (i / w | 0) * q + .4, q - .8, q - .8); } else if (this.mode.cells) { c.fillStyle = T.panel; c.fillRect(ox + i % w * q + .8, oy + (i / w | 0) * q + .8, q - 1.6, q - 1.6); } }
   }
   watch(c) {
     const l = this.others, A = this.area; let cols = 1, s = 0; for (let k = 1; k <= l.length; k++) { const z = Math.min((A.w - 24 - 16 * (k - 1)) / k, (A.h - 90) / Math.ceil(l.length / k) - 34); if (z > s) { s = z; cols = k; } }
-    l.forEach((id, i) => { const x = A.x + (A.w - cols * s - (cols - 1) * 16) / 2 + i % cols * (s + 16), y = A.y + 84 + (i / cols | 0) * (s + 34); c.globalAlpha = this.outs.includes(id) ? .35 : 1; this.grid(c, this.mini[id], x, y, s); text(c, this.name(id), x + s / 2, y + s + 15, 14, T.ink); c.globalAlpha = 1; });
+    l.forEach((id, i) => { const x = A.x + (A.w - cols * s - (cols - 1) * 16) / 2 + i % cols * (s + 16), y = A.y + 84 + (i / cols | 0) * (s + 34); c.globalAlpha = this.outs.includes(id) ? .35 : 1; this.grid(c, this.mini[id], x, y, s, id); text(c, this.name(id), x + s / 2, y + s + 15, 14, T.ink); c.globalAlpha = 1; });
   }
   hud(c, dt, t) {
     const { FW, top, others, hudH, bar } = this, q = this.quit, end = bar ? bar.x + bar.w : FW - this.sr - 14, one = this.land && !bar;
@@ -109,11 +109,11 @@ export class Game {
       const { x, y: Y, w } = this.seat(i), dead = this.outs.includes(id), on = this.cl.room?.players.find(p => p.id === id)?.on ?? false; c.globalAlpha = dead || !on ? .4 : 1;
       this.shown[id] += (this.scores[id] - this.shown[id]) * Math.min(1, dt * 12); const sc = Math.round(this.shown[id]) + (this.mode.unit ? ' ' + this.mode.unit : '');
       if (thin) {
-        const m = this.ms, s = mini ? m : 20, cx = x + w / 2; if (mini) this.grid(c, this.mini[id], cx - m / 2, Y - 2, m); else block(c, cx - 10, Y - 2, 20, SLOT[id]);
+        const m = this.ms, s = mini ? m : 20, cx = x + w / 2; if (mini) this.grid(c, this.mini[id], cx - m / 2, Y - 2, m, id); else block(c, cx - 10, Y - 2, 20, SLOT[id]);
         c.fillStyle = colorOf(id); if (mini) { rrect(c, cx - m / 2, Y + m + 2, m, 5, 2.5); c.fill(); } text(c, String(sc), cx, Y + s + (mini ? 16 : 9), 14, T.ink, { w: 700, max: w - 4 });
       } else {
         if (one) { const z = 24, e = Math.min(w - 8, 210); block(c, x, top + 5, z, SLOT[id]); c.font = '800 20px Lexend, sans-serif'; const k = c.measureText(sc).width; text(c, String(sc), x + z + 8, top + 18, 20, T.ink, { w: 800, al: 'left' }); text(c, this.name(id), x + z + 16 + k, top + 18, 13, T.sub, { w: 500, al: 'left', max: Math.max(20, e - z - 16 - k) }); c.globalAlpha = 1; return; }
-        const s = mini ? this.ms : bar ? Math.min(30, this.pitch - 8) : 30, my = (s - 46) / 2 + (mini || bar ? 0 : 8), close = s < 38; if (mini) { this.grid(c, this.mini[id], x, Y - 2, s); c.fillStyle = colorOf(id); rrect(c, x - 6, Y - 2, 4, s, 2); c.fill(); } else block(c, x, Y + (bar ? -2 : 3), s, SLOT[id]);
+        const s = mini ? this.ms : bar ? Math.min(30, this.pitch - 8) : 30, my = (s - 46) / 2 + (mini || bar ? 0 : 8), close = s < 38; if (mini) { this.grid(c, this.mini[id], x, Y - 2, s, id); c.fillStyle = colorOf(id); rrect(c, x - 6, Y - 2, 4, s, 2); c.fill(); } else block(c, x, Y + (bar ? -2 : 3), s, SLOT[id]);
         if (close && bar) { text(c, this.name(id), x + s + 8, Y - 2 + s / 2, 13, T.sub, { w: 500, al: 'left', max: w - s - 62 }); text(c, String(sc), x + w, Y - 2 + s / 2, 16, T.ink, { w: 700, al: 'right', max: 50 }); }
         else { text(c, this.name(id), x + s + 8, Y + my + 13, 12, T.sub, { w: 500, al: 'left', max: w - s - 14 }); text(c, String(sc), x + s + 8, Y + my + 33, 19, T.ink, { w: 700, al: 'left', max: w - s - 14 }); }
       }

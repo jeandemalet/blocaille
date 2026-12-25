@@ -3,7 +3,7 @@ import { rng, mix, clamp, lerp, ease } from '../core/util.js';
 import { chord } from '../core/audio.js';
 import { q as Q, o as O, l as L } from '../core/art.js';
 import { k01, pop, tip } from '../core/mini.js';
-import { Choice, Fill, paced, cell, gem, box, dot, line, now, since, born, inkOn } from '../core/kit.js';
+import { Choice, Fill, filled, paced, cell, gem, box, dot, line, now, since, born, inkOn } from '../core/kit.js';
 import { big, sign } from './calcul.js';
 
 /** Quatre réponses, dont la bonne, sans doublon. */
@@ -78,12 +78,13 @@ const pyramideQ = (r, i) => {
   const solve = () => { const k = new Set(known); for (let go = true; go;) { go = false; for (const e of l) { if (e.b === 0) continue; const p = [e, at(e.a, e.b - 1), at(e.a + 1, e.b - 1)], u = p.filter(x => !k.has(id(x))); if (u.length === 1) { k.add(id(u[0])); go = true; } } } return k.size === l.length; };
   for (const e of r.shuffle([...l])) { if (solve()) break; known.add(id(e)); } for (const e of l) if (known.has(id(e))) { known.delete(id(e)); if (!solve()) known.add(id(e)); } for (const e of l) e.hid = !known.has(id(e)); return { nx: n, ny: n, l: l.sort((a, b) => b.y - a.y || a.x - b.x), d: [1, 2, 3, 4, 5, 6, 7, 8, 9, 0], v: n - 2 };
 };
+const pyraSee = filled(pyramideQ);
 export const pyramide = {
-  id: 'pyramide', name: 'Pyramide', cat: 'calcul', rule: 'Chaque brique vaut la somme des deux du dessous.', secs: 90,
+  mini: pyraSee.mini, peek: pyraSee.peek, id: 'pyramide', name: 'Pyramide', cat: 'calcul', rule: 'Chaque brique vaut la somme des deux du dessous.', secs: 90,
   how: 'Remplis les briques vides : chacune vaut la somme des deux qui la portent. Tape les chiffres, la brique suivante s\'ouvre toute seule, ou touche celle que tu préfères. Les pyramides grandissent et rapportent plus.',
   art: Q(8.200, 1.5, 7.2, 'O') + Q(4.4, 9, 7.2, 'B') + Q(12.2, 9, 7.2, 'B') + Q(.6, 16.500, 7.2, 'G') + Q(8.4, 16.5, 7.2, 'G') + Q(16.2, 16.500, 7.2, 'G'),
   demo: [3.4, (c, t) => { const l = [[0, 2, 3], [1, 2, 4], [2, 2, 2], [.5, 1, 7, .9], [1.5, 1, 6, 1.6], [1, 0, 13, 2.3]]; l.forEach(([x, y, v, a]) => { const X = 8 + x * 28, Y = 8 + y * 28; if (a === undefined) cell(c, X, Y, 28, v); else if (t < a) { box(c, X + 1.5, Y + 1.5, 25, 25, 5, T.line); box(c, X + 4, Y + 4, 20, 20, 3.5, T.panel); } else gem(c, X, Y, 28, v, 2, pop(t, a, .2)); }); }],
-  client: g => new Pyramide(g), bot: paced(7, 13, 5.5, { miss: .06, v: i => i < 3 ? 1 : i < 9 ? 2 : 3 }),
+  client: g => new Pyramide(g), bot: paced(7, 13, 5.5, { miss: .06, show: pyraSee.show, v: i => i < 3 ? 1 : i < 9 ? 2 : 3 }),
 };
 class Pyramide extends Fill { constructor(g) { super(g, pyramideQ, { goal: 14, wait: 520 }); } }
 
@@ -94,12 +95,13 @@ const sudokuQ = (r, i) => {
   const want = n === 4 ? 7 + i : 12 + Math.min(8, (i - 3) * 2); for (const j of r.shuffle([...Array(n * n).keys()])) { if (hid.size >= want) break; hid.add(j); if (count() !== 1) hid.delete(j); }
   return { nx: n, ny: n, w, h, l: a.map((v, j) => ({ x: j % n, y: j / n | 0, v, hid: hid.has(j) })), d: Array.from({ length: n }, (_, v) => v + 1), v: n === 4 ? 2 : 4 };
 };
+const sudoSee = filled(sudokuQ);
 export const sudoku = {
-  id: 'sudoku', name: 'Petit sudoku', cat: 'calcul', rule: 'Chaque chiffre une seule fois par ligne, par colonne et par cadre.', secs: 120,
+  mini: sudoSee.mini, peek: sudoSee.peek, id: 'sudoku', name: 'Petit sudoku', cat: 'calcul', rule: 'Chaque chiffre une seule fois par ligne, par colonne et par cadre.', secs: 120,
   how: 'De petites grilles de quatre, puis de six. Chaque ligne, chaque colonne et chaque cadre contient tous les chiffres, une seule fois. Touche une case, puis un chiffre : une erreur t\'arrête un instant.',
   art: Q(1.5, 1.5, 9.8, 'B', 2) + Q(12.700, 1.5, 9.8, 'G', 2) + Q(1.5, 12.7, 9.8, 'G', 2) + Q(12.7, 12.700, 9.8, 'Y', 2) + big(6.4, 9.6, '1', '#fff', 8.5) + big(17.6, 20.800, '4', 'K', 8.5),
   demo: [3.6, (c, t) => { const A = [1, 2, 3, 4, 3, 4, 1, 2, 2, 1, 4, 3, 4, 3, 2, 1], X = { 1: .7, 6: 1.3, 8: 1.9, 15: 2.5 }; for (let i = 0; i < 16; i++) { const x = 5 + i % 4 * 22 + (i % 4 > 1 ? 2 : 0), y = 5 + (i / 4 | 0) * 22 + (i > 7 ? 2 : 0), a = X[i]; if (a === undefined) cell(c, x, y, 22, A[i]); else if (t < a) { box(c, x + 1.5, y + 1.5, 19, 19, 4, T.line); box(c, x + 3.5, y + 3.5, 15, 15, 3, T.panel); } else gem(c, x, y, 22, A[i], 2, pop(t, a, .2)); } }],
-  client: g => new Sudoku(g), bot: paced(13, 26, 11, { miss: .05, v: i => i < 3 ? 2 : 4 }),
+  client: g => new Sudoku(g), bot: paced(13, 26, 11, { miss: .05, show: sudoSee.show, v: i => i < 3 ? 2 : 4 }),
 };
 class Sudoku extends Fill {
   constructor(g) { super(g, sudokuQ, { goal: 14, wait: 650 }); }
