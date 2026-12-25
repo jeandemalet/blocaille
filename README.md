@@ -1,6 +1,6 @@
 # Blocaille
 
-150 petits jeux à jouer à plusieurs, côte à côte, chacun sur son téléphone. Une manche dure une minute environ. De 1 à 6 joueurs, et des robots pour compléter.
+151 petits jeux à jouer à plusieurs, côte à côte, chacun sur son téléphone. Une manche dure une minute environ. De 1 à 6 joueurs, et des robots pour compléter.
 
 ![Le salon, Serpents, Territoire et Trou noir](docs/apercu.png)
 
@@ -25,7 +25,7 @@ Apple n'ouvre pas le Bluetooth aux jeux du web : un iPhone passe donc toujours p
 ## Les jeux
 
 <details>
-<summary><b>Arènes</b>, 27 jeux. Tout le monde sur le même terrain.</summary>
+<summary><b>Arènes</b>, 28 jeux. Tout le monde sur le même terrain.</summary>
 
 | Jeu | Règle |
 | --- | --- |
@@ -36,6 +36,7 @@ Apple n'ouvre pas le Bluetooth aux jeux du web : un iPhone passe donc toujours p
 | Boule de neige | Fais grossir ta boule, puis envoie les autres dans le vide. Aussi : Dernier debout, Turbo. |
 | Couronne | Garde la couronne sur ta tête. Un choc, et elle change de porteur. |
 | Butin | Ramasse des pièces et rapporte-les chez toi. Bouscule ceux qui en portent trop. |
+| Moisson | Fauche le blé, puis ramasse les bottes avant les autres. |
 | Contagion | Un malade touche, et tu l'es aussi. Reste sain le plus longtemps possible. |
 | Incognito | Personne ne sait qui tu es. Fais sonner les cloches, démasque les autres. |
 | Ballon | Pousse le ballon dans le but d'un autre. Garde le tien. |
