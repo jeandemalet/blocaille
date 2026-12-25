@@ -73,10 +73,10 @@ class App {
   home() {
     this.sheetOff(); this.game?.close(); this.game = null; if (!document.hidden && !this.lan) this.finder.start();
     this.near = h('div.near'); this.drawNear(); const old = this.screen === 'home' ? ui.querySelector('.home')?.scrollTop : 0;
-    const L = [...'BLOCAILLE'], col = [2, 1, 3, 5, 4, 6, 7, 2, 1], first = !this.seen; this.seen = true;
+    const L = [...'BLOCAILLE'], col = [2, 1, 3, 5, 4, 6, 7, 2, 1], boot = document.querySelectorAll('.boot .logo b')[2], was = this.seen ? null : boot ? boot.getAnimations()[0]?.currentTime ?? null : 0; this.seen = true; // le logo de la page, déjà en train de tomber, continue sa chute
     const up = this.update;
     this.show('home', h('main.screen.home', h('section.hero',
-      h('div.logo', { role: 'img', ariaLabel: 'Blocaille' }, L.map((c, i) => h('b', { style: `background:${COL[col[i]]};color:${col[i] === 3 || col[i] === 4 ? '#16181D' : '#fff'};` + (first ? `animation-delay:${(2 - (i / 3 | 0)) * 130 + i % 3 * 55}ms` : 'animation:none') }, c))),
+      h('div.logo', { role: 'img', ariaLabel: 'Blocaille' }, L.map((c, i) => h('b', { style: `background:${COL[col[i]]};color:${col[i] === 3 || col[i] === 4 ? '#16181D' : '#fff'};` + (was === null ? 'animation:none' : `animation-delay:${(2 - (i / 3 | 0)) * 130 + i % 3 * 55 - Math.round(was)}ms`) }, c))),
       this.near,
       h('div.stack',
         up?.state === 'new' && btn(`Installer la version ${up.version}`, () => native.cmd({ c: 'update' }), '', UI.down), up?.state === 'load' && h('div.wait', { style: 'min-height:40px' }, `Téléchargement ${Math.round(up.part * 100)} %`), up?.state === 'fail' && btn(up.why + ', réessayer', () => native.cmd({ c: 'update' })),
@@ -93,8 +93,8 @@ class App {
   /** Tous les jeux, montrés et expliqués ; un toucher lance une manche d'essai contre des robots. */
   games() {
     const go = m => () => { sfx('tap'); buzz('tick'); this.named(() => this.create(true, m)); };
-    const row = (m, i) => h('button.about', { id: 'j-' + (i ? m.id : m.fam.id), ariaLabel: 'Essayer ' + full(m), onclick: go(m) }, demo(m.id, 104), h('div', h('h3', m.label), h('p', how(m.id))), h('span.try', { html: UI.play }));
-    const land = f => h('div.land', { id: 'j-' + f.id }, h('button.about', { ariaLabel: 'Essayer ' + f.name, onclick: go(f.at[0]) }, demo(f.id, 104), h('div', h('h3', f.name), h('p', how(f.id))), h('span.try', { html: UI.play })), h('div.kinds', f.at.map(m => h('button', { ariaLabel: 'Essayer ' + full(m), onclick: go(m) }, m.label))));
+    const row = (m, i) => h('button.about', { id: 'j-' + (i ? m.id : m.fam.id), ariaLabel: 'Essayer ' + full(m), onclick: go(m) }, demo(m.id, 104, false, true), h('div', h('h3', m.label), h('p', how(m.id))), h('span.try', { html: UI.play }));
+    const land = f => h('div.land', { id: 'j-' + f.id }, h('button.about', { ariaLabel: 'Essayer ' + f.name, onclick: go(f.at[0]) }, demo(f.id, 104, false, true), h('div', h('h3', f.name), h('p', how(f.id))), h('span.try', { html: UI.play })), h('div.kinds', f.at.map(m => h('button', { ariaLabel: 'Essayer ' + full(m), onclick: go(m) }, m.label))));
     const seek = f => { const e = ui.querySelector('#j-' + f.id); e.scrollIntoView({ block: 'center' }); e.classList.add('here'); setTimeout(() => e.classList.remove('here'), 1400); };
     return h('section.games', btn('Chercher un jeu', () => this.look(seek), '.hunt', UI.find), CATS.flatMap(([id, name, say]) => [h('h2', name), h('p', say), h('div.list', GAMES.filter(f => f.cat === id).flatMap(f => f.at[0].arena ? land(f) : f.at.map(row)))]));
   }
