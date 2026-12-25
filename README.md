@@ -1,6 +1,6 @@
 # Blocaille
 
-197 petits jeux à jouer à plusieurs, côte à côte, chacun sur son téléphone. Une manche dure une minute environ. De 1 à 6 joueurs, et des robots pour compléter.
+199 petits jeux à jouer à plusieurs, côte à côte, chacun sur son téléphone. Une manche dure une minute environ. De 1 à 6 joueurs, et des robots pour compléter.
 
 ![Le salon, Serpents, Territoire et Trou noir](docs/apercu.png)
 
@@ -144,7 +144,7 @@ Apple n'ouvre pas le Bluetooth aux jeux du web : un iPhone passe donc toujours p
 </details>
 
 <details>
-<summary><b>Calcul</b>, 29 jeux. Du calcul tout simple, mais il faut aller vite.</summary>
+<summary><b>Calcul</b>, 30 jeux. Du calcul tout simple, mais il faut aller vite.</summary>
 
 | Jeu | Règle |
 | --- | --- |
@@ -153,6 +153,7 @@ Apple n'ouvre pas le Bluetooth aux jeux du web : un iPhone passe donc toujours p
 | Même ou dix | Deux chiffres égaux, ou qui font dix, partent s'ils se voient. |
 | Doublons | Envoie ton nombre dans une colonne. Deux voisins pareils font le double. |
 | Dix au vol | Relie d'un trait des chiffres en l'air qui font dix. |
+| Dix ou le vide | Cours sur le chiffre qui complète à dix. Le reste tombe. |
 | Les portes | Glisse ta troupe vers la porte qui te laisse le plus de monde. |
 | Loto | Calcule, puis coche le résultat s'il est sur ton carton. |
 | Dix aux billes | Tire en arrière, lâche, et touche la bille qui fait dix avec la tienne. |
@@ -240,12 +241,13 @@ Apple n'ouvre pas le Bluetooth aux jeux du web : un iPhone passe donc toujours p
 </details>
 
 <details>
-<summary><b>Entre nous</b>, 8 jeux. On se devine, on se trahit, et on choisit tous en secret.</summary>
+<summary><b>Entre nous</b>, 9 jeux. On se devine, on se trahit, et on choisit tous en secret.</summary>
 
 | Jeu | Règle |
 | --- | --- |
 | Qui de nous | Vote pour la personne que les autres vont choisir. |
 | L'imposteur | Tout le monde a le même mot, sauf un. Dites chacun un indice à voix haute, puis votez. |
+| Carte blanche | Complète la phrase avec une de tes cartes. La plus drôle gagne les votes. |
 | Télépathie | Réponds comme les autres, sans vous parler. |
 | Juste en dessous | Tu gagnes ton nombre, sauf si quelqu'un a joué juste en dessous. |
 | Partager ou voler | Partager le trésor, ou tout voler ? Un seul voleur prend tout, deux perdent tout. |
