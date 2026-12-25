@@ -15,6 +15,8 @@ import { territoire } from './territoire.js';
 import { trou } from './trou.js';
 import { butin } from './butin.js';
 import { crue } from './crue.js';
+import { petanque } from './petanque.js';
+import { penaltys } from './penaltys.js';
 import { parking } from './parking.js';
 import { memedix } from './memedix.js';
 import { contagion } from './contagion.js';
@@ -73,7 +75,7 @@ const one = m => game(m.id, m.name, m);
 export const GAMES = [
   game('serpents', 'Serpents', ...serpents), game('territoire', 'Territoire', ...territoire), game('trou', 'Trou noir', ...trou),
   game('toupies', 'Toupies', ...toupies), game('neige', 'Boule de neige', ...neige), one(couronne), one(butin), one(contagion), one(incognito), one(ballon), game('chars', 'Chars', ...chars), game('escadrille', 'Escadrille', ...escadrille), one(banquise), one(foule), game('lames', 'Lames', ...lames), one(circuit), game('petards', 'Pétards', ...petards), game('cellules', 'Cellules', ...cellules), one(obus), one(cohue), one(assaut), one(ponts),
-  one(surf), one(toboggan), one(echasses), one(pattes), one(dunes), one(perles), one(traversee), one(helice), one(anneaux), one(liane), one(golf), one(quilles), one(billard), one(tranche), one(couteaux), one(canonnade), one(flipper), one(paniers), one(invasion), one(passerelle), one(taupes), one(soleil), one(chaises), one(centmetres), one(arc), one(echo), one(chute), one(gouttes), one(bulles), one(colonnes), one(briques), one(billes), game('blocs', 'Blocs', course, attaque, bombes, noir), game('partage', 'Blocs partagés', melee, pioche, passe), game('fusion', 'Fusion', fusion, sprint, sursis), game('dix', 'Dix pile', dix, cible, balance), one(crue), one(memedix),
+  one(surf), one(toboggan), one(echasses), one(pattes), one(dunes), one(perles), one(traversee), one(helice), one(anneaux), one(liane), one(penaltys), one(petanque), one(golf), one(quilles), one(billard), one(tranche), one(couteaux), one(canonnade), one(flipper), one(paniers), one(invasion), one(passerelle), one(taupes), one(soleil), one(chaises), one(centmetres), one(arc), one(echo), one(chute), one(gouttes), one(bulles), one(colonnes), one(briques), one(billes), game('blocs', 'Blocs', course, attaque, bombes, noir), game('partage', 'Blocs partagés', melee, pioche, passe), game('fusion', 'Fusion', fusion, sprint, sursis), game('dix', 'Dix pile', dix, cible, balance), one(crue), one(memedix),
   one(compte), one(serpentin), one(signe), one(ordre), one(monnaie), one(ratures),
   one(plusun), one(sept), one(vingtun), one(devine), one(multiples), one(eclair), one(pyramide), one(sudoku), one(heure),
   one(battement), one(cube), one(rebond), one(vague), one(averse), one(voies), one(envers), one(tunnel),
