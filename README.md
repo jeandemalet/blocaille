@@ -54,11 +54,12 @@ Apple n'ouvre pas le Bluetooth aux jeux du web : un iPhone passe donc toujours p
 </details>
 
 <details>
-<summary><b>Courses</b>, 13 jeux. On avance, on évite, et ça va de plus en plus vite.</summary>
+<summary><b>Courses</b>, 14 jeux. On avance, on évite, et ça va de plus en plus vite.</summary>
 
 | Jeu | Règle |
 | --- | --- |
 | Surf | Glisse : change de voie, saute, roule. Le temps tenu et les pièces font le score. |
+| Toboggan | Glisse jusqu'en bas le premier. Saute par-dessus le bord pour couper au plus court. |
 | Traversée | Touche pour avancer, glisse pour aller sur le côté. Attention aux voitures. |
 | Hélice | Glisse pour tourner la tour. Tombe par les trous, jamais sur le rouge. |
 | Anneaux | Touche pour sauter. Ne traverse que la partie de ta couleur. |
