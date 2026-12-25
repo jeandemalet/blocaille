@@ -3,7 +3,7 @@ export const lerp = (a, b, k) => a + (b - a) * k;
 export const ease = {
   out: k => 1 - (1 - k) ** 3,
   io: k => k < .5 ? 4 * k ** 3 : 1 - (-2 * k + 2) ** 3 / 2,
-  back: k => 1 + 2.7 * (k - 1) ** 3 + 1.7 * (k - 1) ** 2,
+  back: k => Math.max(0, 1 + 2.7 * (k - 1) ** 3 + 1.7 * (k - 1) ** 2), // jamais négatif : un rayon négatif arrête le dessin
 };
 
 /** Hasard à graine : la même graine donne la même partie sur tous les téléphones. */
