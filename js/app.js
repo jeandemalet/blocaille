@@ -24,6 +24,7 @@ function h(sel, props, ...kids) {
   for (const k in props) k === 'html' ? e.innerHTML = props[k] : k === 'style' ? e.style.cssText = props[k] : k in e ? e[k] = props[k] : e.setAttribute(k, props[k]);
   e.append(...kids.flat().filter(x => x !== null && x !== undefined && x !== false)); return e;
 }
+const of = n => (/^[aàâäeéèêëiîïoôöuùûü]/i.test(n) ? 'd\'' : 'de ') + n;
 const btn = (label, f, cls = '', ico) => h('button.btn' + cls, { onclick: () => { sfx('tap'); buzz('tick'); f(); } }, ico && h('span', { html: ico, style: 'width:24px;height:24px;flex:none' }), label);
 const ico = (html, f, label, cls = '') => h('button.ico' + cls, { html, ariaLabel: label, onclick: () => { sfx('tap'); buzz('tick'); f(); } });
 
@@ -79,10 +80,10 @@ class App {
       this.near,
       h('div.stack',
         up?.state === 'new' && btn(`Installer la version ${up.version}`, () => native.cmd({ c: 'update' }), '', UI.down), up?.state === 'load' && h('div.wait', { style: 'min-height:40px' }, `Téléchargement ${Math.round(up.part * 100)} %`), up?.state === 'fail' && btn(up.why + ', réessayer', () => native.cmd({ c: 'update' })),
-        this.lan ? btn('Rejoindre la partie de ' + this.lan.name, () => this.openLan(), '.ink') : btn('Créer une partie', () => this.named(() => this.create()), '.ink'),
+        this.lan ? btn('Rejoindre la partie ' + of(this.lan.name), () => this.openLan(), '.ink') : btn('Créer une partie', () => this.named(() => this.create()), '.ink'),
         !this.lan && h('div.row', btn('Entrer un code', () => this.named(() => this.askCode())), btn('Seul', () => this.named(() => this.create(true)))),
         !installed && !this.lan && btn(isAndroid ? 'Installer l\'application' : 'Installer sur le téléphone', () => this.install(), '', UI.down)),
-      h('div.foot', h('button.me', { onclick: () => this.askName() }, h('span'), this.name || 'Ton prénom'),
+      h('div.foot', h('button.me', { onclick: () => this.askName() }, h('span'), h('b', this.name || 'Ton prénom')),
         ico(UI[this.theme], () => { this.theme = { auto: 'light', light: 'dark', dark: 'auto' }[this.theme]; store.set('theme', this.theme); setTheme(this.theme); native?.cmd({ c: 'theme', k: this.theme }); this.home(); this.toast({ auto: 'Couleurs du téléphone', light: 'Toujours clair', dark: 'Toujours sombre' }[this.theme]); }, { auto: 'Couleurs du téléphone', light: 'Toujours clair', dark: 'Toujours sombre' }[this.theme]),
         ico(this.vib ? UI.vib : UI.novib, () => { this.vib = !this.vib; store.set('vib', this.vib); setHaptic(this.vib); buzz('heavy'); this.home(); }, 'Vibrations'),
         ico(this.sound ? UI.sound : UI.mute, () => { this.sound = !this.sound; store.set('sound', this.sound); setSound(this.sound); sfx('done'); this.home(); }, 'Sons')),
@@ -99,7 +100,7 @@ class App {
   }
   drawNear() {
     if (!this.near) return; const l = this.finder.list;
-    this.near.replaceChildren(...(l.length ? l.map(g => h('button.game', { onclick: () => { sfx('tap'); buzz('click'); this.named(() => this.join(g.code)); } }, 'Partie de ' + g.name, g.n && h('i', plural(g.n, 'joueur'))))
+    this.near.replaceChildren(...(l.length ? l.map(g => h('button.game', { onclick: () => { sfx('tap'); buzz('click'); this.named(() => this.join(g.code)); } }, 'Partie ' + of(g.name), g.n && h('i', plural(g.n, 'joueur'))))
       : this.lan ? [] : [h('div', h('div.scan', h('u'), h('u'), h('u')), h('p', 'Les parties autour de toi s\'affichent ici.')),
         native && native.info.bt === false && btn('Chercher aussi en Bluetooth', () => native.cmd({ c: 'perm' }), '', UI.bt)].filter(Boolean)));
   }
