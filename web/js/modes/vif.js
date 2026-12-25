@@ -70,7 +70,7 @@ const won = v => v.end && v.end.by !== null ? COL[SLOT[v.end.by]] : null;
  * Deux ronds pleins de signes, un seul est dans les deux. */
 const discs = q => q.lie ? [[38, 38], [114, 38]] : [[50, 38], [50, 115]], seats = (l, r) => { const n = l.length, a0 = r() * TAU, core = n > 5; return l.map((s, i) => { const a = a0 + i / (core ? n - 1 : n) * TAU, z = core && !i ? 0 : 23; return { s, x: Math.cos(a) * z + r.range(-1.5, 1.5), y: Math.sin(a) * z + r.range(-1.5, 1.5), r: r.range(6, 8.6), rot: r.range(-.7, .7) }; }); };
 export const commun = vif({
-  id: 'commun', name: 'Le point commun', rule: 'Un seul signe est dans les deux ronds. Trouve-le avant les autres.', trio: true,
+  id: 'commun', name: 'Le point commun', rule: 'Un seul signe est dans les deux ronds. Trouve-le avant les autres.',
   how: 'Même forme et même couleur : il y en a un, et un seul, qui se trouve des deux côtés. Touche-le dans l\'un des deux ronds. Le premier marque, une erreur te bloque un instant.',
   art: O(7.5, 12, 7, 'G') + O(16.5, 12, 7, 'B') + P('M12 6.600A7 7 0 0 1 12 17.400A7 7 0 0 1 12 6.600Z', 'Y'),
   make(r, k) { const n = Math.min(8, 5 + (k >> 2)), all = []; for (let s = 0; s < SIGNS; s++) for (const h of HUES) all.push(s * 10 + h); r.shuffle(all); const x = all.pop(), A = [x], B = [x]; while (A.length < n) { const a = all.pop(); if (a % 10 !== x % 10 || r() < .5) A.push(a); } while (B.length < n) { const t = r.pick(A), b = all.find(v => !A.includes(v) && !B.includes(v) && (v % 10 === t % 10 || (v / 10 | 0) === (t / 10 | 0))) ?? all.find(v => !A.includes(v) && !B.includes(v)); B.push(b); all.splice(all.indexOf(b), 1); } return { x, d: [seats(r.shuffle(A), r), seats(r.shuffle(B), r)] }; },
@@ -83,7 +83,7 @@ export const commun = vif({
 /* ---------- L'intrus ---------- */
 const TWIST = ['tint', 'turn', 'form', 'size', 'flip'], NEAR = [[0, 11], [1, 11], [2, 5], [3, 6], [10, 2], [8, 1], [4, 8]];
 export const intrus = vif({
-  id: 'intrus', name: 'L\'intrus', rule: 'Tous pareils, sauf un. Touche-le avant les autres.', trio: true,
+  id: 'intrus', name: 'L\'intrus', rule: 'Tous pareils, sauf un. Touche-le avant les autres.',
   how: 'Une grille de signes identiques où un seul triche : un peu plus clair, un peu tourné, un peu plus petit. La grille s\'agrandit et la différence rétrécit.',
   art: [[4.5, 4.5], [12, 4.5], [19.5, 4.5], [4.5, 12], [19.5, 12], [4.5, 19.5], [12, 19.5], [19.5, 19.5]].map(([x, y]) => O(x, y, 2.9, 'B')).join('') + Q(9.200, 9.200, 5.6, 'R', .8),
   make(r, k) { const n = Math.min(7, 3 + (k >> 1)), kind = TWIST[k ? r.int(5) : 0], h = r.pick(HUES), [s, z] = r.pick(NEAR), hard = Math.min(1, k / 12); return { n, x: r.int(n * n), kind, h, s: kind === 'turn' ? r.pick([2, 8, 9, 10]) : kind === 'flip' ? r.pick([7, 9]) : s, z, d: lerp(1, .5, hard), rot: kind === 'form' ? 0 : r.pick([0, 0, .5]) }; },
@@ -99,7 +99,7 @@ const board = v => v.S.w > v.S.h ? [4, 3] : [3, 4], cellAt = (v, i) => { const [
 const cards = (r, k, need) => { const S = r.shuffle([...Array(SIGNS).keys()]).slice(0, 3), H = r.shuffle([...HUES]).slice(0, 3), all = r.shuffle([...Array(27).keys()]).map(i => [S[i % 3], H[(i / 3 | 0) % 3], 1 + (i / 9 | 0), i]); return { all }; };
 const table = { size: lie => lie ? [150, 88] : [100, 128], play(c, q, t, v) { q.l.forEach((e, i) => { const [x, y, w, h] = cellAt(v, i), on = v.pick.includes(i), ok = v.end && v.end.by !== null && v.end.a.includes(i), no = bad(v) && v.no.a.includes(i), k = ease.back(k01(t, i * .025, .24 + i * .025)); if (on || ok) box(c, x - w / 2 - 1.5, y - h / 2 - 1.5, w + 3, h + 3, 4, ok ? won(v) : T.ink); card(c, x, y, w, h, e, null, k); if (no) nope(c, x + w / 2 - 2, y - h / 2 + 2, 3.6); }); }, hit(q, x, y, v) { const i = q.l.findIndex((_, i) => { const [X, Y, w, h] = cellAt(v, i); return Math.abs(X - x) < w / 2 + 1.5 && Math.abs(Y - y) < h / 2 + 1.5; }); return i < 0 ? null : v.add(i, this.take); }, where: (q, a, v) => cellAt(v, a.at(-1)) };
 export const paires = vif({
-  ...table, take: 2, id: 'paires', name: 'La paire', rule: 'Deux cartes sont exactement pareilles. Touche les deux.', trio: true,
+  ...table, take: 2, id: 'paires', name: 'La paire', rule: 'Deux cartes sont exactement pareilles. Touche les deux.',
   how: 'Douze cartes, des signes qui se ressemblent : même forme mais pas la même couleur, même couleur mais un de plus. Deux seulement sont vraiment identiques.',
   art: `<g transform="rotate(-10 8 12)">${Q(2, 5, 10, 'G', 2)}</g><g transform="rotate(8 16 12)">${Q(12, 7, 10, 'G', 2)}</g>` + P('M7.300 7L11 13H4Z', 'R') + P('M17 9L20.700 15H13.500Z', 'R'),
   make(r, k) { const { all } = cards(r, k), l = all.slice(0, 11); l.push(l[r.int(11)]); return { l: r.shuffle(l) }; }, title: () => 'Deux cartes identiques', good: (q, a) => Array.isArray(a) && a.length === 2 && a[0] !== a[1] && q.l[a[0]]?.[3] === q.l[a[1]]?.[3], solve(q) { for (let i = 0; i < 12; i++) for (let j = i + 1; j < 12; j++) if (q.l[i][3] === q.l[j][3]) return [i, j]; }, slow: 9, fast: 3.2,
@@ -108,7 +108,7 @@ export const paires = vif({
 const isSet = (a, b, c) => [0, 1, 2].every(i => { const x = a[i] === b[i], y = b[i] === c[i], z = a[i] === c[i]; return x && y || !x && !y && !z; });
 const oneSet = l => { for (let i = 0; i < l.length; i++) for (let j = i + 1; j < l.length; j++) for (let k = j + 1; k < l.length; k++) if (isSet(l[i], l[j], l[k])) return [i, j, k]; return null; };
 export const accord = vif({
-  ...table, take: 3, cat: 'tete', id: 'accord', name: 'L\'accord', rule: 'Trois cartes où forme, couleur et nombre sont tous pareils ou tous différents.', trio: true, max: 40, secs: 100,
+  ...table, take: 3, cat: 'tete', id: 'accord', name: 'L\'accord', rule: 'Trois cartes où forme, couleur et nombre sont tous pareils ou tous différents.', max: 40, secs: 100,
   how: 'Prends trois cartes. Pour la forme, la couleur et le nombre, il faut que ce soit chaque fois trois fois pareil, ou trois fois différent. Deux pareils et un différent : raté.',
   art: Q(1, 6, 6.6, 'R', 1.4) + Q(8.7, 6, 6.6, 'B', 1.4) + Q(16.4, 6, 6.6, 'Y', 1.4) + L('M4 18.500H20', 'K', 2.6),
   make(r, k) { for (; ;) { const l = cards(r, k).all.slice(0, 12); if (oneSet(l)) return { l }; } }, title: () => 'Tout pareil ou tout différent', good: (q, a) => Array.isArray(a) && a.length === 3 && new Set(a).size === 3 && a.every(i => q.l[i]) && isSet(...a.map(i => q.l[i])), solve: q => oneSet(q.l), slow: 24, fast: 8,
@@ -117,7 +117,7 @@ export const accord = vif({
 
 /* ---------- L'unique ---------- */
 export const unique = vif({
-  id: 'unique', name: 'L\'unique', rule: 'Chaque signe est là au moins deux fois, sauf un. Lequel ?', trio: true,
+  id: 'unique', name: 'L\'unique', rule: 'Chaque signe est là au moins deux fois, sauf un. Lequel ?',
   how: 'Un grand désordre de signes. Tous ont un jumeau quelque part, sauf un seul. Touche celui qui est tout seul.',
   art: O(5, 5, 3.4, 'B') + O(19, 7, 3.4, 'B') + O(12, 19.5, 3.400, 'B') + Q(2, 13, 6, 'Y') + Q(16.500, 14, 6, 'Y') + P('M12 6.500L15.500 13H8.500Z', 'R'),
   make(r, k) { const n = Math.min(12, 5 + (k >> 1)), all = []; for (let s = 0; s < SIGNS; s++) for (const h of HUES) all.push([s, h]); r.shuffle(all); const l = [all[0]]; for (let i = 1; i <= n; i++) { l.push(all[i], all[i]); if (r() < .3 && l.length < 24) l.push(all[i]); } const p = []; let R = 14; while (p.length < l.length) { let ok = false; for (let t = 0; t < 60 && !ok; t++) { const x = r.range(8, 92), y = r.range(8, 92); if (p.every(e => hyp(e[0] - x, e[1] - y) > R)) { p.push([x, y]); ok = true; } } if (!ok) R *= .95; } return { l: l.map((e, i) => ({ s: e[0], h: e[1], x: p[i][0], y: p[i][1], r: R * .42, rot: r.range(-.6, .6) })) }; },
@@ -141,7 +141,7 @@ export const majorite = vif({
 /* ---------- Les fils ---------- */
 const LV = 5, FX = (q, s) => 100 / q.n * (s + .5), strand = (c, q, i, col, w) => { c.strokeStyle = col; c.lineWidth = w; c.lineCap = 'round'; c.beginPath(); c.moveTo(FX(q, q.p[0][i]), 10); for (let j = 1; j <= LV; j++) { const a = FX(q, q.p[j - 1][i]), b = FX(q, q.p[j][i]), y = 10 + (j - 1) * 80 / LV, Y = y + 80 / LV; c.bezierCurveTo(a, y + 80 / LV * .6, b, Y - 80 / LV * .6, b, Y); } c.stroke(); };
 export const fils = vif({
-  id: 'fils', name: 'Les fils', rule: 'Suis le fil depuis le bloc. Où arrive-t-il ?', trio: true,
+  id: 'fils', name: 'Les fils', rule: 'Suis le fil depuis le bloc. Où arrive-t-il ?',
   how: 'Des fils emmêlés, tous de la même couleur. Le bloc est accroché à l\'un d\'eux : suis-le des yeux et touche l\'arrivée avant les autres.',
   art: Q(2, 1, 6, 'R') + L('M5 7C5 14 19 10 19 20M19 3C19 12 5 9 5 20M12 3C12 12 12 12 12 20', 'K', 2.2) + O(19, 21, 2.4, 'R'),
   make(r, k) { const n = Math.min(7, 4 + (k >> 2)), p = []; p.push(r.shuffle([...Array(n).keys()])); while (p.length <= LV) { const a = p.at(-1), b = r.shuffle([...a]); if (b.every((s, i) => Math.abs(s - a[i]) < 3) && b.some((s, i) => s !== a[i])) p.push(b); } return { n, p, i: r.int(n), h: r.pick(HUES), o: r.shuffle([...Array(n).keys()]) }; }, title: () => 'Où arrive le fil ?',
@@ -154,7 +154,7 @@ export const fils = vif({
 /* ---------- Qui manque ---------- */
 const seeM = q => 1.6 + q.l.length * .16, ring = (n, i, turn) => { const a = -Math.PI / 2 + i / n * TAU + turn, z = n > 7 && i % 2 ? 24 : 37; return [50 + Math.cos(a) * z, 50 + Math.sin(a) * z]; };
 export const manque = vif({
-  id: 'manque', name: 'Qui manque ?', cat: 'tete', rule: 'Regarde bien. Ils reviennent mélangés, et l\'un a disparu.', trio: true, hold: q => seeM(q) + .55,
+  id: 'manque', name: 'Qui manque ?', cat: 'tete', rule: 'Regarde bien. Ils reviennent mélangés, et l\'un a disparu.', hold: q => seeM(q) + .55,
   how: 'Des signes restent affichés deux secondes, puis ils changent de place et l\'un d\'eux s\'en va. Lequel ? Il y en a de plus en plus à retenir.',
   art: Q(2, 2, 7, 'B') + Q(15, 2, 7, 'Y') + Q(2, 15, 7, 'O') + L('M15.500 15.500H21.500V21.500H15.500Z', 'G', 1.8) + L('M17 17L20 20M20 17L17 20', 'R', 1.8),
   make(r, k) { const n = Math.min(11, 5 + (k >> 1)), all = []; for (let s = 0; s < SIGNS; s++) all.push([s, r.pick(HUES)]); r.shuffle(all); const l = all.slice(0, n), x = r.int(n), rest = r.shuffle(l.filter((_, i) => i !== x)), o = r.shuffle([l[x], ...r.shuffle([...rest]).slice(0, 3)]); return { l, x, rest, o, k: o.indexOf(l[x]), t: r() }; },
