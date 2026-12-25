@@ -109,32 +109,6 @@ class Signe extends Quiz {
   }
 }
 
-/* ---------- Vrai ou faux ---------- */
-const vraiQ = (r, i) => { const o = i < 5 ? r.int(2) : r.int(3), lo = 2 + Math.min(8, i >> 2); let a = o === 2 ? 2 + r.int(8) : lo + r.int(12 + i), b = o === 2 ? 3 + r.int(7) : 2 + r.int(9 + (i >> 1)); if (o === 1 && b > a) [a, b] = [b, a]; const v = o === 0 ? a + b : o === 1 ? a - b : a * b, ok = r() < .5; let w = v; if (!ok) { const d = r.pick(o === 2 ? [a, -a, b, 2, -2, 10] : [1, -1, 2, 10, -10]); w = v + d > 0 ? v + d : v + Math.abs(d); } return { s: `${a} ${OPS[o]} ${b}`, w, ok }; };
-export const vrai = {
-  id: 'vrai', name: 'Vrai ou faux', rule: 'Le compte est juste ? À droite. Il est faux ? À gauche.', secs: 45,
-  how: 'Des opérations déjà faites, dont la moitié sont fausses. Lance la carte à droite quand le compte est juste, à gauche quand il est faux. Une erreur te bloque une seconde.',
-  art: Q(2, 5, 9, 'R', 2) + Q(13, 10, 9, 'B', 2) + L('M4.500 7.500L8.500 11.500M8.500 7.500L4.500 11.500M15 15L17 17L20.300 12.800', '#fff', 1.8).replace('undefined', '#fff'),
-  demo: [3.2, (c, t) => { const L = [['7 + 5', 12, 1], ['4 × 6', 26, -1]], i = t < 1.6 ? 0 : 1, u = t - i * 1.6, [s, w, d] = L[i], k = ease.io(k01(u, .8, 1.2)); box(c, 5, 40, 14, 26, 5, COL[1]); box(c, 81, 40, 14, 26, 5, COL[2]); c.save(); c.translate(50 + d * k * 46, 50); c.rotate(d * k * .3); c.globalAlpha = 1 - k * .8; const z = pop(u, 0); box(c, -28 * z, -32 * z, 56 * z, 64 * z, 8, T.panel); text(c, s, 0, -11, 17 * z, T.ink, { w: 800 }); text(c, '= ' + w, 0, 13, 17 * z, T.ink, { w: 800 }); c.restore(); }],
-  client: g => new Vrai(g), bot: paced(1.2, 2.6, 1),
-};
-class Vrai extends Quiz {
-  constructor(g) { super(g, vraiQ, { goal: 26, wait: 170 }); this.gone = []; }
-  fresh() { this.p = null; this.dx = 0; }
-  place() { const b = this.box, w = Math.min(b.w - 40, 420), h = Math.min(84, b.h * .26); this.but = row(2, b.x + (b.w - w) / 2, b.y + b.h - h - Math.max(12, b.h * .05), w, h, 14); const H = this.but[0].y - b.y - 24; this.card = { w: Math.min(b.w * .74, H * .95, 330), h: Math.min(H, 340), x: b.x + b.w / 2, y: b.y + 8 + H / 2 }; }
-  down(p) { if (this.busy) return; const b = press(this.but, p); if (b) return this.go(this.but.indexOf(b) === 1); this.p = { id: p.id, x: p.x }; }
-  move(p) { if (this.p?.id !== p.id || this.busy) return; this.dx = p.x - this.p.x; if (Math.abs(this.dx) > 95) this.go(this.dx > 0); }
-  up(p) { if (this.p?.id !== p.id) return; if (Math.abs(this.dx) > 42 && !this.busy) this.go(this.dx > 0); else { this.p = null; this.dx = 0; } }
-  cancel() { this.p = null; this.dx = 0; }
-  key(e) { if (this.busy) return; if (e.key === 'ArrowRight') this.go(true); if (e.key === 'ArrowLeft') this.go(false); }
-  go(y) { const d = y ? 1 : -1, ok = y === this.q.ok; this.p = null; if (ok) { this.gone.push({ q: this.q, d, t: now(), x: this.dx }); this.right(); this.g.sfx('swish', { vol: .5, rate: 1.3 }); } else { this.wrong(); this.dx = 0; } }
-  one(c, q, x, y, a, rot, stain, k = 1) { const { w, h } = this.card; c.save(); c.globalAlpha = a; c.translate(x, y); c.rotate(rot); c.scale(k, k); box(c, -w / 2, -h / 2 + 5, w, h, 22, T.dark ? '#0C0E11' : '#C3C8CF'); box(c, -w / 2, -h / 2, w, h, 22, stain ?? T.panel); const ink = stain ? '#fff' : T.ink, s = Math.min(w * .22, h * .24); text(c, q.s, 0, -h * .13, s, ink, { w: 800, max: w - 24 }); text(c, '= ' + q.w, 0, h * .16, s, ink, { w: 800, max: w - 24 }); c.restore(); c.globalAlpha = 1; }
-  paint(c, b, dt, n, k) {
-    const { x, y } = this.card, bad = n < this.stop; if (!this.won) this.one(c, this.q, x + this.dx, y, 1, this.dx / 900, bad ? COL[1] : null, .86 + .14 * k); this.gone = this.gone.filter(e => n - e.t < 260); for (const e of this.gone) { const u = (n - e.t) / 260; this.one(c, e.q, x + e.x + e.d * ease.out(u) * this.g.W * .7, y, 1 - u, e.d * u * .5, COL[e.d > 0 ? 2 : 1]); }
-    key(c, this.but[0], c => { line(c, '#fff', 6, [-11, -11], [11, 11]); line(c, '#fff', 6, [11, -11], [-11, 11]); }, { col: COL[1] }); key(c, this.but[1], c => line(c, '#fff', 6, [-13, 1], [-4, 10], [14, -10]), { col: COL[2] });
-  }
-}
-
 /* ---------- Dans l'ordre ----------
  * Une seule grille pour tous : le prochain nombre est à celui qui le touche le premier. */
 const OW = 5, ordreG = (seed, k) => { const r = rng(mix(seed, 870 + k)), l = Array.from({ length: OW * OW }, (_, i) => i + 1); return { n: r.shuffle(l), up: k % 2 === 0, x: k % 3 === 2 ? 2 : 1 }; }, nth = (G, i) => (G.up ? i + 1 : OW * OW - i);

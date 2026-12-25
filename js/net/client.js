@@ -7,7 +7,7 @@ export class Client extends Emitter {
   now() { return performance.now() + this.off; }
   /** again : rouvre un lien quand celui-ci casse. */
   use(link, again) {
-    this.link = link; this.again = again ?? this.again; this.best = []; this.heard = performance.now(); this.state = 'on';
+    this.link = link; this.again = again ?? this.again; this.best = []; this.pings = 0; this.heard = performance.now(); this.state = 'on';
     link.onmsg = s => { this.heard = performance.now(); this.recv(JSON.parse(s)); };
     link.onclose = () => this.cut();
     this.send({ t: 'hi', p: PROTO, pid: this.pid, name: this.name, n: this.round, k: this.k, q: this.q });
@@ -22,7 +22,7 @@ export class Client extends Emitter {
   recv(m) {
     if (m.t === 'po') {
       const t = performance.now(), rtt = t - m.a; this.best.push({ rtt, off: m.b - (m.a + t) / 2 }); if (this.best.length > 14) this.best.shift();
-      const b = this.best.reduce((a, x) => x.rtt < a.rtt ? x : a); this.off = b.off; this.rtt = Math.round([...this.best].sort((a, b) => a.rtt - b.rtt)[this.best.length >> 1].rtt); return;
+      const b = this.best.reduce((a, x) => x.rtt < a.rtt ? x : a); const d = b.off - this.off; this.off = this.pings > 10 && Math.abs(d) < 60 ? this.off + Math.max(-1.5, Math.min(1.5, d)) : b.off; this.pings = (this.pings ?? 0) + 1; this.rtt = Math.round([...this.best].sort((a, b) => a.rtt - b.rtt)[this.best.length >> 1].rtt); return;
     }
     if (m.t === 'ok') { this.id = m.id; this.code = m.code; this.emit('in'); for (const [q, s] of this.log) if (q > (m.q ?? this.q)) this.link.send(s); return; }
     if (m.t === 'no') { this.close(); this.emit('no', m.why); return; }
@@ -35,10 +35,10 @@ export class Client extends Emitter {
     if (this.state !== 'on') return; this.state = 'cut'; clearInterval(this.pt); const l = this.link; if (l) { l.onclose = l.onmsg = null; try { l.close(); } catch { } } this.link = null;
     if (!this.again) { this.state = 'off'; return this.emit('no', 'coupé'); }
     this.emit('cut');
-    const end = performance.now() + 45000;
-    while (this.state === 'cut' && performance.now() < end) {
-      try { const link = await this.again(); if (this.state !== 'cut') { link.close(); return; } this.use(link); this.emit('back'); return; }
-      catch { await new Promise(r => setTimeout(r, 1200)); }
+    let left = 300; // secondes d'essais, page éveillée : un hôte sorti quelques minutes retrouve tout le monde
+    while (this.state === 'cut' && left > 0) {
+      const t = performance.now(); try { const link = await this.again(); if (this.state !== 'cut') { link.close(); return; } this.use(link); this.emit('back'); return; }
+      catch { await new Promise(r => setTimeout(r, 1200)); } left -= Math.min(20, (performance.now() - t) / 1000);
     }
     if (this.state === 'cut') { this.state = 'off'; this.emit('no', 'coupé'); }
   }

@@ -2,7 +2,7 @@ import { rng, mix, ease } from '../core/util.js';
 import { chord } from '../core/audio.js';
 import { q as Q, o as O, p as P, l as L } from '../core/art.js';
 import { World, Ring, judge, pilot, reel, hero, kinds, radius, seat, turn, tint, TAU, T, COL, SLOT, text, clamp, lerp } from '../core/ring.js';
-import { Arena, Ghost, LATE } from './arena.js';
+import { Arena, Ghost } from './arena.js';
 import { rgb } from '../core/gl.js';
 import { box, dot, line, hint } from '../core/kit.js';
 import { block } from '../core/theme.js';
@@ -138,7 +138,7 @@ class Cells extends Arena {
       const a = this.th.on && this.th.a !== null ? this.th.a : null; if (a !== null) me.a = a; if (this.th.fast && !this.was && divide(me.l, me.a ?? 0, t, () => ++this.id)) { g.sfx('swish', { vol: .7 }); g.buzz('heavy'); } this.was = this.th.fast; drift(me.l, a, Math.min(.05, dt), t, this.R, k.fast); if (burst(me.l, this.S, t, () => ++this.id)) { g.sfx('boom', { vol: .7 }); g.buzz('fall'); g.fx.shake(12); }
       const e = []; for (const [i, f] of this.F) for (const p of me.l) if (Math.hypot(p.x - f.x, p.z - f.z) < size(p.m) + .1) { p.m += .22; e.push(i); this.F.delete(i); break; } if (e.length) { g.send({ e }); this.combo = now - (this.ate ?? 0) < 700 ? Math.min(14, this.combo + 1) : 0; this.ate = now; g.note(this.combo, { vol: .45 }); g.buzz('tick'); } this.tell(() => g.send({ p: Math.round(gn), l: me.l.map(p => [p.i, r2(p.x), r2(p.z), r2(p.m)]) }));
     }
-    const all = []; for (const id of g.ids) { const o = this.P[id]; if (!o.on) continue; if (id === g.id && !this.demo) for (const p of o.l) { p.r = lerp(p.r ?? 0, size(p.m), Math.min(1, dt * 10)); all.push([id, p.x, p.z, p.m, p.r]); } else for (const e of o.gh.values()) { const q = e.g.at(gn - LATE); e.r = lerp(e.r, size(e.m), this.demo ? 1 : Math.min(1, dt * 10)); if (q) all.push([id, q[1], q[2], e.m, e.r]); } }
+    const all = []; for (const id of g.ids) { const o = this.P[id]; if (!o.on) continue; if (id === g.id && !this.demo) for (const p of o.l) { p.r = lerp(p.r ?? 0, size(p.m), Math.min(1, dt * 10)); all.push([id, p.x, p.z, p.m, p.r]); } else for (const e of o.gh.values()) { const q = e.g.read(gn); e.r = lerp(e.r, size(e.m), this.demo ? 1 : Math.min(1, dt * 10)); if (q) all.push([id, q[1], q[2], e.m, e.r]); } }
     let mine = all.filter(e => e[0] === g.id); if (!mine.length) { const o = this.demo || g.outs.includes(g.id) ? all[0]?.[0] : null; mine = all.filter(e => e[0] === o); } const M = mine.reduce((s, e) => s + e[3], 0), cx = M ? mine.reduce((s, e) => s + e[1] * e[3], 0) / M : this.cam?.x ?? 0, cz = M ? mine.reduce((s, e) => s + e[2] * e[3], 0) / M : this.cam?.z ?? 0, far = mine.reduce((m, e) => Math.max(m, Math.hypot(e[1] - cx, e[2] - cz) + e[4]), 1); this.shoot(cx, cz, 9.5 + far * 2.7, dt, 1.12); const { sc } = this;
     for (const f of this.F.values()) if (this.seen(f.x, f.z, 1)) { const s = Math.min(1, (now - f.t) / 240) * .4; sc.put('ball', f.x, .04, f.z, s, s, s, rgb(COL[f.c]), { b: 0, pat: 5 }); }
     for (const [x, z] of this.S) if (Math.hypot(x, z) < this.R && this.seen(x, z, 2)) { const col = rgb('#8FB061'); sc.put('ball', x, .1, z, 1.9, 1.5, 1.9, col, { b: 0 }); for (let i = 0; i < 10; i++) { const a = i / 10 * TAU + now / 2600; sc.put('box', x + Math.cos(a) * 1.02, .62, z + Math.sin(a) * 1.02, .5, .2, .2, tint(col, .3), { b: .06, yaw: -a }); } }

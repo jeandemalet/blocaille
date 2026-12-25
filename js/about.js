@@ -171,7 +171,7 @@ const reel = id => D[id] ?? byId(id).demo ?? reel(byId(id).fam.at[0].id === id ?
 function paint(cv, now) {
   const s = Math.min(3, devicePixelRatio || 1) * cv.size, px = Math.round(s); if (cv.width !== px) cv.width = cv.height = px; const c = cv.getContext('2d'), [p, f] = reel(cv.id_); c.setTransform(px / 100, 0, 0, px / 100, 0, 0); c.clearRect(0, 0, 100, 100); c.globalAlpha = 1; f(c, calm.matches ? p * .55 : (now / 1000 + cv.shift) % p);
 }
-function loop(now) { going = 0; for (const cv of on) { if (!cv.isConnected) { on.delete(cv); eye?.unobserve(cv); continue; } if (cv.seen && !document.hidden) paint(cv, now); } if (on.size) going = requestAnimationFrame(loop); }
+function loop(now) { going = 0; for (const cv of on) { if (!cv.isConnected) { on.delete(cv); eye?.unobserve(cv); continue; } if (cv.seen && !document.hidden && !globalThis.away) paint(cv, now); } if (on.size) going = requestAnimationFrame(loop); }
 /** Vignette figée à une fraction k de sa boucle. */
 export function still(id, size, k) { const cv = document.createElement('canvas'), px = size * 2, c = cv.getContext('2d'); cv.width = cv.height = px; cv.style.cssText = `width:${size}px;height:${size}px`; c.scale(px / 100, px / 100); const [p, f] = reel(id); f(c, p * k); return cv; }
 /** Vignette animée d'un jeu. fresh : la boucle part de son début. far : dans une longue liste, rien n'est dessiné avant d'être à l'écran. */

@@ -4,16 +4,18 @@ import { Swipe } from '../core/stage.js';
 import { rng, mix, clamp, lerp } from '../core/util.js';
 import { q, p, l } from '../core/art.js';
 import { box, k01, io, dot } from '../core/mini.js';
-import { PAL } from './arena.js';
+import { PAL, fine } from './arena.js';
 
 /* ---------- Surf ----------
  * Trois voies, des trains, des barrières. Tout le monde court sur la même voie, au même instant, de plus en plus vite.
  * Le score, c'est le temps tenu et les pièces ; la manche s'arrête quand plus personne ne peut dépasser le premier. */
-const V0 = 12, UP = .3, VM = 36, TM = (VM - V0) / UP, SM = V0 * TM + UP * TM * TM / 2;
-/** Distance courue à l'instant t, vitesse, et instant où l'on passe à une distance. */
-export const run = t => t < TM ? V0 * t + UP * t * t / 2 : SM + VM * (t - TM);
-export const speed = t => Math.min(VM, V0 + UP * Math.max(0, t));
-export const when = s => s < SM ? (Math.sqrt(V0 * V0 + 2 * UP * s) - V0) / UP : TM + (s - SM) / VM;
+const V0 = 12, A = .26, B = .0034;
+/** Distance courue à l'instant t, vitesse, et instant où l'on passe à une distance. L'allure monte de plus en plus raide : 23 à trente secondes, 40 à une minute, 77 à 1 min 45. */
+export const run = t => V0 * t + (t > 0 ? A * t * t / 2 + B * t * t * t / 3 : 0);
+export const speed = t => { const u = Math.max(0, t); return V0 + A * u + B * u * u; };
+export const when = s => { let t = s / V0; if (s > 0) for (let i = 0; i < 24; i++) t -= (run(t) - s) / speed(t); return t; };
+/** Secondes entre deux obstacles : une au départ, moins d'une demie passé 1 min 30. C'est là que tout le monde finit par tomber. */
+export const beat = t => { const k = clamp(t / 105, 0, 1); return 1.02 - .62 * k * Math.sqrt(k); };
 const LW = 2.2, TOP = 2.7, RAMP = 6, COIN = 3, GIFTS = ['aimant', 'fusee', 'double', 'planche'], LAST = { aimant: 8, fusee: 5.5, double: 9, planche: 14 };
 
 /** La voie : obstacles et pièces, écrits au fur et à mesure. Même graine, même voie. */
@@ -22,14 +24,14 @@ export class Track {
   until(s) { while (this.s < s) this.more(); }
   coins(l, s, n, y = 0, arc = 0) { for (let i = 0; i < n; i++) this.c.push({ i: this.c.length, l, s: s + i * 2.1, y: y + (arc ? arc * Math.sin((i + .5) / n * Math.PI) : 0) }); }
   more() {
-    const r = this.r, v = speed(when(this.s)), gap = v * r.range(.8, 1.05), s = this.s, k = r(), add = o => { const e = { i: this.o.length, ...o }; this.o.push(e); return e; }; this.n++;
+    const r = this.r, T0 = when(this.s), v = speed(T0), bt = beat(T0), gap = v * bt * r.range(.86, 1.1), s = this.s, k = r(), add = o => { const e = { i: this.o.length, ...o }; this.o.push(e); return e; }; this.n++;
     if (this.n < 3 || k < .4) { // une rangée de barrières, à passer par-dessus ou par-dessous
       const n = this.n < 3 ? 1 + r.int(2) : 2 + r.int(2), L = r.shuffle([0, 1, 2]); let seen = null; for (let i = 0; i < n; i++) { const k = r() < .55 ? 'bas' : 'haut'; add({ k, l: L[i], a: s, b: s }); seen ??= { l: L[i], k }; }
       if (r() < .75) seen.k === 'bas' && r() < .6 ? this.coins(seen.l, s - 5.2, 6, 0, 1.9) : this.coins(n < 3 ? L[2] : seen.l, s - 5, 5); this.s += gap;
     } else { // des trains sur une ou deux voies, à l'arrêt ou qui arrivent
-      const two = r() < .35 + Math.min(.4, this.n * .012), L = r.shuffle([0, 1, 2]), len = v * r.range(1, 1.7), moving = this.n > 5 && r() < .45, open = L[2]; let end = s;
-      for (let i = 0; i < (two ? 2 : 1); i++) { const go = moving && (i || !two || r() < .5), a = s + (i ? r.range(0, v * .25) : 0), ramp = !go && r() < .5, m = go ? r.range(.5, .9) : 0, R = go ? len * .8 : len; add({ k: 'train', l: L[i], a, b: a + R, ramp, m, c: r.int(5), len: go ? R * (1 + m) : R }); end = Math.max(end, a + R); if (ramp) this.coins(L[i], a + 1, Math.min(9, Math.floor(R / 2.1) - 1), TOP); }
-      if (len > v * 1.1 && r() < .55) { const o = add({ k: r() < .5 ? 'bas' : 'haut', l: open, a: s + len * .5, b: s + len * .5 }); if (o.k === 'bas') this.coins(open, o.a - 5.2, 6, 0, 1.9); } else this.coins(open, s + 1, Math.min(8, Math.floor(len / 2.1)));
+      const two = r() < .35 + Math.min(.4, this.n * .012), L = r.shuffle([0, 1, 2]), len = v * Math.max(.6, bt) * r.range(1, 1.7), moving = this.n > 5 && r() < .45, open = L[2]; let end = s;
+      for (let i = 0; i < (two ? 2 : 1); i++) { const go = moving && (i || !two || r() < .5), a = s + (i ? r.range(0, v * bt * .25) : 0), ramp = !go && r() < .5, m = go ? r.range(.5, .9) : 0, R = go ? len * .8 : len; add({ k: 'train', l: L[i], a, b: a + R, ramp, m, c: r.int(5), len: go ? R * (1 + m) : R }); end = Math.max(end, a + R); if (ramp) this.coins(L[i], a + 1, Math.min(9, Math.floor(R / 2.1) - 1), TOP); }
+      if (len > v * bt * 1.1 && r() < .55) { const o = add({ k: r() < .5 ? 'bas' : 'haut', l: open, a: s + len * .5, b: s + len * .5 }); if (o.k === 'bas') this.coins(open, o.a - 5.2, 6, 0, 1.9); } else this.coins(open, s + 1, Math.min(8, Math.floor(len / 2.1)));
       if (!two && r() < .5) add({ k: r() < .5 ? 'bas' : 'haut', l: L[1], a: s + len * .35, b: s + len * .35 }); this.s = end + gap * .85;
     }
     if (s > this.gift) { const g = r.pick(GIFTS), l = r.int(3), at = this.s - gap * .45; this.gift = s + speed(when(s)) * r.range(9, 13); this.o.push({ i: this.o.length, k: 'cadeau', g, l, a: at, b: at }); }
@@ -43,7 +45,7 @@ export class Runner {
   constructor(track) { Object.assign(this, { track, t: 0, s: 0, l: 1, x: 1, y: 0, v: 0, roll: 0, was: 1, coins: 0, pts: 0, safe: 0, trip: -9, dead: false, air: false, on: {}, from: 0, cf: 0, ev: [], got: new Set() }); }
   has(k) { return (this.on[k] ?? 0) > this.t; }
   go(d) { if (this.dead) return; const l = clamp(this.l + d, 0, 2); if (l !== this.l) { this.was = this.l; this.l = l; this.ev.push('va'); } }
-  jump() { if (this.dead || this.has('fusee')) return; if (!this.air) { const D = lerp(.72, .5, clamp((speed(this.t) - V0) / (VM - V0), 0, 1)), H = 2; this.g = 8 * H / D / D; this.v = 4 * H / D; this.air = true; this.roll = 0; this.ev.push('saut'); } else this.want = this.t + .16; }
+  jump() { if (this.dead || this.has('fusee')) return; if (!this.air) { const D = lerp(.72, .42, clamp((speed(this.t) - V0) / 45, 0, 1)), H = 2; this.g = 8 * H / D / D; this.v = 4 * H / D; this.air = true; this.roll = 0; this.ev.push('saut'); } else this.want = this.t + .16; }
   duck() { if (this.dead || this.has('fusee')) return; if (this.air) this.v = -26; this.roll = this.t + .56; this.ev.push('roule'); }
   to(t) { while (this.t < t - 1e-6 && !this.dead) this.step(Math.min(t - this.t, 1 / 60)); }
   floor(o, s) { return o.ramp && s < o.a ? TOP * clamp((s - o.a + RAMP) / RAMP, 0, 1) : TOP; }
@@ -78,8 +80,8 @@ const clear = (r, l, far) => { let d = far; const on = l === r.l ? 0 : speed(r.t
 /** La manche est jouée : plus personne debout, ou un seul, déjà devant tous les autres. */
 export const settled = s => { const a = s.alive(), v = i => s.score[i] ?? 0; return !a.length || (s.ids.length > 1 && a.length === 1 && s.ids.every(i => i === a[0] || v(i) < v(a[0]))); };
 export const surf = {
-  id: 'surf', name: 'Surf', rule: 'Glisse : change de voie, saute, roule. Le temps tenu et les pièces font le score.', secs: 150, wide: true,
-  how: 'Tout le monde court sur la même voie, de plus en plus vite. Glisse à gauche, à droite, vers le haut pour sauter, vers le bas pour rouler. Aimant, fusée, pièces doubles, et une planche qui pare un choc. Le premier à tomber est éliminé, mais les pièces comptent aussi.',
+  id: 'surf', name: 'Surf', rule: 'Glisse : change de voie, saute, roule. Le temps tenu et les pièces font le score.', secs: 135, wide: true,
+  how: 'Tout le monde court sur la même voie, de plus en plus vite. Glisse à gauche ou à droite pour changer de voie. Un muret rayé rouge se saute, un portique bleu se passe en roulant. Aimant, fusée, pièces doubles, et une planche qui pare un choc. Le premier à tomber est éliminé, mais les pièces comptent aussi.',
   art: p('M9 1.500H15L23 22.500H1Z', 'G') + l('M12 4V6.500M12 10.500V14M12 18V21', 'K', 1.8) + q(2.2, 8.5, 7, 'B', 1.4) + q(3.7, 10, 4, 'Y', .7) + q(14.6, 13, 7.6, 'R', 1.4),
   demo: [3.6, (c, t) => {
     c.save(); rrect(c, 2, 2, 96, 96, 12); c.clip(); box(c, 0, 0, 100, 100, 0, T.bg); const X = (l, z) => 50 + (l - 1) * 29 * z, Y = z => 22 + z * 74; c.fillStyle = T.cell; c.beginPath(); c.moveTo(45, 22); c.lineTo(55, 22); c.lineTo(102, 104); c.lineTo(-2, 104); c.fill();
@@ -90,7 +92,7 @@ export const surf = {
   server: s => ({ lost() { if (settled(s)) s.end(1.6); }, tick() { if (s.alive().length < 2 && settled(s)) s.end(1.4); } }),
   client: g => new Surf(g),
   bot(b) {
-    const r = new Runner(new Track(b.seed)), done = new Set(), skill = 19 + b.level * 15 + b.rng() * 4; let said = 0, wait = 0;
+    const r = new Runner(new Track(b.seed)), done = new Set(), skill = 25 + b.level * 27 + b.rng() * 5; let said = 0, wait = 0;
     const tell = t => { b.score(r.pts); b.cast([+t.toFixed(2), +r.x.toFixed(2), +r.y.toFixed(2), r.roll > r.t ? 1 : 0, (r.has('planche') ? 1 : 0) + (r.has('fusee') ? 2 : 0)]); };
     return { tick(t) {
       if (!b.live()) return; const v = speed(t); r.to(t); r.ev.length = 0; if (r.dead) { tell(t); b.out(); return; }
@@ -120,7 +122,7 @@ export const coin = a => { const s = Math.SQRT1_2, Y = Math.sin(a / 2), W = Math
 const HUES = [1, 2, 3, 5, 7], TINT = { aimant: 1, fusee: 7, double: 3, planche: 5 }, SAY = { aimant: 'Aimant', fusee: 'Fusée', double: 'Pièces doubles', planche: 'Planche' };
 
 class Surf {
-  constructor(g) { this.g = g; this.k = new Track(g.seed); this.me = new Runner(this.k); this.sc = new Scene(); this.sc.ground.mode = 3; this.sw = new Swipe(d => this.turn(d), 20); this.gh = {}; this.said = 0; this.q = Math.min(2, globalThis.devicePixelRatio || 1); this.lag = .016; this.cx = 0; this.cy = 0; this.bits = []; this.tone = 0; this.toneT = 0; }
+  constructor(g) { this.g = g; this.k = new Track(g.seed); this.me = new Runner(this.k); this.sc = new Scene(); this.sc.ground.mode = 3; this.sw = new Swipe(d => this.turn(d), 20); this.gh = {}; this.said = 0;  this.cx = 0; this.cy = 0; this.bits = []; this.tone = 0; this.toneT = 0; }
   close() { this.sc.close(); }
   down(p) { this.sw.down(p); } move(p) { this.sw.move(p); } up(p) { this.sw.up(p); } cancel() { this.sw.up(); } key(e) { this.sw.key(e); if (e.key === ' ') this.turn(0); }
   turn(d) { const m = this.me; if (d === 1) m.go(1); else if (d === 3) m.go(-1); else if (d === 0) m.jump(); else m.duck(); }
@@ -136,15 +138,19 @@ class Surf {
     } m.ev.length = 0;
   }
   draw(c, dt, t) {
-    const g = this.g, m = this.me, sc = this.sc, { W, H } = g; this.lag = lerp(this.lag, dt, .03); if (this.lag > .0225 && this.q > 1.01) { this.q = Math.max(1, this.q - .3); this.lag = .016; } // image allégée si le téléphone peine
-    if (t > 0 && g.live()) { m.to(t); this.events(); this.tell(t); } const now = Math.max(0, t), foe = m.dead || !g.plays ? g.foes().find(i => this.gh[i]?.l.length) : undefined, tt = m.dead && foe === undefined ? this.end ??= now : now, s = run(tt), v = speed(tt);
-    let tx = m.x, ty = m.y; if (foe !== undefined) { const p = this.past(foe, now - .15); tx = p[1]; ty = p[2]; } // tombé : on suit un autre
+    const g = this.g, m = this.me, sc = this.sc, { W, H } = g; fine.feel(dt); // image allégée si le téléphone peine
+    if (t > 0 && g.live()) { m.to(t); this.events(); this.tell(t); } const now = Math.max(0, t), foe = m.dead || !g.plays ? g.foes().find(i => this.gh[i]?.l.length) : undefined, tt = foe !== undefined ? now - .15 : m.dead ? this.end ??= now : now, s = run(tt), v = speed(tt);
+    let tx = m.x, ty = m.y; let fly = m.has('fusee') && !m.dead; if (foe !== undefined) { const p = this.past(foe, tt); tx = p[1]; ty = p[2]; fly = !!(p[4] & 2); } // tombé : on suit un autre
     this.cx = lerp(this.cx, (tx - 1) * LW * .72, Math.min(1, dt * 9)); this.cy = lerp(this.cy, ty * .55, Math.min(1, dt * 5)); const tall = W / H < 1;
     sc.view(this.cx, 1.35 + this.cy, tall ? -3.4 : -2.6, tall ? 9.6 : 8.2, .36, W, H, tall ? 1.12 : .86); sc.far = 118; sc.span = 24; sc.at = [0, 0, -14]; sc.bend = [.0026, Math.sin(s / 170) * .0022 + Math.sin(s / 67) * .0009, -4]; sc.clear(); this.world(s, tt, m);
     const f = tt * (4.4 + v * .34) * 1.5; if (g.plays && !m.dead) guy(sc, (m.x - 1) * LW, m.y, 0, PAL[SLOT[g.id]], f, { roll: m.roll > m.t && !m.air, air: m.air && !m.has('fusee'), lean: (m.l - m.x) * 3, board: m.has('planche') ? PAL[5] : null, jet: m.has('fusee'), a: m.safe > m.t && (t * 12 | 0) % 2 ? .5 : 1 });
     else if (this.fell) { const u = (performance.now() - this.fell) / 1000; if (u < 1) guy(sc, (m.x - 1) * LW, m.y + Math.max(0, u * 5 - u * u * 9), u * v * .8, PAL[SLOT[g.id]], u * 9, { roll: 1 }); }
-    const tags = []; g.others.forEach((id, i) => { const G = this.gh[id]; if (!G?.l.length || G.dead) return; const at = now - .13 - i * .055, p = this.past(id, at), x = (p[1] - 1) * LW, z = s - run(at); guy(sc, x, p[2], z, PAL[SLOT[id]], f + i, { roll: p[3] && p[2] < .3, air: p[2] % TOP > .2 && !(p[4] & 2), board: p[4] & 1 ? PAL[5] : null, jet: !!(p[4] & 2) }); tags.push([id, x, p[2] + 2.3, z]); });
-    if (!sc.render(c, this.q)) text(c, 'Ce téléphone n\'affiche pas la 3D', W / 2, H / 2, 18, T.ink, { max: W - 40 });
+    // Les autres courent en transparence juste à côté, jamais devant la caméra : cachés sur ma voie, dans le ciel, et dès que je vole.
+    const tags = []; g.others.forEach((id, i) => {
+      const G = this.gh[id]; if (!G?.l.length || G.dead) return; const own = id === foe, p = this.past(id, own ? tt : now - .13 - i * .055), x = (p[1] - 1) * LW, z = own ? 0 : .5 + i * .45; if (!own && (fly || p[4] & 2 || Math.abs(p[1] - tx) < .7)) return;
+      guy(sc, x, p[2], z, own ? PAL[SLOT[id]] : tint(PAL[SLOT[id]], T.dark ? -.25 : .3), f + i, { roll: p[3] && p[2] < .3, air: p[2] % TOP > .2 && !(p[4] & 2), board: p[4] & 1 ? PAL[5] : null, jet: !!(p[4] & 2), a: own ? 1 : .5 }); if (own || t < 3.5) tags.push([id, x, p[2] + 2.3, z]);
+    });
+    if (!sc.render(c, fine.q)) text(c, 'Ce téléphone n\'affiche pas la 3D', W / 2, H / 2, 18, T.ink, { max: W - 40 });
     const A = g.area, y = A.y - (g.land ? 8 : 12), e = g.land ? 18 : 34, gr = c.createLinearGradient(0, y, 0, y + e); gr.addColorStop(0, T.bg); gr.addColorStop(1, T.bg + '00'); c.fillStyle = T.bg; c.fillRect(-20, -20, W + 40, y + 20.5); c.fillStyle = gr; c.fillRect(-20, y, W + 40, e);
     if (t > 0) for (const [id, x, h, z] of tags) { const q = sc.spot(x, h, z); c.lineWidth = 4; c.strokeStyle = T.bg; c.font = '700 13px Lexend, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round'; c.strokeText(g.name(id), q.x, q.y); text(c, g.name(id), q.x, q.y, 13, g.color(id), { w: 700 }); }
     if (!m.dead) Object.keys(LAST).filter(k => m.has(k)).forEach((k, i) => { const x = g.sl + 16, y = A.y + A.h - 40 - i * 46; c.fillStyle = T.panel; rrect(c, x, y, 122, 38, 10); c.fill(); gift(c, k, x + 19, y + 19, 12); c.fillStyle = T.cell; rrect(c, x + 40, y + 16, 72, 6, 3); c.fill(); c.fillStyle = COL[TINT[k]]; rrect(c, x + 40, y + 16, 72 * clamp((m.on[k] - m.t) / LAST[k], 0, 1), 6, 3); c.fill(); });
@@ -167,14 +173,18 @@ class Surf {
     this.k.until(s + 170); let from = 0; while (this.k.o[from] && this.k.o[from].b < s - 60) from++;
     for (let i = from; i < this.k.o.length; i++) {
       const o = this.k.o[i], z = o.a - s, x = (o.l - 1) * LW; if (z > far + 40) break; if (o.k !== 'train' && (z < -9 || z > far)) continue;
-      if (o.k === 'bas') { put('box', x, .52, -z, 1.95, .42, .26, PAL[1], { b: .06 }); for (const e of [-.62, 0, .62]) put('box', x + e, .54, -z + .03, .3, .38, .26, white, { b: .03 }); for (const e of [-.78, .78]) put('box', x + e, 0, -z, .16, .6, .3, dark); }
-      else if (o.k === 'haut') { for (const e of [-.98, .98]) put('box', x + e, 0, -z, .16, 2.75, .22, dark); put('box', x, 1.12, -z, 1.95, 1.35, .24, PAL[2], { b: .08 }); put('box', x, 1.62, -z + .05, 1.5, .34, .24, white, { b: .03 }); for (const e of [-.5, 0, .5]) put('box', x + e, 1.3, -z + .06, .2, .16, .24, PAL[3], { b: .02 }); }
+      if (o.k === 'bas') { // un muret plein, posé par terre : rien ne passe dessous
+        put('box', x, 0, -z, 2.12, .2, .84, dark, { b: .04 }); put('box', x, .12, -z, 2.04, .7, .5, PAL[1], { b: .07 }); for (const e of [-.68, 0, .68]) put('box', x + e, .16, -z + .03, .34, .6, .5, white, { b: .03 });
+      } else if (o.k === 'haut') { // un portique : la moitié basse est grande ouverte, une flèche montre par où passer
+        for (const e of [-1, 1]) put('box', x + e, 0, -z, .14, 2.9, .24, dark); put('box', x, 1.3, -z, 2.04, 1.5, .26, PAL[2], { b: .08 }); put('box', x, 1.2, -z + .02, 2.08, .16, .3, PAL[3], { b: .03 });
+        put('box', x, 1.6, -z + .06, .2, .98, .24, white, { b: .03 }); for (const e of [-1, 1]) put('box', x, 1.52, -z + .06, .2, .6, .24, white, { b: .03, q: tilt(0, 1, e * .85) });
+      }
       else if (o.k === 'cadeau') { if (m.got.has(o)) continue; const a = t * 3, y = .75 + Math.sin(t * 4) * .12, col = PAL[TINT[o.g]]; put('box', x, y, -z, .95, .95, .95, col, { b: .16, yaw: a }); put('halo', x, y + .5, -z, 3.2, 1, 3.2, tint(col, .2), { pat: 6, a: .5 }); put('box', x, y + .38, -z, 1.02, .2, 1.02, white, { b: .04, yaw: a }); }
       else { // les trains qui arrivent roulent vers nous
-        const adv = o.m ? o.m * Math.max(-60, run(when(o.a)) - s) : 0, Z = -(z + adv), L = o.len; if (-Z > far + 10 || Z - L > 14) continue; const col = PAL[HUES[o.c]], cars = Math.max(1, Math.round(L / 9)), q = L / cars;
-        for (let j = 0; j < cars; j++) { const zz = Z - q * (j + .5); if (-zz > far + 8 || zz > 16) continue; put('box', x, .22, zz, 1.98, TOP - .22, q - .22, col, { b: .16 }); put('box', x, .1, zz, 1.7, .3, q - .6, dark, { b: .05 }); put('box', x, 1.35, zz, 2.02, .72, q - 1.3, dark, { b: .04 }); for (let w = 0; w < 3; w++) put('box', x, 1.42, zz + (w - 1) * q * .29, 2.05, .58, q * .2, rgb(D ? '#C9D6DD' : '#E8F1F4'), { b: .03 }); put('box', x, TOP - .02, zz, 1.3, .06, q - 1, tint(col, -.2), { b: .02 }); }
+        const adv = o.m ? o.m * Math.max(-60, z) : 0, Z = -(z + adv), L = o.len; if (-Z > far + 10 || Z - L > 14) continue; const col = PAL[HUES[o.c]], cars = Math.max(1, Math.round(L / 9)), q = L / cars;
+        for (let j = 0; j < cars; j++) { const zz = Z - q * (j + .5); if (-zz > far + 8 || zz > 16) continue; put('box', x, .22, zz, 1.98, TOP - .22, q - .22, col, { b: .16 }); put('box', x, 0, zz, 1.88, .4, q - .3, dark, { b: .05 }); put('box', x, 1.35, zz, 2.02, .72, q - 1.3, dark, { b: .04 }); for (let w = 0; w < 3; w++) put('box', x, 1.42, zz + (w - 1) * q * .29, 2.05, .58, q * .2, rgb(D ? '#C9D6DD' : '#E8F1F4'), { b: .03 }); put('box', x, TOP - .02, zz, 1.3, .06, q - 1, tint(col, -.2), { b: .02 }); }
         put('box', x, 1.3, Z + .02, 1.55, .85, .12, o.m ? rgb('#FFF3C4') : dark, { b: .05, pat: o.m ? 4 : 0 }); for (const e of [-.68, .68]) put('box', x + e, .55, Z + .04, .3, .22, .1, o.m ? [1, .95, .7] : rgb('#868C96'), { b: .05, pat: o.m ? 4 : 0 }); if (o.m) put('halo', x, .7, Z + .4, 4.4, 1, 4.4, [1, .92, .6], { pat: 6, a: .35 });
-        if (o.ramp) { const a = Math.atan2(TOP, RAMP); put('box', x, TOP / 2 - .22, Z + RAMP / 2, 1.8, .22, Math.hypot(TOP, RAMP), PAL[3], { b: .05, q: tilt(1, 0, a) }); for (const e of [.25, .5, .75]) put('box', x, TOP * e - .06, Z + RAMP * (1 - e), 1.5, .1, .5, white, { b: .02, q: tilt(1, 0, a) }); }
+        if (o.ramp) { const a = Math.atan2(TOP, RAMP); for (let j = 1; j < 6; j++) put('box', x, 0, Z + RAMP * (1 - (j + .5) / 6), 1.64, TOP * j / 6, RAMP / 6 + .02, dark, { b: .02 }); put('box', x, TOP / 2 - .22, Z + RAMP / 2, 1.8, .22, Math.hypot(TOP, RAMP), PAL[3], { b: .05, q: tilt(1, 0, a) }); for (const e of [.25, .5, .75]) put('box', x, TOP * e - .06, Z + RAMP * (1 - e), 1.5, .1, .5, white, { b: .02, q: tilt(1, 0, a) }); }
       }
     }
     const spin = t * 4, gold = PAL[3], mag = m.has('aimant') && !m.dead; for (let i = m.cf; i < this.k.c.length; i++) { const o = this.k.c[i], z = o.s - s; if (z > 130) break; if (z > 95 || m.got.has(o) || z < -4) continue; const pull = mag && z < 7 ? clamp((7 - z) / 5, 0, 1) ** 2 : 0; put('cyl', lerp((o.l - 1) * LW, (m.x - 1) * LW, pull), lerp(o.y + .55, m.y + .7, pull), -z, .62, .14, .62, gold, { b: .04, q: coin(spin + o.s * .3) }); }

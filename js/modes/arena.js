@@ -45,29 +45,36 @@ export class Thumb {
   }
 }
 
+export const LATE = 115, SEND = 70;
 /** Un autre joueur : ses positions datées, relues avec un léger retard pour rester fluides. */
 export class Ghost {
-  constructor() { this.l = []; }
-  add(t, x, z, a) { const n = this.l.at(-1); if (n && t <= n[0]) return; this.l.push([t, x, z, a]); if (this.l.length > 24) this.l.shift(); }
+  constructor() { this.l = []; this.late = this.goal = LATE; this.worst = 0; this.clock = Ghost.clock; }
+  /** Relu maintenant, avec juste le retard que demande la liaison : court quand elle est régulière, plus long quand les messages arrivent par paquets. */
+  read(now) { this.late = lerp(this.late, this.goal, .04); return this.at(now - this.late); }
+  add(t, x, z, a) { const lag = this.clock ? this.clock() - t : 0; this.worst = Math.max(lag, this.worst - .6); this.goal = clamp(this.worst + SEND + 14, 80, 330); const n = this.l.at(-1); if (n && t <= n[0]) return; this.l.push([t, x, z, a]); if (this.l.length > 24) this.l.shift(); }
   jump(t, x, z, a) { this.l = [[t, x, z, a]]; }
   at(t) { const l = this.l; if (!l.length) return null; if (t <= l[0][0]) return l[0]; for (let i = 1; i < l.length; i++) if (t < l[i][0]) { const p = l[i - 1], q = l[i], k = (t - p[0]) / (q[0] - p[0]); return [t, lerp(p[1], q[1], k), lerp(p[2], q[2], k), p[3] + turn(p[3], q[3]) * k]; } const q = l.at(-1), p = l.at(-2); if (!p) return q; const k = Math.min(.18, (t - q[0]) / 1000), d = (q[0] - p[0]) / 1000 || 1; return [t, q[1] + (q[1] - p[1]) / d * k, q[2] + (q[2] - p[2]) / d * k, q[3]]; }
 }
-export const LATE = 115, SEND = 70;
+/** Finesse de l'image 3D, trouvée une fois pour ce téléphone et gardée d'un jeu à l'autre. */
+export const fine = { q: Math.min(2, globalThis.devicePixelRatio || 1), lag: .0167, feel(dt) { if (dt > 0) this.lag = lerp(this.lag, Math.min(dt, .034), .025); if (this.lag > .0188 && this.q > 1.01) { this.q = Math.max(1, this.q - .25); this.lag = .0167; } } };
 
 /** Vue commune : scène, caméra qui suit, noms, petite carte. */
 export class Arena {
-  constructor(g, k, R, boost) { this.g = g; this.k = k; this.R0 = this.R = R; this.sc = new Scene(); this.th = new Thumb(g, boost); this.cam = null; this.span = 11; this.tag = []; this.said = 0; this.bits = []; this.q = Math.min(2, globalThis.devicePixelRatio || 1); this.lag = .016; }
+  constructor(g, k, R, boost) { this.g = g; Ghost.clock = () => g.now(); this.k = k; this.R0 = this.R = R; this.sc = new Scene(); this.th = new Thumb(g, boost); this.cam = null; this.span = 11; this.tag = []; this.said = 0; this.bits = []; }
+  /** Finesse : celle du téléphone, ou celle qu'impose une vignette. */
+  get q() { return this.sharp ?? fine.q; } set q(v) { this.sharp = v; }
   down(p) { this.th.down(p); } move(p) { this.th.move(p); } up(p) { this.th.up(p); } key(e) { this.th.key(e); } cancel() { this.th.off(); }
   close() { this.sc.close(); }
   col(id) { return PAL[SLOT[id] ?? 8]; }
   tell(f) { const n = performance.now(); if (n - this.said < SEND) return; this.said = n; f(); }
   /** Prépare l'image : la caméra glisse vers (x, z), à une largeur de vue donnée. */
   shoot(x, z, span, dt, pitch = 1.02) {
-    this.lag = lerp(this.lag, dt, .03); if (this.tight) span = this.tight; if (!this.demo && this.lag > .0225 && this.q > 1.01) { this.q = Math.max(1, this.q - .3); this.lag = .016; } // image allégée si le téléphone peine
+    if (this.tight) span = this.tight; if (!this.demo) fine.feel(dt); // image allégée si le téléphone peine
     const { W, H } = this.g, k = this.cam ? Math.min(1, dt * 7) : 1; this.cam ??= { x, z }; this.cam.x = lerp(this.cam.x, x, k); this.cam.z = lerp(this.cam.z, z, k); this.span = lerp(this.span, span, Math.min(1, dt * 2.5)); const d = Math.max(this.span / (W / H), this.span) / .753; this.sc.view(this.cam.x, 0, this.cam.z - d * .02, d, pitch, W, H); this.near = d * 1.05; this.sc.clear(); this.tag = [];
     const G = this.sc.ground; G.R = this.R; G.a = rgb(T.dark ? '#262A31' : '#F7F8F9'); G.b = rgb(T.dark ? '#333944' : '#CFD4DB'); this.sc.put('rim', 0, -2.4, 0, this.R * 2, 2.4, this.R * 2, rgb(T.dark ? '#1A1D22' : '#B4BAC4'), { b: 0 });
   }
-  seen(x, z, m = 0) { return Math.hypot(x - this.cam.x, z - this.cam.z) < this.near + m; }
+  /** Ce point du sol est-il à l'écran, à une marge près ? */
+  seen(x, z, m = 0) { const v = this.sc.vp, w = v[3] * x + v[11] * z + v[15], e = m + 1.4; return w > -e && Math.abs(v[0] * x + v[8] * z + v[12]) < w + e * v[0] && Math.abs(v[1] * x + v[9] * z + v[13]) < w + e * 2.7; }
   name(id, x, y, z) { this.tag.push([id, x, y, z]); }
   /** Éclats en volume, qui retombent sur le sol. */
   boom(x, y, z, col, n = 14, v = 6, s = .34) { for (let i = 0; i < n; i++) { const a = Math.random() * TAU, k = v * (.3 + Math.random() * .8); this.bits.push({ x, y, z, u: Math.cos(a) * k, w: Math.sin(a) * k, v: 3 + Math.random() * v, s: s * (.5 + Math.random() * .8), c: Math.random() < .3 ? tint(col, .3) : col, r: Math.random() * TAU, o: (Math.random() - .5) * 12, l: 0, m: .7 + Math.random() * .6 }); } if (this.bits.length > 340) this.bits.splice(0, this.bits.length - 340); }

@@ -26,6 +26,7 @@ const MESH = {
   box: boxMesh(),
   cyl: lathe([[0, 1, 0, 1], [1, 1, 0, 1], [1, 1, h2, h2], [1, 1, 1, 0], [1, -1, 1, 0], [1, -1, h2, -h2], [1, -1, 0, -1], [0, -1, 0, -1]], 28),
   ball: lathe(Array.from({ length: 11 }, (_, i) => { const a = Math.PI / 2 - i * Math.PI / 10, r = Math.cos(a), y = Math.sin(a); return [r, y, r, y]; }), 18),
+  bead: lathe(Array.from({ length: 6 }, (_, i) => { const a = Math.PI / 2 - i * Math.PI / 5, r = Math.cos(a), y = Math.sin(a); return [r, y, r, y]; }), 9), // petite boule sans ombre, pour en mettre des centaines
   cone: lathe([[0, 1, .89, .45], [1, -1, .89, .45], [1, -1, 0, -1], [0, -1, 0, -1]], 22),
   tube: lathe([[1, 1, -1, 0], [1, -1, -1, 0], [1, -1, 0, 1], [0, -1, 0, 1]], 44, false),
   rim: lathe([[1, 1, 1, 0], [1, -1, 1, 0]], 96),
@@ -144,7 +145,7 @@ export class Scene {
     const draw = skip => { for (const k in at) { const [o, q] = at[k]; if (!q || skip?.includes(k)) continue; gl.bindVertexArray(geo[k].a); gl.bindBuffer(gl.ARRAY_BUFFER, buf); for (let i = 0; i < 4; i++) gl.vertexAttribPointer(2 + i, 4, gl.FLOAT, false, FLOATS * 4, (o * FLOATS + i * 4) * 4); gl.drawElementsInstanced(gl.TRIANGLES, geo[k].n, gl.UNSIGNED_SHORT, 0, q); } gl.bindVertexArray(null); };
     // Ombres : le cadre avance au pas du texel, elles ne tremblent pas
     const s = this.sun, S = this.span, tx = 2 * S / SHN, eye = [s[0] * 60, s[1] * 60, s[2] * 60], V = look(eye, [0, 0, 0]), a = this.at, lx = V[0] * a[0] + V[4] * a[1] + V[8] * a[2], ly = V[1] * a[0] + V[5] * a[1] + V[9] * a[2]; V[12] -= Math.round(lx / tx) * tx; V[13] -= Math.round(ly / tx) * tx; const L = mul(ortho(S, 1, 160), V);
-    gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.disable(gl.BLEND); gl.enable(gl.CULL_FACE); gl.bindFramebuffer(gl.FRAMEBUFFER, sh.f); gl.viewport(0, 0, SHN, SHN); gl.clear(gl.DEPTH_BUFFER_BIT); gl.useProgram(P.s.p); gl.uniformMatrix4fv(P.s.u.uVP, false, L); gl.disable(gl.CULL_FACE); draw(['tube', 'rim', 'halo']);
+    gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.disable(gl.BLEND); gl.enable(gl.CULL_FACE); gl.bindFramebuffer(gl.FRAMEBUFFER, sh.f); gl.viewport(0, 0, SHN, SHN); gl.clear(gl.DEPTH_BUFFER_BIT); gl.useProgram(P.s.p); gl.uniformMatrix4fv(P.s.u.uVP, false, L); gl.disable(gl.CULL_FACE); draw(['tube', 'rim', 'halo', 'bead']);
     gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, w, h); const bg = rgb(T.bg); gl.clearColor(bg[0], bg[1], bg[2], 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     const common = p => { const u = p.u; gl.useProgram(p.p); gl.uniformMatrix4fv(u.uVP, false, this.vp); gl.uniformMatrix4fv(u.uL, false, L); gl.uniform3fv(u.uSun, s); gl.uniform3fv(u.uFog, bg); gl.uniform4f(u.uCam, a[0], a[1], a[2], this.far); gl.uniform1f(u.uDark, T.dark ? 1 : 0); gl.uniform1f(u.uTx, 1 / SHN); gl.uniform1f(u.uDeep, this.deep ?? 1); if (u.uBend) gl.uniform3fv(u.uBend, this.bend ?? [0, 0, 0]); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, sh.t); gl.uniform1i(u.uSh, 0); return u; };
     const G = this.ground, ground = () => {

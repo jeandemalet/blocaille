@@ -36,6 +36,8 @@ class Mqtt {
   sub(t) { this.subs.add(t); if (this.up) this.#sub(t); }
   unsub(t) { this.subs.delete(t); if (this.up) this.w.send(packet(0xA2, [0, 2], str(t))); }
   pub(t, b) { if (this.up) this.w.send(packet(0x30, str(t), b)); }
+  /** Après un long sommeil, la liaison peut être morte sans le savoir : on en ouvre une neuve. */
+  kick() { if (this.dead) return; const w = this.w; if (w) { w.onclose = w.onmessage = w.onopen = null; try { w.close(); } catch { } } this.up = false; clearInterval(this.ka); this.wait = 800; this.open(); }
   close() { this.dead = true; clearInterval(this.ka); this.w?.close(); }
 }
 
@@ -50,6 +52,7 @@ class Hub {
   get up() { return !!this.b?.some(x => x.up); }
   hold() { if (!this.users++) { clearTimeout(this.off); this.b ??= URLS.map(u => new Mqtt(u, (t, b) => this.t.get(t)?.(b))); } }
   release() { if (!--this.users) this.off = setTimeout(() => { this.b?.forEach(x => x.close()); this.b = null; }, 4000); }
+  kick() { this.b?.forEach(x => x.kick()); }
   async ready(ms = 6000) { const end = performance.now() + ms; while (!this.up) { if (performance.now() > end) throw new Error('hors ligne'); await new Promise(r => setTimeout(r, 40)); } }
   async chan(secret, name, got) {
     this.hold();

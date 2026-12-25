@@ -32,25 +32,6 @@ class Eclair extends Choice {
   }
 }
 
-/* ---------- La suite ---------- */
-const suiteQ = (r, i) => {
-  const k = i < 4 ? r.int(2) : i < 9 ? r.int(5) : r.int(7), a = 1 + r.int(9), d = 2 + r.int(i < 5 ? 5 : 9), l = [];
-  if (k === 0) for (let j = 0; j < 5; j++) l.push(a + j * d); else if (k === 1) { const s = a + d * 5; for (let j = 0; j < 5; j++) l.push(s - j * d); } else if (k === 2) { const s = 1 + r.int(4); for (let j = 0; j < 5; j++) l.push(s * 2 ** j); } else if (k === 3) { l.push(a, a + d % 6 + 1); while (l.length < 5) l.push(l.at(-1) + l.at(-2)); }
-  else if (k === 4) { let v = a, s = 1 + r.int(3); for (let j = 0; j < 5; j++) { l.push(v); v += s++; } } else if (k === 5) { const e = 1 + r.int(4); let v = a; for (let j = 0; j < 5; j++) { l.push(v); v += j % 2 ? -e : d + e; } } else { const s = 1 + r.int(4); for (let j = 0; j < 5; j++) l.push((s + j) ** 2); }
-  return { l: l.slice(0, 4), ...four(r, l[4], (r, v) => v + r.pick([1, -1, 2, -2, d, -d, 3, 4]), 0) };
-};
-export const suite = {
-  id: 'suite', name: 'La suite', shy: true, cat: 'calcul', rule: 'Quatre nombres qui se suivent : lequel vient après ?', secs: 70,
-  how: 'Deux, quatre, six, huit, et ensuite ? Des suites qui montent, qui descendent, qui doublent ou qui s\'additionnent. Trouve la règle et touche le nombre qui vient après.',
-  art: Q(1, 15, 6, 'B') + Q(6.8, 11, 6, 'B') + Q(12.6, 7, 6, 'B') + Q(17.6, 1.5, 6, 'O') + L('M1.500 23H22.500', 'K', 1.8),
-  demo: [3.4, (c, t) => { [2, 4, 6, 8].forEach((v, i) => cell(c, 5 + i * 18, 26 + (1 - pop(t, .1 + i * .15)) * 8, 18, v, { k: pop(t, .1 + i * .15) })); const ok = t > 2.2; gem(c, 77, 26, 18, ok ? 10 : '?', ok ? 2 : 8, pop(t, .8)); ['12', '9', '10', '11'].forEach((s, j) => cell(c, 7 + j * 22, 66, 21, s, { col: ok && j === 2 ? COL[2] : T.cell, ink: ok && j === 2 ? '#fff' : T.ink })); if (t > 1.2 && t < 2.6) tip(c, 61.5, 78, k01(t, 1.9, 2.15)); }],
-  client: g => new Suite(g), bot: paced(2.6, 5.6, 2.5, { miss: .2 }),
-};
-class Suite extends Choice {
-  constructor(g) { super(g, suiteQ, { goal: 18, wait: 420, stun: 1400 }); }
-  ask(c, A, k, dt, n) { const s = Math.min((A.w - 10) / 5, A.h * .6, 84), x = A.x + (A.w - s * 5) / 2, y = A.y + (A.h - s) * .46; this.q.l.forEach((v, i) => cell(c, x + i * s, y, s, v, { col: T.panel, k: born(this.t + i * 60, 220), size: v > 99 ? .36 : .44 })); gem(c, x + 4 * s, y, s, this.won ? this.q.o[this.q.k] : '?', this.won ? 2 : 8, born(this.t + 240, 220), .44); }
-}
-
 /* ---------- Quelle heure ---------- */
 const HN = ['minuit', 'une heure', 'deux heures', 'trois heures', 'quatre heures', 'cinq heures', 'six heures', 'sept heures', 'huit heures', 'neuf heures', 'dix heures', 'onze heures', 'midi'];
 const MN = { 0: '', 5: ' cinq', 10: ' dix', 15: ' et quart', 20: ' vingt', 25: ' vingt-cinq', 30: ' et demie', 35: ' moins vingt-cinq', 40: ' moins vingt', 45: ' moins le quart', 50: ' moins dix', 55: ' moins cinq' };
