@@ -21,6 +21,10 @@ with sync_playwright() as p:
         def play(g, n):
             for _ in range(n): x, y = random.uniform(50, 340), random.uniform(620, 760); g.mouse.move(x, y); g.mouse.down(); g.mouse.move(random.uniform(50, 340), random.uniform(260, 560), steps=4); g.mouse.up(); g.wait_for_timeout(60)
         play(B, 3); B.evaluate("(()=>{const l=app.client.link; l.send=()=>{}; l.onmsg=()=>{}})()"); play(B, 9); B.wait_for_timeout(1200); B.evaluate("window.t0=performance.now();app.client.cut()"); B.wait_for_function("app.client.state==='on'&&app.client.id>=0", timeout=40000); d = B.evaluate('(performance.now()-t0)/1000'); B.wait_for_timeout(1500)
+        if A.evaluate("app.screen==='end'"): # manche finie pendant la coupure : le classement doit être là
+            ok = B.evaluate("app.screen==='end'"); print(m, f'repris en {d:.1f} s', 'fin de manche vue' if ok else 'resté dans la manche finie', flush=True)
+            if not ok: errors.append(f'{m} resté dans la manche finie')
+            A.evaluate('app.host.lobby()'); A.wait_for_timeout(500); continue
         A.evaluate("app.host.round?.close(0)"); A.wait_for_timeout(250); a, c = A.evaluate(SEEN), B.evaluate(SEEN); bad = [k for k in a if json.dumps(a[k], sort_keys=True) != json.dumps(c.get(k), sort_keys=True)]
         print(m, f'repris en {d:.1f} s', 'écart sur ' + ', '.join(bad) if bad else 'identique : ' + ', '.join(a), a['s'], flush=True)
         for k in bad: errors.append(f'{m} {k} : {str(a[k])[:160]} contre {str(c.get(k))[:160]}')

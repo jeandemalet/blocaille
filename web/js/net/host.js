@@ -42,6 +42,7 @@ export class Host extends Emitter {
     p.name = clean(m.name); p.on = true; p.link = link; p.via = link.kind; l.id = p.id; if (!((m.q ?? 0) >= p.q)) p.q = 0; // page rechargée : ses numéros repartent de zéro
     this.tell(p, { t: 'ok', id: p.id, code: this.code, q: p.q }); this.sync();
     if (this.round) { this.tell(p, this.round.start); this.round.replay(p, m.n === this.round.n ? m.k ?? 0 : 0); }
+    else if (this.phase === 'end') this.tell(p, this.end); // la manche s'est finie sans lui : il voit le classement
   }
   gone(link) {
     const l = this.links.get(link); this.links.delete(link); const p = this.players.find(p => p.link === link); if (!l || !p) return;
@@ -85,10 +86,10 @@ export class Host extends Emitter {
     this.phase = 'play'; for (const p of this.players) p.vote = null; this.round = new Round(this, byId(id), who, ++this.rounds); this.sync(); this.all(this.round.start); this.round.logic.init?.();
   }
   finished(end) {
-    this.round = null; this.phase = 'end'; let last = false;
+    const mode = this.round?.mode.id; this.round = null; this.phase = 'end'; let last = false;
     if (this.cup) { last = this.cup.i >= this.cup.modes.length - 1; for (const e of end) { const p = this.players.find(p => p.id === e.id); if (p) p.pts += e.pts; } }
     else for (const e of end) { const p = this.players.find(p => p.id === e.id); if (p && e.place === 1 && end.length > 1 && !end.every(x => x.place === 1)) p.wins++; }
-    this.all({ t: 'end', rank: end, last, wait: this.cup && !last ? 7000 : 0 }); this.sync();
+    this.sync(); this.all(this.end = { t: 'end', n: this.rounds, m: mode, rank: end, last, wait: this.cup && !last ? 7000 : 0 }); // les points d'abord : le classement de la coupe les lit
     if (this.cup && !last) this.auto = setTimeout(() => this.next(), 7000);
   }
   /** Un autre jeu sans repasser par le salon : jamais un des derniers joués ; à trois, une fois sur deux un jeu fait pour trois. */

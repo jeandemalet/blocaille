@@ -92,9 +92,10 @@ class App {
   /** Tous les jeux, montrés et expliqués ; un toucher lance une manche d'essai contre des robots. */
   games() {
     const go = m => () => { sfx('tap'); buzz('tick'); this.named(() => this.create(true, m)); };
-    const row = m => h('button.about', { ariaLabel: 'Essayer ' + full(m), onclick: go(m) }, demo(m.id, 104), h('div', h('h3', m.label), h('p', how(m.id))), h('span.try', { html: UI.play }));
-    const land = f => h('div.land', h('button.about', { ariaLabel: 'Essayer ' + f.name, onclick: go(f.at[0]) }, demo(f.id, 104), h('div', h('h3', f.name), h('p', how(f.id))), h('span.try', { html: UI.play })), h('div.kinds', f.at.map(m => h('button', { ariaLabel: 'Essayer ' + full(m), onclick: go(m) }, m.label))));
-    return h('section.games', CATS.flatMap(([id, name, say]) => [h('h2', name), h('p', say), h('div.list', GAMES.filter(f => f.cat === id).flatMap(f => f.at[0].arena ? land(f) : f.at.map(row)))]));
+    const row = (m, i) => h('button.about', { id: 'j-' + (i ? m.id : m.fam.id), ariaLabel: 'Essayer ' + full(m), onclick: go(m) }, demo(m.id, 104), h('div', h('h3', m.label), h('p', how(m.id))), h('span.try', { html: UI.play }));
+    const land = f => h('div.land', { id: 'j-' + f.id }, h('button.about', { ariaLabel: 'Essayer ' + f.name, onclick: go(f.at[0]) }, demo(f.id, 104), h('div', h('h3', f.name), h('p', how(f.id))), h('span.try', { html: UI.play })), h('div.kinds', f.at.map(m => h('button', { ariaLabel: 'Essayer ' + full(m), onclick: go(m) }, m.label))));
+    const seek = f => { const e = ui.querySelector('#j-' + f.id); e.scrollIntoView({ block: 'center' }); e.classList.add('here'); setTimeout(() => e.classList.remove('here'), 1400); };
+    return h('section.games', btn('Chercher un jeu', () => this.look(seek), '.hunt', UI.find), CATS.flatMap(([id, name, say]) => [h('h2', name), h('p', say), h('div.list', GAMES.filter(f => f.cat === id).flatMap(f => f.at[0].arena ? land(f) : f.at.map(row)))]));
   }
   drawNear() {
     if (!this.near) return; const l = this.finder.list;
@@ -144,12 +145,14 @@ class App {
     setTimeout(() => { card.classList.add('bye'); setTimeout(() => card.remove(), 220); }, Math.max(0, lead - 3150));
   }
   results(m) {
+    if (this.screen === 'end' && this.last?.n === m.n) return; if (this.game && m.n !== undefined && this.game.start.n !== m.n) { this.game.close(); this.game = null; }
+    const mode = m.m ?? this.game?.start.mode ?? this.client.room.sel;
     this.last = m; this.sheetOff(); const r = this.client.room, me = this.client.id, H = this.host, name = i => r.players.find(p => p.id === i)?.name ?? '?', cup = r.cup, fin = cup && m.last;
     let l = m.rank; if (fin) { l = r.players.filter(p => p.on).map(p => ({ id: p.id, score: p.pts, place: 0 })).sort((a, b) => b.score - a.score); l.forEach((e, i) => { e.place = i && e.score === l[i - 1].score ? l[i - 1].place : i + 1; }); }
     // Record personnel : seulement là où le score se compare d'une manche à l'autre
-    const mine = m.rank.find(e => e.id === me), key = 'best.' + (this.game?.start.mode ?? r.sel), was = store.get(key), better = !fin && mine && this.game && md0(this.game.mode) && mine.score > (was ?? 0); if (better) store.set(key, mine.score);
+    const mine = m.rank.find(e => e.id === me), key = 'best.' + mode, was = store.get(key), better = !fin && mine && this.game && md0(this.game.mode) && mine.score > (was ?? 0); if (better) store.set(key, mine.score);
     const shot = id => { const G = this.game; if (fin || !G?.mode.mini) return null; const m = id === me ? G.snapped : G.mini[id], s = 40, k = Math.min(3, devicePixelRatio || 1), cv = h('canvas.shot', { width: s * k, height: s * k }), c = cv.getContext('2d'); c.scale(k, k); try { G.grid(c, m, 0, 0, s, id); } catch { return null; } return cv; };
-    const top = l.filter(e => e.place === 1), won = top.some(e => e.id === me), draw = top.length > 1 && l.length > 1; const md = byId(this.game?.start.mode ?? r.sel);
+    const top = l.filter(e => e.place === 1), won = top.some(e => e.id === me), draw = top.length > 1 && l.length > 1; const md = byId(mode);
     const title = l.length === 1 ? 'Terminé' : draw ? 'Égalité' : won ? (fin ? 'La coupe est pour toi' : 'Gagné') : `${name(top[0].id)} gagne` + (fin ? ' la coupe' : '');
     setTimeout(() => { sfx(won || l.length === 1 ? 'win' : 'lose'); buzz(won ? 'heavy' : 'click'); }, 250);
     const el = h('main.screen.end', h('div', fin && h('div', { html: icon('coupe'), style: 'width:110px;height:110px;margin:0 auto 14px' }), h('h1', title), !fin && h('h3', full(md))),
