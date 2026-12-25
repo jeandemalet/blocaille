@@ -25,7 +25,7 @@ Apple n'ouvre pas le Bluetooth aux jeux du web : un iPhone passe donc toujours p
 ## Les jeux
 
 <details>
-<summary><b>Arènes</b>, 26 jeux. Tout le monde sur le même terrain.</summary>
+<summary><b>Arènes</b>, 27 jeux. Tout le monde sur le même terrain.</summary>
 
 | Jeu | Règle |
 | --- | --- |
@@ -45,6 +45,7 @@ Apple n'ouvre pas le Bluetooth aux jeux du web : un iPhone passe donc toujours p
 | Foule | Touche les passants, ils te suivent. Le plus grand groupe avale les autres. |
 | Lames | Ramasse des lames, elles tournent autour de toi. Puis approche-toi des autres. Aussi : Dernier debout, Turbo. |
 | Fléau | Reste appuyé pour faire tourner ta masse, lâche pour l'envoyer sur les autres. Aussi : Dernier debout, Turbo. |
+| Corsaires | Donne le cap, puis tire sur les côtés. Mets-toi de travers. Aussi : Dernier debout, Turbo. |
 | Circuit | Quatre tours. La voiture va où ton pouce pointe, l'éclair donne un coup de turbo. |
 | Pétards | Pose des bombes, casse les caisses, et ne reste pas dans l'axe. Aussi : Dernier debout, Turbo. |
 | Cellules | Avale plus petit que toi. L'éclair te coupe en deux et lance une moitié. Aussi : Dernier debout, Turbo. |
@@ -104,13 +105,14 @@ Apple n'ouvre pas le Bluetooth aux jeux du web : un iPhone passe donc toujours p
 </details>
 
 <details>
-<summary><b>Calcul</b>, 21 jeux. Du calcul tout simple, mais il faut aller vite.</summary>
+<summary><b>Calcul</b>, 22 jeux. Du calcul tout simple, mais il faut aller vite.</summary>
 
 | Jeu | Règle |
 | --- | --- |
 | Dix pile | Entoure des chiffres qui font dix ensemble. Aussi : Cible, Balance. |
 | La crue | Les chiffres montent. Entoure ce qui fait dix avant qu'ils débordent. |
 | Même ou dix | Deux chiffres égaux, ou qui font dix, partent s'ils se voient. |
+| Doublons | Envoie ton nombre dans une colonne. Deux voisins pareils font le double. |
 | Le compte | Un nombre, un signe, un nombre : fabrique la cible. |
 | Serpentin | Trace un chemin dont la somme fait la cible. Plus il est long, plus il rapporte. |
 | Le bon signe | Il manque un signe : lequel ? |
