@@ -165,7 +165,7 @@ const char = {
 };
 export const chars = kinds({ ...char, demo: reel(() => chars[0], { span: 8, seed: 9 }) }, ['Conduis d\'un pouce, tire de l\'autre. Les obus rebondissent une fois.', 'Trois vies, et le terrain rétrécit. Le dernier char gagne.', 'Chars et tirs accélérés, une minute seulement.']);
 class Tanks extends Ring {
-  constructor(g, k) { super(g, k, war(g.seed, g.ids.length, k), true); this.S = new Map(); this.box = new Map(); }
+  constructor(g, k) { super(g, k, war(g.seed, g.ids.length, k), true); this.S = new Map(); this.box = new Map(); this.th.icon = 'shot'; }
   body() { return { r: .82, hp: HP, up: 0, tur: 0 }; } born(b) { b.hp = HP; b.up = 0; b.tur = b.dir; } more(b, [hp, up]) { b.hp = hp; b.up = up; b.till = up ? this.W.t + .3 : 0; }
   hear(d, now) {
     const { g, W } = this; if (d.f) { const [n, w, x, z, a] = d.f, e = { w, x, z, vx: Math.cos(a) * SHELL, vz: Math.sin(a) * SHELL, t: 0, n: 0 }; this.S.set(n, e); const late = clamp((g.now() - d.t) / 1000, 0, .15); roll(W, e, late); const b = W.b.get(w); if (b) { b.tur = a; b.shot = now; } g.sfx('pop', { vol: w === g.id ? .7 : .3, rate: .8 }); if (w === g.id) g.buzz('click'); this.boom(x, .7, z, [1, .85, .45], 3, 3, .18); }

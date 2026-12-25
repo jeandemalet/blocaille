@@ -39,7 +39,7 @@ export const banquise = solo({
   },
 }, LAST);
 class Floe extends Ring {
-  constructor(g, k) { super(g, k, pack(), true); this.F = floe(g.ids.length); this.R = this.R0 = this.F.N * 1.8; this.hit = new Map(); this.sc.deep = .1; }
+  constructor(g, k) { super(g, k, pack(), true); this.F = floe(g.ids.length); this.R = this.R0 = this.F.N * 1.8; this.hit = new Map(); this.sc.deep = .1; this.th.icon = 'jump'; }
   body() { return { lv: 0, air: 0, drop: 0, y: 0 }; } born(b) { Object.assign(b, { lv: 0, air: 0, drop: 0, y: 0 }); } more(b, [lv]) { if (b.id !== this.g.id || lv > b.lv) b.lv = lv; }
   hear(d, now) { const { g, W } = this; if (d.m !== undefined) { this.hit.set(d.m, d.t); const b = this.me; if (b && F2(this.F, b) === d.m % 1000 && b.lv === (d.m / 1000 | 0)) { g.sfx('tick', { vol: .35, rate: .9 + Math.random() * .3 }); g.buzz('tick'); } } if (d.j !== undefined && d.j !== g.id) { const b = W.b.get(d.j); if (b) b.air = LEAP; } if (d.l !== undefined) { const b = W.b.get(d.l); if (b) { b.lv = d.lv; b.drop = FALL; if (d.l === g.id) { g.sfx('drop'); g.buzz('twice'); g.fx.shake(9); g.fx.text(g.W / 2, g.area.y + g.area.h * .3, b.lv === FLOORS - 1 ? 'Dernier étage' : 'Un étage plus bas', { size: 28, color: COL[1] }); } } } }
   ev(e) { if (e[0] === 'jump' && e[1].id === this.g.id) { this.g.sfx('swish', { rate: 1.4, vol: .6 }); this.g.buzz('click'); } }

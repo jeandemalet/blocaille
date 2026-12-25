@@ -20,6 +20,13 @@ export function kinds(base, rules) {
 /** Rayon de l'arène au temps t : au dernier debout, elle rétrécit. */
 export const radius = (k, R, t) => k.one ? lerp(R, clamp(R * .3, 6, 8), clamp((t - 12) / 80, 0, 1)) : R;
 
+const ICON = {
+  bolt(c, X, Y, s) { c.beginPath(); for (const [x, y] of [[.25, -1], [-.7, .15], [-.05, .15], [-.25, 1], [.7, -.15], [.05, -.15]]) c.lineTo(X + x * s, Y + y * s); c.fill(); },
+  bomb(c, x, y, s) { c.beginPath(); c.arc(x - s * .1, y + s * .2, s * .78, 0, 7); c.fill(); c.lineWidth = s * .28; c.lineCap = 'round'; c.beginPath(); c.moveTo(x + s * .4, y - s * .35); c.quadraticCurveTo(x + s * .6, y - s * .95, x + s, y - s * .8); c.stroke(); },
+  shot(c, x, y, s) { c.lineWidth = s * .22; c.lineCap = 'round'; c.beginPath(); c.arc(x, y, s * .68, 0, 7); c.stroke(); for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { c.beginPath(); c.moveTo(x + a * s * .5, y + b * s * .5); c.lineTo(x + a * s * 1.08, y + b * s * 1.08); c.stroke(); } },
+  jump(c, x, y, s) { c.lineWidth = s * .32; c.lineCap = c.lineJoin = 'round'; c.beginPath(); c.moveTo(x - s * .75, y - s * .1); c.lineTo(x, y - s * .85); c.lineTo(x + s * .75, y - s * .1); c.moveTo(x, y - s * .75); c.lineTo(x, y + s * .9); c.stroke(); },
+  cut(c, x, y, s) { c.beginPath(); c.arc(x - s * .48, y + s * .3, s * .56, 0, 7); c.fill(); c.beginPath(); c.arc(x + s * .55, y - s * .42, s * .56, 0, 7); c.fill(); },
+};
 /** Pouce : la direction va du point touché vers le doigt. Un deuxième doigt, ou le bouton, accélère. */
 export class Thumb {
   constructor(g, boost) { this.g = g; this.boost = boost; this.a = null; this.fast = false; }
@@ -34,7 +41,7 @@ export class Thumb {
   draw(c, ready = true) {
     if (this.o) { const o = this.o; c.globalAlpha = .16; c.fillStyle = T.ink; c.beginPath(); c.arc(o.x, o.y, 52, 0, 7); c.fill(); c.globalAlpha = .4; c.beginPath(); c.arc(o.X, o.Y, 22, 0, 7); c.fill(); c.globalAlpha = 1; }
     if (this.a === null && !this.o && this.g.t() > .8 && this.g.live()) text(c, 'Glisse ton pouce pour bouger', this.g.W / 2, this.g.area.y + this.g.area.h * .8, 18, T.ink, { w: 700 });
-    if (!this.boost) return; const b = this.button(), s = 15; c.globalAlpha = ready ? .95 : .4; c.fillStyle = this.fast ? COL[3] : T.panel; c.beginPath(); c.arc(b.x, b.y, b.r, 0, 7); c.fill(); c.fillStyle = this.fast ? '#16181D' : T.ink; c.beginPath(); for (const [x, y] of [[.25, -1], [-.7, .15], [-.05, .15], [-.25, 1], [.7, -.15], [.05, -.15]]) c.lineTo(b.x + x * s, b.y + y * s); c.fill(); c.globalAlpha = 1;
+    if (!this.boost) return; const b = this.button(), s = 15; c.globalAlpha = ready ? .95 : .4; c.fillStyle = this.fast ? COL[3] : T.panel; c.beginPath(); c.arc(b.x, b.y, b.r, 0, 7); c.fill(); c.fillStyle = c.strokeStyle = this.fast ? '#16181D' : T.ink; ICON[this.icon ?? 'bolt'](c, b.x, b.y, s); c.globalAlpha = 1;
   }
 }
 
