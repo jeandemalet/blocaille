@@ -1,6 +1,6 @@
 # Blocaille
 
-227 petits jeux à jouer à plusieurs, côte à côte, chacun sur son téléphone. Une manche dure une minute environ. De 1 à 6 joueurs, et des robots pour compléter.
+229 petits jeux à jouer à plusieurs, côte à côte, chacun sur son téléphone. Une manche dure une minute environ. De 1 à 6 joueurs, et des robots pour compléter.
 
 ![Le salon, Serpents, Territoire et Trou noir](docs/apercu.png)
 
@@ -96,10 +96,11 @@ Apple n'ouvre pas le Bluetooth aux jeux du web : un iPhone passe donc toujours p
 </details>
 
 <details>
-<summary><b>Courses</b>, 23 jeux. On avance, on évite, et ça va de plus en plus vite.</summary>
+<summary><b>Courses</b>, 24 jeux. On avance, on évite, et ça va de plus en plus vite.</summary>
 
 | Jeu | Règle |
 | --- | --- |
+| La gelée | Glisse le doigt vers le haut pour t'étirer, vers le bas pour t'étaler, et passe les murs. |
 | Casse-cou | Reste appuyé pour courir, lâche pour t'arrêter. Passe entre les marteaux et arrive le premier. |
 | Surf | Glisse : change de voie, saute, roule. Le temps tenu et les pièces font le score. |
 | Toboggan | Glisse jusqu'en bas le premier. Saute par-dessus le bord pour couper au plus court. |
@@ -253,7 +254,7 @@ Apple n'ouvre pas le Bluetooth aux jeux du web : un iPhone passe donc toujours p
 </details>
 
 <details>
-<summary><b>Entre nous</b>, 19 jeux. On se devine, on se trahit, et on choisit tous en secret.</summary>
+<summary><b>Entre nous</b>, 20 jeux. On se devine, on se trahit, et on choisit tous en secret.</summary>
 
 | Jeu | Règle |
 | --- | --- |
@@ -261,6 +262,7 @@ Apple n'ouvre pas le Bluetooth aux jeux du web : un iPhone passe donc toujours p
 | Qui de nous | Vote pour la personne que les autres vont choisir. |
 | L'imposteur | Tout le monde a le même mot, sauf un. Dites chacun un indice à voix haute, puis votez. |
 | Le faussaire | Un dessin à plusieurs, un trait chacun. L'un de vous ne sait pas ce qu'on dessine. |
+| Le téléphone dessiné | Dessine la phrase, le suivant écrit ce qu'il voit, le suivant le dessine. Puis on relit tout. |
 | Mot interdit | Fais deviner le mot à voix haute, sans dire les quatre mots interdits. |
 | Carte blanche | Complète la phrase avec une de tes cartes. La plus drôle gagne les votes. |
 | Dernière carte | Même couleur ou même signe. Vide ta main avant les autres. |
