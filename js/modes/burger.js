@@ -67,7 +67,7 @@ const peek = (c, m, x, y, s) => { box(c, x, y, s, s, 4, T.cell); if (!m) return;
 
 export const commande = stand({
   id: 'commande', name: 'La commande', cat: 'tete', secs: 80, peek, rule: 'Regarde le burger, il disparaît. Refais-le de mémoire, en partant du bas.',
-  how: 'Les mêmes commandes pour tous, de plus en plus hautes. Chaque étage rapporte un point, plus deux si tu n\'as ni revu la commande ni fait d\'erreur. Touche le bon pour le revoir un instant. Un burger sur deux, une chaussette part dans l\'assiette d\'un autre : il doit l\'enlever avant de continuer.',
+  how: 'Les mêmes commandes pour tous, de plus en plus hautes. Chaque étage rapporte un point, plus deux si tu n\'as ni revu la commande ni fait d\'erreur. Touche le bon pour le revoir un instant. Un burger sur deux, une chaussette part dans l\'assiette d\'un autre : il doit d\'abord l\'enlever.',
   art: P('M3 10Q3 3 12 3Q21 3 21 10Z', 'O') + L('M8 7.200H8.600M12 5.800H12.600M15.600 7.200H16.200', 'W', 1.4) + P('M2 11H22L20 13.500H15L13 15.500L11 13.500H2Z', 'Y') + P('M3 14.800H21V18H3Z', 'R') + P('M3 19H21V20Q21 22.500 18 22.500H6Q3 22.500 3 20Z', 'O'),
   demo: booth(Kitchen, Diner, { seed: 4, from: .2, secs: 8, top: 0, zoom: .93, left: -3.5 }),
 }, Kitchen, Diner);
