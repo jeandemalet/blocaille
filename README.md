@@ -1,6 +1,6 @@
 # Blocaille
 
-212 petits jeux à jouer à plusieurs, côte à côte, chacun sur son téléphone. Une manche dure une minute environ. De 1 à 6 joueurs, et des robots pour compléter.
+213 petits jeux à jouer à plusieurs, côte à côte, chacun sur son téléphone. Une manche dure une minute environ. De 1 à 6 joueurs, et des robots pour compléter.
 
 ![Le salon, Serpents, Territoire et Trou noir](docs/apercu.png)
 
@@ -39,7 +39,7 @@ Apple n'ouvre pas le Bluetooth aux jeux du web : un iPhone passe donc toujours p
 | Moisson | Fauche le blé, puis ramasse les bottes avant les autres. |
 | Cache-cache | Le chat ne voit que ce que sa lampe éclaire. Cache-toi derrière les murs. |
 | Contagion | Un malade touche, et tu l'es aussi. Reste sain le plus longtemps possible. |
-| Incognito | Personne ne sait qui tu es. Fais sonner les cloches, démasque les autres. Aussi : Le contrat, Le bal, Le gardien, Les pickpockets, La bombe, La place se vide, La course. |
+| Incognito | Personne ne sait qui tu es. Fais sonner les cloches, démasque les autres. Aussi : Le contrat, Le bal, Le gardien, Le sniper, Les pickpockets, La bombe, La place se vide, La course. |
 | Le musée | Déguisé en objet, vole les joyaux dans le noir. Dans la lumière, ne bouge plus. |
 | Ballon | Pousse le ballon dans le but d'un autre. Garde le tien. |
 | Chars | Conduis d'un pouce, tire de l'autre. Les obus rebondissent une fois. Aussi : Dernier debout, Turbo. |
@@ -145,7 +145,7 @@ Apple n'ouvre pas le Bluetooth aux jeux du web : un iPhone passe donc toujours p
 </details>
 
 <details>
-<summary><b>Calcul</b>, 31 jeux. Du calcul tout simple, mais il faut aller vite.</summary>
+<summary><b>Calcul</b>, 32 jeux. Du calcul tout simple, mais il faut aller vite.</summary>
 
 | Jeu | Règle |
 | --- | --- |
@@ -172,6 +172,7 @@ Apple n'ouvre pas le Bluetooth aux jeux du web : un iPhone passe donc toujours p
 | Sept | Un jeton part quand son nombre dit combien se touchent dans sa ligne ou sa colonne. |
 | Vingt et un | Range les cartes. Une colonne qui fait vingt et un part, au-delà elle brûle. |
 | Cinq dés | Garde les bons dés, relance les autres. Le premier à réussir un défi le prend. |
+| Douze cartes | Remplace tes cartes par de plus petites. Le total le plus bas gagne. |
 | Devine | Un nombre secret. Chaque essai resserre l'étau pour tout le monde. |
 | Multiples | Une règle, des bulles qui montent. Touche les bonnes avant les autres. |
 | Éclair | Des nombres passent un par un. Combien en tout ? |
