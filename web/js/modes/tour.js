@@ -1,7 +1,7 @@
 import { Play, Stand, stand, booth, clamp, lerp, T, COL, SLOT, text, rrect } from '../core/stand.js';
 import { p as P } from '../core/art.js';
 
-/* ---------- Les étages ----------
+/* ---------- La tour ----------
  * Une dalle glisse au-dessus de la tour, un toucher la pose. Ce qui dépasse tombe, et la suivante est plus petite. */
 const H = 150, S = 36, U = .2, KX = .866, KY = .5, REACH = 1.28, PERFECT = .05, GROW = .07, GUST = 5, TOP = 92, HUES = [5, 2, 6, 4, 1, 7, 3];
 const hex = s => [1, 3, 5].map(i => parseInt(s.slice(i, i + 2), 16)), css = v => `rgb(${v.map(Math.round).join()})`, blend = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k), WHITE = [255, 255, 255], BLACK = [16, 18, 24];
@@ -22,7 +22,7 @@ class Tower extends Play {
   down() { this.lay(); }
   lay() {
     if (this.out) return; this.idle = false; const o = this.top, k = this.axis, size = k === 'x' ? 'w' : 'd', off = this.cur[k] - o[k], left = o[size] - Math.abs(off), p = this.spot(o); if (this.fast > 0) this.fast--;
-    if (left <= .015) { this.bits.push({ ...this.cur, y: this.l.length * U, i: this.l.length, v: 0, vx: 0, t: 0 }); this.row = 0; const n = Math.min(3, this.l.length - 1); for (let i = 0; i < n; i++) { const e = this.l.pop(); this.bits.push({ ...e, y: this.l.length * U, i: this.l.length, v: 1.5 + this.r() * 1.5, vx: (this.r() - .5) * 2, vz: (this.r() - .5) * 2, t: 0 }); } const b = this.top; b.w = Math.max(b.w, .62); b.d = Math.max(b.d, .62); this.hurt(1); this.add(-n, 50, 60); this.next(); return; }
+    if (left <= .015) { this.bits.push({ ...this.cur, y: this.l.length * U, i: this.l.length, v: 0, vx: 0, t: 0 }); this.row = 0; const n = Math.min(1, this.l.length - 1); for (let i = 0; i < n; i++) { const e = this.l.pop(); this.bits.push({ ...e, y: this.l.length * U, i: this.l.length, v: 1.5 + this.r() * 1.5, vx: (this.r() - .5) * 2, vz: (this.r() - .5) * 2, t: 0 }); } const b = this.top; b.w = Math.max(b.w, .62); b.d = Math.max(b.d, .62); this.hurt(1); this.add(-n, 50, 60); this.next(); return; }
     if (Math.abs(off) < PERFECT) { const n = { ...o }; this.row++; this.flash = 1; if (this.row >= 3) { n.w = Math.min(1, n.w + GROW); n.d = Math.min(1, n.d + GROW); this.ev.push(['grand', n]); } this.l.push(n); this.ev.push(['note', Math.min(15, this.row + 1), .75], ['pile', n, this.row]); if (this.row % GUST === 0) this.ev.push(['send', 1]); }
     else { const n = { ...o }, s = Math.sign(off); n[size] = left; n[k] = o[k] + off / 2; this.l.push(n); const cut = { ...this.cur, [size]: Math.abs(off), [k]: n[k] + s * (left / 2 + Math.abs(off) / 2) }; this.bits.push({ ...cut, y: (this.l.length - 1) * U, i: this.l.length - 1, v: 0, [k === 'x' ? 'vx' : 'vz']: s * .9, t: 0 }); this.row = 0; this.ev.push(['sfx', 'place', { vol: .55, rate: .9 + left * .3 }, 'click'], ['sfx', 'slice', { vol: .25 }]); }
     this.add(1); this.next();
@@ -55,8 +55,8 @@ class Site extends Stand {
 }
 /** En petit : le haut de la tour d'un autre. */
 const peek = (c, m, x, y, s) => { c.save(); rrect(c, x, y, s, s, 4); c.fillStyle = T.cell; c.fill(); c.clip(); if (m) { const n = m[1], l = []; for (let i = 2; i + 3 < m.length; i += 4) l.push({ x: m[i] / 100, z: m[i + 1] / 100, w: m[i + 2] / 100, d: m[i + 3] / 100 }); const k = s * .4, o = l.at(-1), cx = (o.x - o.z) * KX, cy = (o.x + o.z) * KY, px = (X, Y, Z) => [x + s / 2 + ((X - Z) * KX - cx) * k, y + s * .42 + ((X + Z) * KY - cy) * k - (Y - n * U) * k]; l.forEach((e, i) => slab(c, px, e, (n - l.length + i) * U, n - l.length + i)); } c.restore(); };
-export const etages = stand({
-  id: 'etages', name: 'Les étages', secs: 75, trio: true, peek, rule: 'Touche pour poser la dalle. Ce qui dépasse tombe.',
-  how: 'Chaque étage posé vaut un point. Pile au-dessus de l\'autre, rien n\'est coupé ; à partir de trois de suite, la dalle regagne de la place, et cinq de suite envoient du vent chez un autre : ses trois prochaines dalles vont plus vite. Une dalle posée dans le vide fait tomber trois étages.',
+export const tour = stand({
+  id: 'tour', name: 'La tour', secs: 75, trio: true, peek, rule: 'Touche pour poser la dalle. Ce qui dépasse tombe.',
+  how: 'Chaque étage posé vaut un point. Pile au-dessus de l\'autre, rien n\'est coupé ; à partir de trois de suite, la dalle regagne de la place, et cinq de suite envoient du vent chez un autre : ses trois prochaines dalles vont plus vite. Une dalle posée dans le vide fait tomber un étage.',
   art: P('M12 13L22 17.500L12 22L2 17.500Z', 'B') + P('M12 8L20 11.600L12 15.200L4 11.600Z', 'V') + P('M15 1.500L22.500 4.900L15 8.300L7.500 4.900Z', 'R'), demo: booth(Tower, Site, { seed: 4, from: 5, secs: 7, top: 38 }),
 }, Tower, Site);

@@ -1,7 +1,7 @@
 import { course, noir, attaque, bombes, melee, pioche } from './blocs.js';
 import { silhouette } from './silhouette.js';
 import { trainees } from './run.js';
-import { tour, dix, memoire } from './solo.js';
+import { dix, memoire } from './solo.js';
 import { cascade } from './cascade.js';
 import { pianos } from './piano.js';
 import { remparts } from './remparts.js';
@@ -94,7 +94,7 @@ import { apeupres } from './estime.js';
 import { volee } from './volee.js';
 import { dominos } from './dominos.js';
 import { chasse } from './chasse.js';
-import { etages } from './etages.js';
+import { tour } from './tour.js';
 import { convoi } from './convoi.js';
 import { TETES } from './tetes.js';
 import { derapages } from './derapages.js';
@@ -128,7 +128,7 @@ export const CATS = [
 ];
 const IN = Object.fromEntries(Object.entries({
   arenes: 'serpents territoire trou remparts trainees', blocs: 'chute briques blocs partage fusion cascade silhouette', calcul: 'dix compte serpentin signe ordre monnaie ratures',
-  courses: 'surf toboggan echasses pattes dunes perles traversee helice anneaux liane battement cube rebond vague averse voies envers tunnel', adresse: 'piano tour reflexe patate', nous: 'bluff pif', tete: 'memoire demineur',
+  courses: 'surf toboggan echasses pattes dunes perles traversee helice anneaux liane battement cube rebond vague averse voies envers tunnel', adresse: 'piano reflexe patate', nous: 'bluff pif', tete: 'memoire demineur',
 }).flatMap(([c, l]) => l.split(' ').map(id => [id, c])));
 /** Un jeu et ses façons de jouer. at : ses variantes, la première par défaut. */
 const game = (id, name, ...at) => { const f = { id, name, at, cat: IN[id] ?? at[0].cat, trio: at.some(m => m.trio) }; for (const m of at) { m.fam = f; m.label ??= m.name; } return f; };
@@ -136,13 +136,13 @@ const one = m => game(m.id, m.name, m);
 export const GAMES = [
   game('serpents', 'Serpents', ...serpents), game('territoire', 'Territoire', ...territoire), game('trou', 'Trou noir', ...trou),
   game('toupies', 'Toupies', ...toupies), game('neige', 'Boule de neige', ...neige), one(convoi), one(couronne), one(butin), one(moisson), one(cache), one(contagion), game('incognito', 'Incognito', ...incognito, innocents), one(musee), one(loup), one(ballon), game('chars', 'Chars', ...chars), game('escadrille', 'Escadrille', ...escadrille), one(banquise), one(foule), one(conquete), game('lames', 'Lames', ...lames), game('fleau', 'Fléau', ...fleau), game('prisonnier', 'Balle au prisonnier', ...prisonnier), game('corsaires', 'Corsaires', ...corsaires), one(circuit), game('petards', 'Pétards', ...petards), game('cellules', 'Cellules', ...cellules), one(obus), one(cohue), one(mine), one(horde), one(assaut), one(ponts),
-  one(surf), one(toboggan), one(raccourci), one(copeaux), one(cabrioles), one(derapages), one(echasses), one(pattes), one(dunes), one(perles), one(traversee), one(helice), one(pilon), one(anneaux), one(liane), one(penaltys), one(petanque), one(golf), one(quilles), one(billard), one(catapulte), one(tranche), one(couteaux), one(etages), one(canonnade), one(escorte), one(peche), one(flipper), one(paniers), one(invasion), one(passerelle), one(taupes), one(soleil), one(chaises), one(centmetres), one(bucheron), one(arc), one(echo), one(chute), one(bancal), one(gouttes), one(bulles), one(colonnes), one(briques), one(billes), one(volee), one(piles), game('blocs', 'Blocs', course, attaque, bombes, noir), game('partage', 'Blocs partagés', melee, pioche, passe), game('fusion', 'Fusion', fusion, sprint, sursis), game('dix', 'Dix pile', dix, cible, balance), one(dominos), one(chasse), one(crue), one(memedix), one(doublons), one(dixvol), one(dalles), one(totem), one(torpilles), one(qui), one(imposteur), one(faussaire), one(interdit), one(cartes), one(derniere), one(menteur), one(crane), one(escargots), one(petitbac), one(sixieme), one(sansmot), one(telepathie), one(dessous), one(voleurs), one(encheres), one(portes), one(loto), one(dixbilles), one(ciseaux), one(chenille), one(coffre), one(dizaine),
+  one(surf), one(toboggan), one(raccourci), one(copeaux), one(cabrioles), one(derapages), one(echasses), one(pattes), one(dunes), one(perles), one(traversee), one(helice), one(pilon), one(anneaux), one(liane), one(penaltys), one(petanque), one(golf), one(quilles), one(billard), one(catapulte), one(tranche), one(couteaux), one(tour), one(canonnade), one(escorte), one(peche), one(flipper), one(paniers), one(invasion), one(passerelle), one(taupes), one(soleil), one(chaises), one(centmetres), one(bucheron), one(arc), one(echo), one(chute), one(bancal), one(gouttes), one(bulles), one(colonnes), one(briques), one(billes), one(volee), one(piles), game('blocs', 'Blocs', course, attaque, bombes, noir), game('partage', 'Blocs partagés', melee, pioche, passe), game('fusion', 'Fusion', fusion, sprint, sursis), game('dix', 'Dix pile', dix, cible, balance), one(dominos), one(chasse), one(crue), one(memedix), one(doublons), one(dixvol), one(dalles), one(totem), one(torpilles), one(qui), one(imposteur), one(faussaire), one(interdit), one(cartes), one(derniere), one(menteur), one(crane), one(escargots), one(petitbac), one(sixieme), one(sansmot), one(telepathie), one(dessous), one(voleurs), one(encheres), one(portes), one(loto), one(dixbilles), one(ciseaux), one(chenille), one(coffre), one(dizaine),
   one(compte), one(serpentin), one(signe), one(ordre), one(monnaie), one(ratures),
   one(plusun), one(sept), one(vingtun), one(cinqdes), one(douze), one(devine), one(multiples), one(eclair), one(pyramide), one(sudoku), one(heure),
   one(battement), one(cube), one(rebond), one(vague), one(averse), one(voies), one(envers), one(tunnel),
   game('grandtest', 'Le grand test', petittest, grandtest), one(matrice), one(pli), one(patron), one(horsloi), one(pesee), one(profil), one(rapport), one(motdetrop), one(deuxavant), one(chiffre), one(rebours), one(barrage), one(mosaique), one(voisins), one(tiges),
   one(croquis), ...OEIL.map(one), ...VIF.map(one), one(surcarte), one(apeupres), ...SAVOIR.map(one), one(parking), one(fleches), one(commande), one(rouleau), one(pareilles), one(vis), ...TETES.map(one),
-  game('piano', 'Piano', ...pianos), one(cascade), one(remparts), one(ronde), one(bluff), one(trainees), one(tour), one(silhouette), one(pif), one(reflexe), one(memoire), one(demineur), one(patate),
+  game('piano', 'Piano', ...pianos), one(cascade), one(remparts), one(ronde), one(bluff), one(trainees), one(silhouette), one(pif), one(reflexe), one(memoire), one(demineur), one(patate),
 ];
 export const MODES = GAMES.flatMap(f => f.at);
 /** À trois, les douze à essayer d'abord : on s'y gêne, on s'y vise, on s'y ligue. */

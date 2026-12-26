@@ -26,7 +26,6 @@ const HOW = {
   'piano-course': 'Le clavier avance à ton rythme. Le premier à cent cinquante points gagne, mais une fausse note t\'arrête une seconde. Les autres montent sur le côté.',
   cascade: 'Échange deux formes voisines pour en aligner trois. Quatre donnent une fusée, un coude une bombe, cinq une étoile. Les armes et les cascades envoient des pierres chez un autre.',
   trainees: 'Tu avances sans t\'arrêter en laissant une trace qui s\'efface derrière toi, de plus en plus longue. Glisse pour tourner et coupe la route aux autres.',
-  tour: 'L\'étage va et vient, touche pour le lâcher. Ce qui dépasse tombe et la tour s\'amincit. Raté, tu ne perds qu\'un étage.',
   'fusion-sprint': 'Le premier qui fabrique un bloc 256 gagne. Tu vois la grille des autres, chiffres compris, et qui s\'en approche.',
   'fusion-sursis': 'Ton temps fond, de plus en plus vite. Chaque fusion t\'en rend, et à partir de 32 tu en prends à un autre. Le dernier à en avoir gagne.',
   'dix-cible': 'Une seule grille pour tous, et un nombre à faire. Entoure des chiffres qui le donnent : le premier prend les cases, et le nombre change.',
@@ -106,10 +105,6 @@ const D = {
     const V = [0, 1, 2].map(i => { const a = Math.PI / 2 + (i + .5) * Math.PI * 2 / 3; return [50 + Math.cos(a) * 54, 62 + Math.sin(a) * 54]; }), side = i => [V[(i + 2) % 3], V[i]], on = (i, k, d = 0) => { const [a, b] = side(i), m = [lerp(a[0], b[0], k), lerp(a[1], b[1], k)], l = Math.hypot(50 - m[0], 62 - m[1]); return [m[0] + (50 - lerp(a[0], b[0], .5)) / 27 * d, m[1] + (62 - lerp(a[1], b[1], .5)) / 27 * d]; };
     const S = [.5, .62, .4], hitAt = i => on(i, S[i], 11), p = Math.floor(t / 1.2), k = t % 1.2 / 1.2, A = hitAt(p), B = hitAt((p + 1) % 3); for (let i = 0; i < 3; i++) for (let u = 0; u < 5; u++) line(c, COL[DUO[i]], 5, on(i, .06 + u * .178, 1), on(i, .16 + u * .178, 1));
     for (let i = 0; i < 3; i++) { const w = (i - t / 1.2 + 3.5) % 3 - .5, x = S[i] + Math.sin(clamp(w, 0, 1) * 3.14) * .16; line(c, i ? COL[DUO[i]] : T.ink, 4, on(i, x - .11, 8), on(i, x + .11, 8)); } const x = lerp(A[0], B[0], k), y = lerp(A[1], B[1], k); box(c, 42, 54, 16, 16, 5, COL[3]); power(c, 'eclair', 50, 62, 5.6, '#16181D'); dot(c, x, y, 4.4, COL[DUO[p % 3]]); dot(c, x, y, 3, T.ink);
-  }],
-  tour: [4, (c, t) => {
-    const F = [[25, 50, 5], [25, 50, 1], [30, 45, 3], [30, 39, 2], [34, 35, 6]], n = Math.min(4, 1 + Math.floor(t / 1.2)), k = (t % 1.2) / 1.2; box(c, 0, 90, 100, 10, 2, T.cell); for (let i = 0; i < n + 1 && i < F.length; i++) { const [x, w, col] = F[i], last = i === n, W = last ? F[i - 1][1] : w, X = last ? x + Math.sin(k * 9.4) * 26 * (1 - io(k, .4, .75)) - (i % 2 && i > 2 ? 0 : 0) : x; if (last && t > 3.6) break; box(c, last ? X : x, 76 - i * 15, W, 14, 1.5, COL[col]); }
-    if (n > 2) { const p = t - 2.4, [x, w] = [69, 6]; box(c, x + p * 8, 31 + p * p * 160, w, 13, 1, COL[2]); } if (k > .7 && n < 4) tip(c, 84, 60, 1);
   }],
   cascade: [3.4, (c, t) => {
     const M = [[1, 3, 5, 2], [4, 1, 2, 3], [2, 2, 5, 4], [5, 3, 1, 2]], q = 23, X = 4, Y = 4, k = io(t, .6, .85), z = 1 - k01(t, 1.05, 1.3), f = ease.io(k01(t, 1.35, 1.75)), put = (x, y, col, s = 1, kind = 0) => { if (s <= 0) return; c.save(); c.translate(X + (x + .5) * q, Y + (y + .5) * q); c.scale(s, s); sweet(c, q, col, kind); c.restore(); };

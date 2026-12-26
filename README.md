@@ -1,6 +1,6 @@
 # Blocaille
 
-222 petits jeux à jouer à plusieurs, côte à côte, chacun sur son téléphone. Une manche dure une minute environ. De 1 à 6 joueurs, et des robots pour compléter.
+221 petits jeux à jouer à plusieurs, côte à côte, chacun sur son téléphone. Une manche dure une minute environ. De 1 à 6 joueurs, et des robots pour compléter.
 
 ![Le salon, Serpents, Territoire et Trou noir](docs/apercu.png)
 
@@ -190,7 +190,7 @@ Apple n'ouvre pas le Bluetooth aux jeux du web : un iPhone passe donc toujours p
 </details>
 
 <details>
-<summary><b>Adresse</b>, 29 jeux. Du rythme, des réflexes et un pouce qui ne tremble pas.</summary>
+<summary><b>Adresse</b>, 28 jeux. Du rythme, des réflexes et un pouce qui ne tremble pas.</summary>
 
 | Jeu | Règle |
 | --- | --- |
@@ -203,7 +203,7 @@ Apple n'ouvre pas le Bluetooth aux jeux du web : un iPhone passe donc toujours p
 | Catapulte | Tire en arrière, puis lâche. Fais tomber tous les gardes de leur château. |
 | Tranche | Tranche les fruits en l'air d'un coup de doigt. Jamais les bombes. |
 | Couteaux | Touche pour planter un couteau dans la bûche. Jamais sur un autre couteau. |
-| Les étages | Touche pour poser la dalle. Ce qui dépasse tombe. |
+| La tour | Touche pour poser la dalle. Ce qui dépasse tombe. |
 | Canonnade | Glisse le chariot, il tire tout seul. Vide les boulets sans te faire toucher. |
 | L'escorte | Ton ballon monte. Pousse du doigt tout ce qui va le toucher. |
 | La pêche | Plonge en évitant les poissons, puis remonte en les attrapant tous. |
@@ -220,7 +220,6 @@ Apple n'ouvre pas le Bluetooth aux jeux du web : un iPhone passe donc toujours p
 | Totem | Ta carte a le même signe qu'une autre ? Attrape le totem. |
 | Curling | Lance le palet d'un coup de doigt. Il doit s'arrêter au centre. |
 | Piano | Touche, tiens les longues, suis les glissières. Trois erreurs, tu sors. Aussi : Course. |
-| La tour | Touche pour lâcher l'étage. Ce qui dépasse tombe. |
 | Réflexe | Touche la forme montrée en haut avant les autres. Parfois elle n'y est pas. |
 | Patate chaude | Finis l'épreuve pour passer la bombe avant qu'elle saute. |
 
