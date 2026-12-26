@@ -77,7 +77,7 @@ class Dig {
     const g = this.g, F = this.frame(), P_ = (x, y) => [F.x + x * F.k, F.y + (y - this.eye) * F.k]; let wake = 0, dbl = 0; for (const [e, o] of this.pit.ev.splice(0)) {
       if (e === 'reveil') wake++; else if (e === 'porte') { dbl++; o.hit = performance.now(); } else if (e === 'camion') { this.sum++; g.score(this.sum); const n = this.pit.got; g.note(Math.min(16, 2 + (n >> 1)), { vol: .4 }); g.buzz('tick'); this.bump = performance.now(); if (n === 1) { g.sfx('warn', { vol: .35 }); } }
       else if (e === 'brule') { const [x, y] = P_(o.x, o.y); g.sfx('splash', { vol: .35, rate: 1.4 }); g.fx.burst(x, y, o.on ? SLOT[g.id] : 8, 3, 120, 5); } else if (e === 'part') { const [x, y] = P_(this.l.bed, this.pit.road - 18), best = o >= worth(this.l) * .8; g.gain(o, x, y, { size: 34, color: g.color(g.id) }); chord(1, clamp(2 + (o >> 3), 3, 6), .9); g.sfx('swish', { vol: .7, rate: .7 }); g.buzz(best ? 'heavy' : 'twice'); if (best) g.fx.burst(x, y, SLOT[g.id], 20, 360, 9); }
-    } if (wake) { g.sfx('pop', { vol: .35, rate: 1.1 + Math.random() * .3 }); g.buzz('tick'); } if (dbl) g.sfx('good', { vol: .18, rate: 1.2 });
+    } if (wake) { g.sfx('pop', { vol: .35, rate: 1.1 + Math.random() * .3 }); g.buzz('tick'); } if (dbl) g.sfx('done', { vol: .18, rate: 1.2 });
   }
   draw(c, dt, t) {
     const g = this.g, A = g.area, now = performance.now(), F = this.frame(); if (this.theme !== T.dark) { const s = this.pit; this.repaint(s); }

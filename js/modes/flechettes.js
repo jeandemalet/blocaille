@@ -26,7 +26,7 @@ class Board extends Play {
   }
   /** Le robot : finir d'un coup s'il peut, sinon enlever le plus possible sans dépasser. */
   auto(dt) {
-    if (this.fly || this.t < this.wait) return; if (!this.goal) { const l = SPOTS.filter(s => s.v <= this.rem), end = l.filter(s => s.v === this.rem).sort((a, b) => a.w - b.w)[0], one = n => SPOTS.some(s => s.v === n && s.w < 2), bold = this.rb() < this.lv; const s = end ?? l.sort((a, b) => (one(this.rem - b.v) ? 7 : 0) + b.v - b.w * (bold ? 2 : 9) - (one(this.rem - a.v) ? 7 : 0) - a.v + a.w * (bold ? 2 : 9))[0]; this.goal = s; this.due = this.t + .7 + this.rb() * (1.7 - this.lv) + (end ? .2 : 0); const e = 1.2 + (1 - this.lv) * 5.5; this.err = [(this.rb() + this.rb() - 1) * e, (this.rb() + this.rb() - 1) * e]; }
+    if (this.fly || this.t < this.wait || !this.rem) return; if (!this.goal) { const l = SPOTS.filter(s => s.v <= this.rem), end = l.filter(s => s.v === this.rem).sort((a, b) => a.w - b.w)[0], one = n => SPOTS.some(s => s.v === n && s.w < 2), bold = this.rb() < this.lv; const s = end ?? l.sort((a, b) => (one(this.rem - b.v) ? 7 : 0) + b.v - b.w * (bold ? 2 : 9) - (one(this.rem - a.v) ? 7 : 0) - a.v + a.w * (bold ? 2 : 9))[0]; this.goal = s; this.due = this.t + .7 + this.rb() * (1.7 - this.lv) + (end ? .2 : 0); const e = 1.2 + (1 - this.lv) * 5.5; this.err = [(this.rb() + this.rb() - 1) * e, (this.rb() + this.rb() - 1) * e]; }
     const s = this.goal, a = s.i * STEP + this.rot, k = Math.min(1, dt * 7); this.aim[0] = lerp(this.aim[0], CX + Math.sin(a) * s.r + this.err[0], k); this.aim[1] = lerp(this.aim[1], CY - Math.cos(a) * s.r + this.err[1], k); if (this.t > this.due) { this.goal = null; this.shoot(); }
   }
   look() { return [this.rem, this.from, this.n, this.leg]; }
