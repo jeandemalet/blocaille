@@ -93,10 +93,10 @@ export class Host extends Emitter {
     else { this.cup = null; this.launch(this.sel); }
   }
   /** Tirage de la coupe : un jeu, puis une de ses variantes. À trois, plus de la moitié sont faits pour trois. */
-  draw(n = this.cupN) {
-    const r = rng(newSeed()), I = this.cupIn, here = this.players.filter(p => p.on || p.bot).length; let pool = GAMES.filter(f => !f.at[0].series && !(f.at[0].min > here) && ((!I || I.includes(f.cat)) && !f.at[0].shy || I?.includes('favoris') && this.fav.includes(f.id))); if (!pool.length) pool = GAMES.filter(f => !f.at[0].series && !(f.at[0].min > here));
-    const k = this.players.filter(p => p.on || p.bot).length === 3 ? Math.ceil(n * .6) : 0, l = r.shuffle(pool.filter(f => f.trio)).slice(0, k), out = [...l, ...r.shuffle(pool.filter(f => !l.includes(f)))].slice(0, n); while (out.length < n) out.push(...r.shuffle([...pool]).slice(0, n - out.length));
-    const used = new Set(); return r.shuffle(out).map(f => { const all = l.includes(f) ? f.at.filter(m => m.trio) : f.at, left = all.filter(m => !used.has(m.id)), m = r.pick(left.length ? left : all); used.add(m.id); return m.id; });
+  draw(n = this.cupN, here = this.players.filter(p => p.on || p.bot).length) {
+    const r = rng(newSeed()), I = this.cupIn, ok = m => !(m.min > here); let pool = GAMES.filter(f => !f.at[0].series && !(f.at[0].min > here) && ((!I || I.includes(f.cat)) && !f.at[0].shy || I?.includes('favoris') && this.fav.includes(f.id))); if (!pool.length) pool = GAMES.filter(f => !f.at[0].series && !(f.at[0].min > here));
+    const k = here === 3 ? Math.ceil(n * .6) : 0, l = r.shuffle(pool.filter(f => f.trio)).slice(0, k), out = [...l, ...r.shuffle(pool.filter(f => !l.includes(f)))].slice(0, n); while (out.length < n) out.push(...r.shuffle([...pool]).slice(0, n - out.length));
+    const used = new Set(); return r.shuffle(out).map(f => { const all = f.at.filter(m => ok(m) && (m.trio || !l.includes(f))), left = all.filter(m => !used.has(m.id)), m = r.pick(left.length ? left : all); used.add(m.id); return m.id; });
   }
   launch(id, only = null) {
     clearTimeout(this.auto); const who = this.players.filter(p => (p.on || p.bot) && (!only || only.includes(p.id))); if (!who.length) return;
@@ -108,7 +108,7 @@ export class Host extends Emitter {
       if (this.cup.exam) for (const e of end) { const m = byId(mode); e.pts = grade(m, e.score, seed); ((this.cup.got[e.id] ??= {})[m.apt] ??= []).push(e.pts); } // une épreuve vaut 100 points, quel que soit le rang
       for (const e of end) { const p = this.players.find(p => p.id === e.id); if (p) p.pts += e.pts; }
       last = this.cup.i >= this.cup.modes.length - 1; const top = Math.max(...this.players.map(p => p.pts)), tie = this.players.filter(p => p.pts === top && (p.on || p.bot));
-      if (last && !this.cup.exam && !this.cup.only && tie.length > 1 && tie.some(p => !p.bot)) { this.cup.only = tie.map(p => p.id); this.cup.modes.push(this.draw(1)[0]); last = false; } // à égalité en tête, un dernier jeu entre eux
+      if (last && !this.cup.exam && !this.cup.only && tie.length > 1 && tie.some(p => !p.bot)) { this.cup.only = tie.map(p => p.id); this.cup.modes.push(this.draw(1, tie.length)[0]); last = false; } // à égalité en tête, un dernier jeu entre eux
     }
     else for (const e of end) { const p = this.players.find(p => p.id === e.id); if (p && e.place === 1 && end.length > 1 && !end.every(x => x.place === 1)) p.wins++; }
     this.done.set(this.rounds, { m: mode, who: end.map(e => this.players.find(p => p.id === e.id)?.pid) }); if (this.done.size > 20) this.done.delete(this.done.keys().next().value);
@@ -117,7 +117,7 @@ export class Host extends Emitter {
   }
   /** Un autre jeu sans repasser par le salon : jamais un des derniers joués ; à trois, une fois sur deux un jeu fait pour trois. */
   surprise(played = []) {
-    if (this.phase !== 'end' || this.cup) return; const r = rng(newSeed()), n = this.players.filter(p => p.on || p.bot).length, l = GAMES.filter(f => !played.includes(f.id) && !f.at[0].shy && !(f.at[0].min > n)), t = l.filter(f => f.trio), f = r.pick(n === 3 && t.length && r() < .5 ? t : l); this.sel = r.pick(f.at).id; this.launch(this.sel);
+    if (this.phase !== 'end' || this.cup) return; const r = rng(newSeed()), n = this.players.filter(p => p.on || p.bot).length, l = GAMES.filter(f => !played.includes(f.id) && !f.at[0].shy && !(f.at[0].min > n)), t = l.filter(f => f.trio), f = r.pick(n === 3 && t.length && r() < .5 ? t : l); this.sel = r.pick(f.at.filter(m => !(m.min > n))).id; this.launch(this.sel);
   }
   /** Suite de la coupe, revanche, ou retour au salon. */
   next() { if (this.phase !== 'end') return; if (this.cup) { const l = this.cup.only; if (this.cup.i < this.cup.modes.length - 1 && !(l && this.players.filter(p => l.includes(p.id) && (p.on || p.bot)).length < 2)) this.launch(this.cup.modes[++this.cup.i], this.cup.only); else this.lobby(); } else this.launch(this.sel); }

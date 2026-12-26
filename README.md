@@ -1,6 +1,6 @@
 # Blocaille
 
-219 petits jeux à jouer à plusieurs, côte à côte, chacun sur son téléphone. Une manche dure une minute environ. De 1 à 6 joueurs, et des robots pour compléter.
+220 petits jeux à jouer à plusieurs, côte à côte, chacun sur son téléphone. Une manche dure une minute environ. De 1 à 6 joueurs, et des robots pour compléter.
 
 ![Le salon, Serpents, Territoire et Trou noir](docs/apercu.png)
 
@@ -39,7 +39,7 @@ Apple n'ouvre pas le Bluetooth aux jeux du web : un iPhone passe donc toujours p
 | Moisson | Fauche le blé, puis ramasse les bottes avant les autres. |
 | Cache-cache | Le chat ne voit que ce que sa lampe éclaire. Cache-toi derrière les murs. |
 | Contagion | Un malade touche, et tu l'es aussi. Reste sain le plus longtemps possible. |
-| Incognito | Personne ne sait qui tu es. Fais sonner les cloches, démasque les autres. Aussi : Le contrat, Le bal, Le gardien, Le sniper, Les pickpockets, La bombe, Le roi caché, La place se vide, La course. |
+| Incognito | Personne ne sait qui tu es. Fais sonner les cloches, démasque les autres. Aussi : Le contrat, Le bal, Le gardien, Le sniper, Les pickpockets, La bombe, Le roi caché, Le rendez-vous, La place se vide, La course. |
 | Le musée | Déguisé en objet, vole les joyaux dans le noir. Dans la lumière, ne bouge plus. |
 | Ballon | Pousse le ballon dans le but d'un autre. Garde le tien. |
 | Chars | Conduis d'un pouce, tire de l'autre. Les obus rebondissent une fois. Aussi : Dernier debout, Turbo. |
@@ -147,12 +147,13 @@ Apple n'ouvre pas le Bluetooth aux jeux du web : un iPhone passe donc toujours p
 </details>
 
 <details>
-<summary><b>Calcul</b>, 33 jeux. Du calcul tout simple, mais il faut aller vite.</summary>
+<summary><b>Calcul</b>, 34 jeux. Du calcul tout simple, mais il faut aller vite.</summary>
 
 | Jeu | Règle |
 | --- | --- |
 | Dix pile | Entoure des chiffres qui font dix ensemble. Aussi : Cible, Balance. |
 | Dominos | Complète un bout de la chaîne : les deux chiffres qui se touchent font dix. |
+| La chasse au dix | Tu portes un chiffre. Cours attraper celui qui fait dix avec le tien. |
 | La crue | Les chiffres montent. Entoure ce qui fait dix avant qu'ils débordent. |
 | Même ou dix | Deux chiffres égaux, ou qui font dix, partent s'ils se voient. |
 | Doublons | Envoie ton nombre dans une colonne. Deux voisins pareils font le double. |

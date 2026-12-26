@@ -31,6 +31,7 @@ const ICON = {
   fang(c, x, y, s) { c.beginPath(); c.moveTo(x - s, y - s * .62); c.quadraticCurveTo(x, y - s * .2, x + s, y - s * .62); c.lineTo(x + s * .78, y + s * .85); c.lineTo(x + s * .32, y + s * .02); c.quadraticCurveTo(x, y + s * .14, x - s * .32, y + s * .02); c.lineTo(x - s * .78, y + s * .85); c.closePath(); c.fill(); },
   throw(c, x, y, s) { c.beginPath(); c.arc(x + s * .36, y - s * .1, s * .62, 0, 7); c.fill(); c.lineWidth = s * .24; c.lineCap = 'round'; for (const [a, b, d] of [[-.55, -1.05, -.5], [-.5, -1.2, 0], [-.55, -1.05, .5]]) { c.beginPath(); c.moveTo(x + a * s, y + (d - .1) * s); c.lineTo(x + b * s, y + (d - .1) * s); c.stroke(); } },
   grab(c, x, y, s) { c.beginPath(); c.arc(x, y - s * .42, s * .46, 0, 7); c.fill(); c.lineWidth = s * .3; c.lineCap = 'round'; c.beginPath(); c.arc(x, y - s * .2, s * .98, .25, Math.PI - .25); c.stroke(); },
+  hat(c, x, y, s) { c.beginPath(); c.roundRect(x - s * 1.05, y + s * .3, s * 2.1, s * .32, s * .16); c.fill(); c.beginPath(); c.roundRect(x - s * .62, y - s * .75, s * 1.24, s * .9, [s * .3, s * .3, 0, 0]); c.fill(); },
   cut(c, x, y, s) { c.beginPath(); c.arc(x - s * .48, y + s * .3, s * .56, 0, 7); c.fill(); c.beginPath(); c.arc(x + s * .55, y - s * .42, s * .56, 0, 7); c.fill(); },
 };
 /** Pouce : la direction va du point touché vers le doigt. Un deuxième doigt, ou le bouton, accélère. */
