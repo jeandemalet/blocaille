@@ -1,6 +1,6 @@
 # Blocaille
 
-221 petits jeux à jouer à plusieurs, côte à côte, chacun sur son téléphone. Une manche dure une minute environ. De 1 à 6 joueurs, et des robots pour compléter.
+222 petits jeux à jouer à plusieurs, côte à côte, chacun sur son téléphone. Une manche dure une minute environ. De 1 à 6 joueurs, et des robots pour compléter.
 
 ![Le salon, Serpents, Territoire et Trou noir](docs/apercu.png)
 
@@ -25,7 +25,7 @@ Apple n'ouvre pas le Bluetooth aux jeux du web : un iPhone passe donc toujours p
 ## Les jeux
 
 <details>
-<summary><b>Arènes</b>, 35 jeux. Tout le monde sur le même terrain.</summary>
+<summary><b>Arènes</b>, 36 jeux. Tout le monde sur le même terrain.</summary>
 
 | Jeu | Règle |
 | --- | --- |
@@ -34,6 +34,7 @@ Apple n'ouvre pas le Bluetooth aux jeux du web : un iPhone passe donc toujours p
 | Trou noir | Tu es un trou : avale la ville pour grandir, puis avale les trous plus petits que toi. Aussi : Dernier debout, Turbo. |
 | Toupies | Pousse les autres dehors. Les billes te font grossir, l'éclair te lance. Aussi : Dernier debout, Turbo. |
 | Boule de neige | Fais grossir ta boule, puis envoie les autres dans le vide. Aussi : Dernier debout, Turbo. |
+| Le convoi | Avale les cubes qui ne dépassent pas ta tête. Deux pareils en font un double. |
 | Couronne | Garde la couronne sur ta tête. Un choc, et elle change de porteur. |
 | Butin | Ramasse des pièces et rapporte-les chez toi. Bouscule ceux qui en portent trop. |
 | Moisson | Fauche le blé, puis ramasse les bottes avant les autres. |
