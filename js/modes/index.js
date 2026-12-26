@@ -96,6 +96,7 @@ import { dominos } from './dominos.js';
 import { chasse } from './chasse.js';
 import { tour } from './tour.js';
 import { convoi } from './convoi.js';
+import { goupilles } from './goupilles.js';
 import { ile } from './ile.js';
 import { pince } from './pince.js';
 import { croco } from './croco.js';
@@ -158,7 +159,7 @@ export const GAMES = [
   one(plusun), one(sept), one(vingtun), one(cinqdes), one(douze), one(devine), one(multiples), one(eclair), one(pyramide), one(sudoku), one(heure),
   one(battement), one(cube), one(rebond), one(vague), one(averse), one(voies), one(envers), one(tunnel),
   game('grandtest', 'Le grand test', petittest, grandtest), one(matrice), one(pli), one(patron), one(horsloi), one(pesee), one(profil), one(rapport), one(motdetrop), one(deuxavant), one(chiffre), one(rebours), one(barrage), one(mosaique), one(voisins), one(tiges),
-  one(cachees), one(croquis), ...OEIL.map(one), ...VIF.map(one), one(surcarte), one(apeupres), one(familles), one(mystere), ...SAVOIR.map(one), one(parking), one(fleches), one(commande), one(rouleau), one(pareilles), one(vis), ...TETES.map(one),
+  one(cachees), one(croquis), ...OEIL.map(one), ...VIF.map(one), one(surcarte), one(apeupres), one(familles), one(mystere), ...SAVOIR.map(one), one(parking), one(goupilles), one(fleches), one(commande), one(rouleau), one(pareilles), one(vis), ...TETES.map(one),
   game('piano', 'Piano', ...pianos), one(cascade), one(remparts), one(ronde), one(bluff), one(trainees), one(silhouette), one(pif), one(reflexe), one(memoire), one(demineur), one(patate),
 ];
 export const MODES = GAMES.flatMap(f => f.at);
