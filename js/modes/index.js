@@ -41,6 +41,7 @@ import { incognito } from './incognito.js';
 import { innocents } from './innocents.js';
 import { musee } from './musee.js';
 import { loup } from './loup.js';
+import { fleches } from './fleches.js';
 import { dalles } from './dalles.js';
 import { cartes } from './cartes.js';
 import { menteur } from './menteur.js';
@@ -125,7 +126,7 @@ export const GAMES = [
   one(plusun), one(sept), one(vingtun), one(devine), one(multiples), one(eclair), one(pyramide), one(sudoku), one(heure),
   one(battement), one(cube), one(rebond), one(vague), one(averse), one(voies), one(envers), one(tunnel),
   game('grandtest', 'Le grand test', petittest, grandtest), one(matrice), one(pli), one(patron), one(horsloi), one(pesee), one(profil), one(rapport), one(motdetrop), one(deuxavant), one(chiffre), one(rebours), one(barrage), one(mosaique), one(voisins), one(tiges),
-  one(croquis), ...OEIL.map(one), ...VIF.map(one), ...SAVOIR.map(one), one(parking), one(rouleau), one(pareilles), one(vis), ...TETES.map(one),
+  one(croquis), ...OEIL.map(one), ...VIF.map(one), ...SAVOIR.map(one), one(parking), one(fleches), one(rouleau), one(pareilles), one(vis), ...TETES.map(one),
   game('piano', 'Piano', ...pianos), one(cascade), one(remparts), one(ronde), one(bluff), one(trainees), one(tour), one(silhouette), one(pif), one(reflexe), one(memoire), one(demineur), one(patate),
 ];
 export const MODES = GAMES.flatMap(f => f.at);

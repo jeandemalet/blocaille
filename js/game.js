@@ -30,7 +30,8 @@ export class Game {
   cast(d) { this.#g({ d, all: 1 }); }
   score(v) { if (v === this.mine) return; if (v > this.mine) this.bump = 1; this.mine = v; this.scores[this.id] = v; if (!this.st) this.st = setTimeout(() => { this.st = 0; this.#g({ s: this.mine }); }, 80); }
   gain(v, x, y, o) { if (v) this.fx.text(x, y, (v > 0 ? '+' : '\u2212') + Math.abs(v), { size: clamp(20 + Math.abs(v) / 6, 20, 46), ...o }); }
-  snap(m) { this.snapped = m; if (!this.mt) this.mt = setTimeout(() => { this.mt = 0; this.#g({ m: this.snapped }); }, 130); }
+  /** L'image de ma partie pour les autres ; la même deux fois de suite ne part qu'une fois toutes les deux secondes. */
+  snap(m) { this.snapped = m; if (!this.mt) this.mt = setTimeout(() => { this.mt = 0; const k = JSON.stringify(this.snapped), n = performance.now(); if (k === this.snapK && n - this.snapT < 2000) return; this.snapK = k; this.snapT = n; this.#g({ m: this.snapped }); }, 130); }
   out() { if (this.outs.includes(this.id)) return; this.outs.push(this.id); this.#g({ s: this.mine, out: 1 }); buzz('fall'); sfx('lose', { vol: .7 }); this.fx.shake(16); }
   /** Où se trouve un adversaire dans le bandeau. */
   foeAt(id) { const e = this.seat(this.others.indexOf(id)), s = this.mode.mini ? this.ms : 30; return { x: e.x + (!this.bar && this.others.length > 2 ? e.w / 2 : s / 2) - this.ox, y: e.y + s / 2 }; }
