@@ -4,6 +4,7 @@ import { rng, mix, clamp, lerp, ease, inRect } from '../core/util.js';
 import { chord } from '../core/audio.js';
 import { q as Q, l as L } from '../core/art.js';
 import { box, line } from '../core/mini.js';
+import { has } from '../core/lexique.js';
 
 const N = 3, K = 3, SECS = 40, RUSH = 7, READ = 5.5, SHOW = 1.7, MAXL = 18, ROWS = ['AZERTYUIOP', 'QSDFGHJKLM', 'WXCVBN\''];
 /** Les thèmes, et de quoi répondre pour les robots. fou : les thèmes pour rire, un par manche. */
@@ -25,6 +26,9 @@ const BANK = [
 ];
 const bare = s => s.toUpperCase().replace(/Œ/g, 'OE').normalize('NFD').replace(/[\u0300-\u036f]/g, ''), same = s => bare(s).replace(/[^A-Z]/g, '').replace(/[SX]$/, ''), full = w => typeof w === 'string' && bare(w).replace(/[^A-Z]/g, '').length > 2;
 const WORDS = BANK.map(([, l]) => { const o = {}; for (const w of l.split(',')) (o[bare(w)[0]] ??= []).push(w); return o; }), LETTERS = 'ABCDEFGLMPRSTV', FUN = BANK.map((_, i) => i).filter(i => BANK[i][2]), WISE = BANK.map((_, i) => i).filter(i => !BANK[i][2]);
+/** Un mot courant qui contient ces lettres, ou rien. */
+let easy = null;
+export const sure = (bit, r, used) => { easy ??= [...new Set(BANK.flatMap(([, l]) => l.split(',')).filter(w => !/[ '-]/.test(w)).map(w => same(w).length < bare(w).length ? bare(w) : same(w)).filter(w => w.length < 11 && /^[A-Z]+$/.test(w)))]; const l = easy.filter(w => w.includes(bit) && !used?.has(w) && has(w)); return l.length ? l[Math.floor(r() * l.length)] : null; };
 /** Les trois manches, tirées de la graine : une lettre, deux thèmes sérieux, un pour rire. */
 const deal = seed => { const r = rng(mix(seed, 8200)), l = r.shuffle([...LETTERS]), a = r.shuffle([...WISE]), b = r.shuffle([...FUN]); return Array.from({ length: N }, (_, i) => { const q = [a[i * 2], a[i * 2 + 1], b[i]], j = l.findIndex(k => q.every(n => WORDS[n][k]?.length > 1)); return { l: l.splice(Math.max(0, j), 1)[0], q }; }); };
 

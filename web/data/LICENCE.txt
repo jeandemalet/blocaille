@@ -1,0 +1,4 @@
+lexique.bin : liste de mots tirée du dictionnaire orthographique français « Moderne », version 3.8,
+par Olivier R. et les contributeurs de Dicollecte (http://www.dicollecte.org/).
+Licences au choix : MPL 1.1 ou supérieure, GPL 2.0 ou supérieure, LGPL 2.1 ou supérieure.
+Le fichier se refait avec tools/lexique.py à partir de fr_FR.dic et fr_FR.aff.

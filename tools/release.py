@@ -45,7 +45,7 @@ def read_version():
 def write_version(name, code):
     rewrite(PROPS, (r'^blocaille\.versionName=.*$', f'blocaille.versionName={name}'), (r'^blocaille\.versionCode=.*$', f'blocaille.versionCode={code}'))
     rewrite(WEB / 'js/version.js', (r"^export const VERSION = .*$", f"export const VERSION = '{name}';"))
-    files = ['./'] + sorted(f.relative_to(WEB).as_posix() for f in WEB.rglob('*') if f.is_file() and f.name not in ('sw.js', '.nojekyll', 'OFL.txt', 'index.html'))
+    files = ['./'] + sorted(f.relative_to(WEB).as_posix() for f in WEB.rglob('*') if f.is_file() and f.name not in ('sw.js', '.nojekyll', 'OFL.txt', 'LICENCE.txt', 'index.html'))
     rewrite(WEB / 'index.html', (r'^<link rel="modulepreload".*$', ''.join(f'<link rel="modulepreload" href="{f}">' for f in files if f.endswith('.js') and f != 'js/app.js')))  # tout le code part en une fois
     rewrite(WEB / 'sw.js', (r'^const VERSION = .*$', f"const VERSION = '{name}', FILES = {json.dumps(files)};"))
 
