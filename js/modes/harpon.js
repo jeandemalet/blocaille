@@ -51,7 +51,7 @@ const dock = (seed, n, k, clock) => {
   const R = 10 + n * 1.05, r = rng(mix(seed, 5150)), seats = seatsOf(n, R * .66), ponds = [{ x: 0, z: 0, r: 2.5 + n * .14 }], m = 1 + (n > 2) + (n > 4); for (let i = 0; i < 60 && ponds.length <= m; i++) { const a = r() * TAU, q = 1.5 + r() * .7, d = lerp(ponds[0].r + q + 1.9, R - q - 2, r()), x = Math.cos(a) * d, z = Math.sin(a) * d; if (ponds.every(p => Math.hypot(p.x - x, p.z - z) > p.r + q + 1.8) && seats.every(s => Math.hypot(s[0] - x, s[1] - z) > q + 1.5)) ponds.push({ x, z, r: q }); }
   const F = []; ponds.forEach((p, i) => { p.low = true; p.c = 5; const c = i ? 1 + (p.r > 1.8) : 3; for (let j = 0; j < c; j++) F.push({ i: F.length, p: i, a: r() * TAU + j * TAU / c, w: (r() < .5 ? -1 : 1) * r.range(.5, .95), back: 0, gold: F.length === 1 }); });
   const walls = blocksOf(seed, R, 3 + n, [...seats, ...ponds.flatMap(p => [[p.x, p.z], ...Array.from({ length: 8 }, (_, i) => [p.x + Math.cos(i * TAU / 8) * p.r, p.z + Math.sin(i * TAU / 8) * p.r])])], { min: 1.3, max: 2.5, mid: 2.4, pillar: .6, far: 3 }); for (const w of walls) if (w.c === 5) w.c = 7;
-  return Object.assign(new Dock({ R, lives: 5, acc: 44 * k.fast, v: 6.6 * k.fast, bump: .4, walls: [...ponds, ...walls], F }), { fast: k.fast, clock, dice: rng(mix(seed, 5151)) });
+  return Object.assign(new Dock({ R, lives: 5, moods: ['glisse', 'vite', 'nuit'], acc: 44 * k.fast, v: 6.6 * k.fast, bump: .4, walls: [...ponds, ...walls], F }), { fast: k.fast, clock, dice: rng(mix(seed, 5151)) });
 };
 const body = () => ({ r: .72, hk: null, drag: null, fly: false, ghost: false });
 /** Range dans le monde ce que raconte l'hôte ; pour les joueurs comme pour les robots. */

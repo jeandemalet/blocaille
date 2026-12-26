@@ -27,7 +27,7 @@ class Swarm {
 export const horde = solo({
   id: 'horde', name: 'La horde', secs: 90, rule: 'Esquive les bestioles, tu tires tout seul. Ramasse leurs pépites avant les autres.',
   how: 'Ton bloc vise la bestiole la plus proche, à toi de bouger. Assez de pépites, et deux pouvoirs tombent près de toi : marche sur celui que tu veux. Trois morsures et tu perds une partie de ta récolte. L\'éclair te lance, et celui que tu percutes lâche des pépites. Le terrain change à chaque partie.',
-  art: Q(8.5, 8.5, 7, 'R', 1.8) + O(4, 5, 2.6, 'G') + O(20, 6, 2.6, 'G') + O(4.5, 19, 2.6, 'G') + O(20, 18.500, 3.2, 'G') + L('M16.500 9.500L18 8M7.500 7.500L6.500 6.500', 'Y', 1.8), demo: reel(() => horde, { n: 4, span: 12, seed: 8, from: 2, secs: 9 }),
+  art: Q(8.5, 8.5, 7, 'R', 1.8) + O(4, 5, 2.6, 'G') + O(20, 6, 2.6, 'G') + O(4.5, 19, 2.6, 'G') + O(20, 18.500, 3.2, 'G') + L('M16.500 9.500L18 8M7.500 7.500L6.500 6.500', 'Y', 1.8), demo: reel(() => horde, { n: 4, span: 12, seed: 3, from: 2, secs: 9 }),
   server(s, k) {
     const n = s.ids.length, W = yard(n, s.seed), S = new Swarm(W), G = new Map(), shots = []; let no = 0, gn = 0, next = .2, big = [30, 62], beat = 0, turn = 0;
     const gem = (x, z, v, t) => { const d = Math.hypot(x, z), m = W.R - .8; if (d > m) { x *= m / d; z *= m / d; } G.set(++gn, { x, z, v, t: t + OLD, on: t + .25 }); return [gn, r2(x), r2(z), v]; };

@@ -14,7 +14,7 @@ class Meadow extends World {
   drive(b, dt) { b.free = b.daze > this.t ? 2.8 : 0; super.drive(b, dt); }
   press(b) { if (!(b.daze > this.t)) super.press(b); }
 }
-const field = (seed, n) => { const R = 10.5 + n * .7; return new Meadow({ R, fix: true, v: 7.4, acc: 48, dash: 9, cool: 2.2, bump: .7, walls: blocksOf(seed, R, 2 + (n >> 1), seatsOf(n, R * .6), { min: 1.5, max: 2.4, mid: 2.6, pillar: .7, far: 2.6 }) }); };
+const field = (seed, n) => { const R = 10.5 + n * .7; return new Meadow({ R, fix: true, v: 7.4, acc: 48, moods: ['glisse', 'vite', 'choc', 'eclair'], dash: 9, cool: 2.2, bump: .7, walls: blocksOf(seed, R, 2 + (n >> 1), seatsOf(n, R * .6), { min: 1.5, max: 2.4, mid: 2.6, pillar: .7, far: 2.6 }) }); };
 /** La promenade d'un passant : des bouts droits tirés de la graine et de son numéro. Rien d'autre à envoyer que son départ. */
 class Walk {
   constructor(W, seed, [k, n, t0, rich]) {

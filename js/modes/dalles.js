@@ -10,7 +10,7 @@ import { solo } from './cogne.js';
 const S = 2.9, HOLE = 1.7, SECS = 120, r2 = v => Math.round(v * 100) / 100, side = n => n < 3 ? 4 : n < 5 ? 5 : 6;
 /** Le plateau : M dalles sur M, numérotées de gauche à droite. */
 const board = n => { const M = side(n), H = M * S / 2; return { M, H, l: Array.from({ length: M * M }, (_, i) => [(i % M + .5) * S - H, ((i / M | 0) + .5) * S - H]), at(x, z) { const a = Math.floor((x + H) / S), b = Math.floor((z + H) / S); return a < 0 || b < 0 || a >= M || b >= M ? -1 : b * M + a; } }; };
-const pack = () => new World({ R: 60, fix: true, acc: 40, v: 7, bump: 1.25, dash: 12.5, cool: 1.4, auto: false });
+const pack = () => new World({ R: 60, fix: true, acc: 40, v: 7, bump: 1.25, moods: ['glisse', 'vite', 'choc', 'eclair'], dash: 12.5, cool: 1.4, auto: false });
 const sum = l => l.reduce((a, b) => a + b, 0), wait = r => lerp(6.8, 2.6, clamp(r / 14, 0, 1));
 /** Le chiffre en cubes : trois colonnes, cinq rangées, lues par rangée. */
 const FONT = ['75557', '26227', '71747', '71717', '55711', '74717', '74757', '71111', '75757', '75717'];

@@ -4,11 +4,11 @@ import { p as P, o as O, l as L } from '../core/art.js';
 import { World, Ring, judge, pilot, reel, hero, craft, aim, dist, seat, tint, TAU, T, COL, clamp, text } from '../core/ring.js';
 import { rgb } from '../core/gl.js';
 import { solo, blocksOf, seatsOf, drawWall, fence, stone } from './cogne.js';
-
+import { ground, floor, SOFT } from '../core/sol.js';
 /* ---------- Contagion ----------
  * Un malade, des passants, et tout le monde y passe. Des manches courtes, et jamais le même premier malade. */
 const SPAN = 24, SECS = 96, SICK = rgb('#A6CE39'), CLOTH = rgb('#9AA1AD'), NPC = 100, folkOf = n => 13 - n;
-const town = (seed, n) => { const R = 12.5 + n * .8; return Object.assign(new World({ R, acc: 36, v: 7.6, bump: .35, dash: 8.5, cool: 2.4, walls: blocksOf(seed, R, 9 + n, [], { min: 1.5, max: 3.6, mid: 1.6, pillar: .35, far: 2.4 }) }), { pace(b) { return this.v * (b.id >= NPC ? b.ill ? .66 : .52 : b.ill ? 1.07 : 1); }, press(b) { if (b.id < NPC) World.prototype.press.call(this, b); } }); };
+const town = (seed, n) => { const R = 12.5 + n * .8, walls = blocksOf(seed, R, 9 + n, [], { min: 1.5, max: 3.6, mid: 1.6, pillar: .35, far: 2.4 }); return Object.assign(new World({ R, acc: 36, v: 7.6, bump: .35, dash: 8.5, cool: 2.4, walls, sol: ground(seed, R, [], SOFT, { walls }) }), { pace(b) { return this.v * (b.id >= NPC ? b.ill ? .66 : .52 : b.ill ? 1.07 : 1); }, press(b) { if (b.id < NPC) World.prototype.press.call(this, b); } }); };
 /** Loin des malades, sans se coincer contre un mur. */
 const flee = (W, me, sick, r, cut = 0) => { let best = me.dir, top = -1e9; for (let i = 0; i < 12; i++) { const a = i / 12 * TAU + r() * .4, x = me.x + Math.cos(a) * 3.4, z = me.z + Math.sin(a) * 3.4; if (!W.clear(me.x, me.z, x, z, me.r * .8)) continue; let v = -Math.max(0, Math.hypot(x, z) - W.R + 3) * 2.2 + r() * cut + Math.cos(a - me.dir) * .5; for (const s of sick) { const d = Math.hypot(s.x - x, s.z - z); v -= 34 / (d * d + 1); } if (v > top) { top = v; best = a; } } return best; };
 export const contagion = solo({
@@ -59,7 +59,7 @@ class Plague extends Ring {
     if (now - (b.puff ?? 0) > 170) { b.puff = now + Math.random() * 90; this.goo.push({ x: b.x + (Math.random() - .5) * .7, y: 1 * s, z: b.z + (Math.random() - .5) * .7, t: 0, s: .12 + Math.random() * .16 }); }
   }
   draw(c, dt, t) {
-    this.run(dt, t); const w = this.view, { sc, W, g } = this, now = performance.now(); this.shoot(w.x, w.z, 12.8, dt); fence(sc, this.R, (a, i) => [i % 2 ? stone() : tint(stone(), .25)]); for (const e of W.walls) if (this.seen(e.x, e.z, 3)) drawWall(sc, e);
+    this.run(dt, t); const w = this.view, { sc, W, g } = this, now = performance.now(); this.shoot(w.x, w.z, 12.8, dt); fence(sc, this.R, (a, i) => [i % 2 ? stone() : tint(stone(), .25)]); floor(sc, W, (x, z, r) => this.seen(x, z, r)); for (const e of W.walls) if (!e.k && this.seen(e.x, e.z, 3)) drawWall(sc, e);
     for (const b of W.l) { if (!this.seen(b.x, b.z, 2)) continue; this.one(b, now, dt); if (b.id < NPC) this.name(b.id, b.x, 2.1, b.z); }
     this.goo = this.goo.filter(e => { e.t += dt; if (e.t > .8) return false; const k = 1 - e.t / .8; sc.put('ball', e.x, e.y + e.t * 1.4, e.z, e.s * (.6 + e.t), e.s * (.6 + e.t), e.s * (.6 + e.t), SICK, { b: 0, a: k * .8 }); return true; }); if (this.goo.length > 90) this.goo.splice(0, 30);
     this.falls(dt, (b, y) => hero(sc, b.x, y, b.z, b.dir, b.id >= NPC ? CLOTH : this.col(b.id), { s: 1.2 })); this.shards(dt); this.end(c, this.dots(), (x, y, r) => { const q = r / this.R0; for (const b of W.l) { if (!b.ill) continue; c.fillStyle = '#8DB52B'; c.beginPath(); c.arc(x + b.x * q, y + b.z * q, b.id < NPC ? 6 : 2.6, 0, 7); c.fill(); } }); if (this.demo) return;

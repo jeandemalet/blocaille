@@ -9,6 +9,11 @@ const LEAD = 4600;                       // carte de règle, puis 3, 2, 1
 const clean = s => String(s ?? '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 14) || 'Joueur';
 export const newCode = () => Array.from({ length: 4 }, () => 'ABCDEFGHJKLMNPRSTUVWXYZ'[Math.random() * 23 | 0]).join('');
 
+/** Les jeux déjà lancés sur ce téléphone, du plus ancien au plus récent : le hasard sert d'abord ce qu'on n'a pas vu, puis ce qu'on a vu il y a longtemps. */
+const memory = () => { try { return JSON.parse(localStorage.getItem('blocaille.deja')) ?? []; } catch { return []; } };
+const saw = id => { try { localStorage.setItem('blocaille.deja', JSON.stringify([...memory().filter(i => i !== id), id])); } catch { } };
+const unseen = (pool, n) => { const l = memory(), at = new Map(l.map((id, i) => [id, i])), fresh = pool.filter(f => !at.has(f.id)).length; return [...pool].sort((a, b) => (at.get(a.id) ?? -1) - (at.get(b.id) ?? -1)).slice(0, Math.max(fresh, n + 6, Math.ceil(pool.length / 3))); };
+
 /** La partie, tenue par un seul téléphone : joueurs, manches, scores. Les autres s'y relient. */
 export class Host extends Emitter {
   /** memo : une partie que ce téléphone tenait encore il y a peu, rouverte sous le même code avec ses victoires. */
@@ -75,7 +80,7 @@ export class Host extends Emitter {
   tell(p, o) { p.link?.send(JSON.stringify(o)); }
   all(o, but = -1) { const s = JSON.stringify(o); for (const p of this.players) if (p.link && p.id !== but) p.link.send(s); }
   sync() {
-    this.all({ t: 'room', code: this.code, solo: this.solo, phase: this.phase, sel: this.sel, cupN: this.cupN, cupIn: this.cupIn, cup: this.cup && { i: this.cup.i, n: this.cup.modes.length, tie: !!this.cup.only, exam: !!this.cup.exam }, players: this.players.map(p => ({ id: p.id, name: p.name, bot: !!p.bot, lv: p.lv ?? 1, on: !!p.on || !!p.bot, wins: p.wins, pts: p.pts, vote: p.vote ?? null, noted: !!p.noted, via: p.via, rtt: p.rtt ?? 0 })) });
+    this.all({ t: 'room', code: this.code, solo: this.solo, phase: this.phase, sel: this.sel, cupN: this.cupN, cupIn: this.cupIn, cup: this.cup && { i: this.cup.i, n: this.cup.modes.length, tie: !!this.cup.only, exam: !!this.cup.exam, gold: this.cup.i === this.cup.gold }, players: this.players.map(p => ({ id: p.id, name: p.name, bot: !!p.bot, lv: p.lv ?? 1, on: !!p.on || !!p.bot, wins: p.wins, pts: p.pts, vote: p.vote ?? null, noted: !!p.noted, via: p.via, rtt: p.rtt ?? 0 })) });
     this.emit('room');
   }
   // Commandes de l'hôte
@@ -89,16 +94,17 @@ export class Host extends Emitter {
   play() {
     if (this.round) return;
     const exam = !this.cupN && byId(this.sel).series;
-    if (this.cupN || exam) { for (const p of [...this.players, ...this.past.values()]) p.pts = 0; this.cup = { i: 0, exam, got: {}, modes: exam ? papers(rng(newSeed()), exam, MODES) : this.draw() }; this.launch(this.cup.modes[0]); }
+    if (this.cupN || exam) { for (const p of [...this.players, ...this.past.values()]) p.pts = 0; this.cup = { i: 0, exam, got: {}, modes: exam ? papers(rng(newSeed()), exam, MODES) : this.draw() }; if (!exam && this.cupN > 2) this.cup.gold = 1 + Math.random() * (this.cupN - 1) | 0; // un jeu de la coupe compte double, on l'apprend en y arrivant
+      this.launch(this.cup.modes[0]); }
     else { this.cup = null; this.launch(this.sel); }
   }
   /** Tirage de la coupe : un jeu, puis une de ses variantes. À trois, plus de la moitié sont faits pour trois. */
   draw(n = this.cupN, here = this.players.filter(p => p.on || p.bot).length) {
     const r = rng(newSeed()), I = this.cupIn, ok = m => !(m.min > here); let pool = GAMES.filter(f => !f.at[0].series && !(f.at[0].min > here) && ((!I || I.includes(f.cat)) && !f.at[0].shy || I?.includes('favoris') && this.fav.includes(f.id))); if (!pool.length) pool = GAMES.filter(f => !f.at[0].series && !(f.at[0].min > here));
-    const k = here === 3 ? Math.ceil(n * .6) : 0, l = r.shuffle(pool.filter(f => f.trio)).slice(0, k), out = [...l, ...r.shuffle(pool.filter(f => !l.includes(f)))].slice(0, n); while (out.length < n) out.push(...r.shuffle([...pool]).slice(0, n - out.length));
+    pool = unseen(pool, n); const k = here === 3 ? Math.ceil(n * .6) : 0, l = r.shuffle(pool.filter(f => f.trio)).slice(0, k), out = [...l, ...r.shuffle(pool.filter(f => !l.includes(f)))].slice(0, n); while (out.length < n) out.push(...r.shuffle([...pool]).slice(0, n - out.length));
     const used = new Set(); return r.shuffle(out).map(f => { const all = f.at.filter(m => ok(m) && (m.trio || !l.includes(f))), left = all.filter(m => !used.has(m.id)), m = r.pick(left.length ? left : all); used.add(m.id); return m.id; });
   }
-  launch(id, only = null) {
+  launch(id, only = null) { saw(byId(id).fam.id);
     clearTimeout(this.auto); const who = this.players.filter(p => (p.on || p.bot) && (!only || only.includes(p.id))); if (!who.length) return;
     this.phase = 'play'; for (const p of this.players) { p.vote = null; p.noted = false; } this.round = new Round(this, byId(id), who, ++this.rounds, this.cup?.exam && brief(byId(id))); this.sync(); this.all(this.round.start); this.round.logic.init?.();
   }
@@ -106,6 +112,7 @@ export class Host extends Emitter {
     const mode = this.round?.mode.id, seed = this.round?.seed; this.round = null; this.phase = 'end'; let last = false;
     if (this.cup) {
       if (this.cup.exam) for (const e of end) { const m = byId(mode); e.pts = grade(m, e.score, seed); ((this.cup.got[e.id] ??= {})[m.apt] ??= []).push(e.pts); } // une épreuve vaut 100 points, quel que soit le rang
+      if (this.cup.i === this.cup.gold) for (const e of end) e.pts *= 2;
       for (const e of end) { const p = this.players.find(p => p.id === e.id); if (p) p.pts += e.pts; }
       last = this.cup.i >= this.cup.modes.length - 1; const top = Math.max(...this.players.map(p => p.pts)), tie = this.players.filter(p => p.pts === top && (p.on || p.bot));
       if (last && !this.cup.exam && !this.cup.only && tie.length > 1 && tie.some(p => !p.bot)) { this.cup.only = tie.map(p => p.id); this.cup.modes.push(this.draw(1, tie.length)[0]); last = false; } // à égalité en tête, un dernier jeu entre eux
@@ -117,7 +124,7 @@ export class Host extends Emitter {
   }
   /** Un autre jeu sans repasser par le salon : jamais un des derniers joués ; à trois, une fois sur deux un jeu fait pour trois. */
   surprise(played = []) {
-    if (this.phase !== 'end' || this.cup) return; const r = rng(newSeed()), n = this.players.filter(p => p.on || p.bot).length, l = GAMES.filter(f => !played.includes(f.id) && !f.at[0].shy && !(f.at[0].min > n)), t = l.filter(f => f.trio), f = r.pick(n === 3 && t.length && r() < .5 ? t : l); this.sel = r.pick(f.at.filter(m => !(m.min > n))).id; this.launch(this.sel);
+    if (this.phase !== 'end' || this.cup) return; const r = rng(newSeed()), n = this.players.filter(p => p.on || p.bot).length, l0 = GAMES.filter(f => !played.includes(f.id) && !f.at[0].shy && !(f.at[0].min > n)), l = unseen(l0, 12), t = l.filter(f => f.trio), f = r.pick(n === 3 && t.length && r() < .5 ? t : l); this.sel = r.pick(f.at.filter(m => !(m.min > n))).id; this.launch(this.sel);
   }
   /** Suite de la coupe, revanche, ou retour au salon. */
   next() { if (this.phase !== 'end') return; if (this.cup) { const l = this.cup.only; if (this.cup.i < this.cup.modes.length - 1 && !(l && this.players.filter(p => l.includes(p.id) && (p.on || p.bot)).length < 2)) this.launch(this.cup.modes[++this.cup.i], this.cup.only); else this.lobby(); } else this.launch(this.sel); }

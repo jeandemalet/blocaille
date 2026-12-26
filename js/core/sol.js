@@ -5,9 +5,9 @@ import { rgb } from './gl.js';
 import { tint, TAU } from '../modes/arena.js';
 
 /** Un mélange parmi combos, posé en couronnes régulières, loin des départs. mid : le centre qu'on laisse libre. */
-export function ground(seed, R, seats, combos, { mid = 0 } = {}) {
+export function ground(seed, R, seats, combos, { mid = 0, walls = [] } = {}) {
   const r = rng(mix(seed, 6200)), all = [], far = (x, z, X, Z) => Math.hypot(X - x, Z - z);
-  const free = (e, home) => { const d = Math.hypot(e.x, e.z); return d + e.r < R - .7 && (d > mid + e.r || !mid) && (!home || seats.every(([X, Z]) => far(e.x, e.z, X, Z) > e.r + 1.7)) && all.every(o => far(e.x, e.z, o.x, o.z) > e.r + o.r + .7); };
+  const free = (e, home) => { const d = Math.hypot(e.x, e.z); return d + e.r < R - .7 && (d > mid + e.r || !mid) && (!home || seats.every(([X, Z]) => far(e.x, e.z, X, Z) > e.r + 1.7)) && all.every(o => far(e.x, e.z, o.x, o.z) > e.r + o.r + .7) && walls.every(o => far(e.x, e.z, o.x, o.z) > e.r + (o.r ?? Math.hypot(o.w, o.h) / 2) + (e.k === 'plot' ? 1.8 : .3)); };
   const ring = (k, n, q, at, more = {}, home = true) => { for (let i = 0; i < 40; i++) { const a0 = r() * TAU, D = r.pick(at) * R * r.range(.92, 1.08), l = Array.from({ length: n }, (_, j) => { const a = a0 + j / n * TAU; return { k, x: Math.cos(a) * D, z: Math.sin(a) * D, r: q, a: a + (more.way ?? 0), ...more }; }); if (l.every(e => free(e, home)) && (n < 2 || 2 * D * Math.sin(Math.PI / n) > q * 2 + 1)) { all.push(...l); return; } if (i % 10 === 9 && n > 2) n--; } };
   for (const k of sac(seed, combos, 1, 61)[0]) {
     if (k === 'centre') { const e = { k: 'trou', x: 0, z: 0, r: R * r.range(.13, .19), a: 0 }; if (free(e, true)) all.push(e); }
@@ -22,6 +22,9 @@ export function ground(seed, R, seats, combos, { mid = 0 } = {}) {
 export const ALL = [['centre'], ['plots'], ['elans'], ['trous'], [], ['glace', 'plots'], ['centre', 'elans'], ['trous', 'plots'], ['glace'], ['plots', 'elans'], ['trous', 'elans'], ['centre', 'glace']];
 export const SNOW = [['centre'], ['plots'], ['trous'], ['elans'], [], ['centre', 'plots'], ['trous', 'elans'], ['plots', 'elans'], ['trous', 'plots'], ['centre', 'elans']];
 export const FLAT = [['plots'], ['elans'], ['boue'], ['glace'], [], ['plots', 'elans'], ['glace', 'plots'], ['boue', 'elans'], ['plots', 'boue'], ['elans', 'glace']];
+
+/** Entre des murs : rien de trop, deux choses au plus. */
+export const SOFT = [[], ['elans'], ['plots'], ['boue'], ['glace'], ['elans', 'boue'], [], ['glace', 'elans']];
 
 const WHITE = [1, 1, 1];
 /** Le sol, dessiné avant le reste. */

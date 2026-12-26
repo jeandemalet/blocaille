@@ -3,11 +3,11 @@ import { p as P, l as L, o as O } from '../core/art.js';
 import { World, Ring, judge, pilot, reel, hero, aim, dist, seat, tint, TAU, T, COL, clamp, lerp } from '../core/ring.js';
 import { rgb } from '../core/gl.js';
 import { solo, blocksOf, seatsOf, drawWall, fence, stone, edge } from './cogne.js';
-
+import { ground, floor, SOFT } from '../core/sol.js';
 /* ---------- Butin ----------
  * On ramasse des pièces, on les rapporte chez soi. Un coup d'épaule et celui qui en porte trop les sème ; et rien n'empêche de se servir chez le voisin. */
 const WHITE = [1, 1, 1], HOME = 2.2, FULL = 30, GOLD = rgb(COL[3]), COIN = tint(GOLD, .3), RIM = tint(GOLD, -.22), r2 = v => Math.round(v * 100) / 100;
-const land = (seed, n) => { const R = 12.5 + n * 1.5, home = Array.from({ length: n }, (_, i) => seat(n, i, R * .76)); return Object.assign(new World({ R, acc: 38, v: 8.2, bump: .7, dash: 10, cool: 1.7, walls: blocksOf(seed, R, 6 + n, seatsOf(n, R * .76), { min: 1.4, max: 3, mid: 1.8, pillar: .4, far: 4 }) }), { home, pace(b) { return this.v * (1 - Math.min(.42, (b.load ?? 0) * .016)); } }); };
+const land = (seed, n) => { const R = 12.5 + n * 1.5, home = Array.from({ length: n }, (_, i) => seat(n, i, R * .76)), walls = blocksOf(seed, R, 6 + n, seatsOf(n, R * .76), { min: 1.4, max: 3, mid: 1.8, pillar: .4, far: 4 }); return Object.assign(new World({ R, acc: 38, v: 8.2, bump: .7, dash: 10, cool: 1.7, walls, sol: ground(seed, R, home, SOFT, { walls }) }), { home, pace(b) { return this.v * (1 - Math.min(.42, (b.load ?? 0) * .016)); } }); };
 export const butin = solo({
   id: 'butin', name: 'Butin', secs: 80, rule: 'Ramasse des pièces et rapporte-les chez toi. Bouscule ceux qui en portent trop.',
   how: 'Seules les pièces posées sur ta base comptent. Plus tu en portes, plus tu es lent. L\'éclair te fait bondir : un choc, et l\'autre sème plus de la moitié de sa pile. Tu peux aussi te servir directement sur la base des autres.',
@@ -54,7 +54,7 @@ class Loot extends Ring {
   /** Une pièce penchée, qui tourne sur elle-même. */
   coin(x, y, z, spin, s = 1) { const u = Math.sin(.5), v = Math.cos(.5), a = Math.sin(spin / 2), b = Math.cos(spin / 2); this.sc.put('cyl', x, y + .12, z, .88 * s, .19 * s, .88 * s, COIN, { b: .05, q: [b * u, a * v, -a * u, b * v] }); }
   draw(c, dt, t) {
-    this.run(dt, t); const w = this.view, { sc, W, g } = this, now = performance.now(); this.shoot(w.x, w.z, 13, dt); fence(sc, this.R, (a, i) => [i % 2 ? stone() : tint(stone(), .25)]); for (const e of W.walls) if (this.seen(e.x, e.z, 3)) drawWall(sc, e);
+    this.run(dt, t); const w = this.view, { sc, W, g } = this, now = performance.now(); this.shoot(w.x, w.z, 13, dt); fence(sc, this.R, (a, i) => [i % 2 ? stone() : tint(stone(), .25)]); floor(sc, W, (x, z, r) => this.seen(x, z, r)); for (const e of W.walls) if (!e.k && this.seen(e.x, e.z, 3)) drawWall(sc, e);
     g.ids.forEach((id, i) => {
       const [x, z] = W.home[i]; if (!this.seen(x, z, 4)) return; const col = this.col(id), n = Math.min(72, Math.max(0, g.scores[id] ?? 0)), hot = id === g.id && now - this.alarm < 500 && now % 240 < 120; sc.put('cyl', x, .01, z, HOME * 2, .1, HOME * 2, hot ? WHITE : col, { b: .05 }); sc.put('cyl', x, .06, z, HOME * 1.72, .09, HOME * 1.72, tint(col, T.dark ? -.35 : .62), { b: .04 });
       for (let j = 0; j < n; j++) { const q = j % 9, lv = j / 9 | 0, u = q ? (q - 1) / 8 * TAU + .2 : 0, r = q ? .86 : 0; sc.put('cyl', x + Math.cos(u) * r + Math.sin(j * 7.1) * .03, .14 + lv * .17, z + Math.sin(u) * r + Math.cos(j * 5.3) * .03, .68, .16, .68, (lv + q) % 2 ? COIN : GOLD, { b: .04 }); }

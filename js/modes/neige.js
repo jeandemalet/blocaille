@@ -9,7 +9,7 @@ import { seatsOf } from './cogne.js';
  * On pousse sa boule, elle grossit en roulant. Elle bouscule ce qu'elle touche, et l'éclair la lance. Le plateau n'a pas de bord. */
 const BIG = 1.55, LOW = .34, r2 = v => Math.round(v * 100) / 100;
 class Snow extends World {
-  constructor(n, k, seed) { const R = 8.2 + n * 1.05; super({ R, sol: ground(seed, R, seatsOf(n, R * .62), SNOW), fall: true, acc: 17 * k.fast, v: 7.2 * k.fast, bump: .7 }); this.B = new Map(); this.G = new Map(); this.k = k.fast; this.bid = 0; }
+  constructor(n, k, seed) { const R = 8.2 + n * 1.05; super({ R, sol: ground(seed, R, seatsOf(n, R * .62), SNOW), moods: ['vite', 'nuit'], fall: true, acc: 17 * k.fast, v: 7.2 * k.fast, bump: .7 }); this.B = new Map(); this.G = new Map(); this.k = k.fast; this.bid = 0; }
   pace(b) { return this.v * (1 - .16 * b.q); }
   /** Centre de la boule qu'on pousse. */
   tip(b) { const d = b.r + b.q * .86; return { x: b.x + Math.cos(b.dir) * d, z: b.z + Math.sin(b.dir) * d }; }
@@ -30,7 +30,7 @@ class Snow extends World {
 }
 const base = {
   id: 'neige', name: 'Boule de neige', arena: true, referee: true, cat: 'arenes',
-  how: 'Ta boule grossit tant que tu avances. Pousse les autres avec, ou lance-la avec l\'éclair : plus elle est grosse, plus elle envoie loin. Deux boules qui se rencontrent se cassent, la plus grosse gagne. Toucher rapporte un point, faire tomber trois. Le flocon donne tout de suite une boule géante.',
+  how: 'Ta boule grossit tant que tu avances. Pousse les autres avec, ou lance-la avec l\'éclair : plus elle est grosse, plus elle envoie loin. Deux boules qui se rencontrent se cassent, la plus grosse gagne. Toucher rapporte un point, faire tomber trois. Le flocon donne tout de suite une boule géante. Le terrain change à chaque partie.',
   art: O(15, 11, 8, 'L') + '<circle cx="12.6" cy="8.4" r="2.2" fill="#fff"/>' + P('M1.500 13H7.500V21.500H1.500Z', 'R') + L('M10 21.500H22.500', 'K', 2.2),
   server(s, k) {
     const W = new Snow(s.ids.length, k, s.seed); W.law = true; let next = 9, gid = 0; const J = judge(s, k, W, {

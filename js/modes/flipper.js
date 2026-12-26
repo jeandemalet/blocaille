@@ -76,7 +76,7 @@ class Pinball extends Stand {
 }
 export const flipper = stand({
   id: 'flipper', name: 'Flipper', secs: 80, trio: true, rule: 'Un pouce par batteur. Garde la balle en jeu et vise les cibles.',
-  how: 'Appuie à gauche ou à droite pour lever le batteur. Les gros plots valent deux, les cibles orange trois. Les six cibles touchées ajoutent une balle et bloquent un batteur chez un autre. Les trois couloirs du haut doublent tes points. Une balle perdue fait perdre du temps, jamais la partie.',
+  how: 'Appuie à gauche ou à droite pour lever le batteur. Les gros plots valent deux, les cibles orange trois. Les six cibles touchées ajoutent une balle et bloquent un batteur chez un autre. Les trois couloirs du haut doublent tes points. Une balle perdue fait perdre du temps, jamais la partie. La table change à chaque partie.',
   art: O(12, 6.500, 4.6, 'B') + O(12, 6.500, 2, 'Y') + L('M4 15.500L10 19.500', 'R', 3.6) + L('M20 15.500L14 19.500', 'R', 3.6) + O(17.5, 11.500, 1.9, 'K'), demo: booth(Table, Pinball, { seed: 4, from: 3, secs: 8, top: 33, zoom: .8, left: -12.5 }),
 }, Table, Pinball);
 export { Table };
