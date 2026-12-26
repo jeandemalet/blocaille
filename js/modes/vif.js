@@ -12,10 +12,10 @@ const TAU = Math.PI * 2, hyp = Math.hypot;
  * make(r, k) ; good(q, a) ; solve(q, r) ; play(c, q, t, v) dans un cadre de size(lie) unités ; hit(q, x, y, v) la réponse touchée, ou n boutons dessinés par lab(c, q, i, s). */
 export const vif = G => ({
   id: G.id, name: G.name, rule: G.rule, how: G.how, art: G.art, demo: G.demo, cat: G.cat ?? 'oeil', trio: G.trio, secs: G.secs ?? 75, referee: true,
-  server: buzzer(G.make, G.good, { gap: G.gap ?? 1.5, max: G.max ?? 22 }), client: g => new Vif(g, G), bot: buzzBot(G.make, G.solve, G.slow, G.fast, { hard: G.hard, hold: G.hold }),
+  server: buzzer(G.make, G.good, { gap: G.gap ?? 1.5, max: G.max ?? 22, pts: G.pts }), client: g => new Vif(g, G), bot: buzzBot(G.make, G.solve, G.slow, G.fast, { hard: G.hard, hold: G.hold }),
 });
 export class Vif extends Buzz {
-  constructor(g, G) { super(g, G.make, G.good, { stun: 1600 }); this.G = G; this.pick = []; }
+  constructor(g, G) { super(g, G.make, G.good, { stun: G.stun ?? 1600 }); this.G = G; this.pick = []; }
   get age() { return (performance.now() - this.t) / 1000; }
   fresh() { this.pick = []; this.no = null; this.st = {}; }
   place() {
