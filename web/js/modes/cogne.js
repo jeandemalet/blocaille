@@ -1,17 +1,26 @@
-import { rng, mix } from '../core/util.js';
+import { rng, mix, sac } from '../core/util.js';
 import { chord } from '../core/audio.js';
 import { q as Q, o as O, p as P, l as L } from '../core/art.js';
 import { World, Ring, judge, pilot, reel, hero, group, craft, aim, dist, kinds, seat, turn, tint, TAU, T, COL, SLOT, clamp, lerp } from '../core/ring.js';
 import { rgb, tilt } from '../core/gl.js';
-import { ground, floor, ALL, FLAT } from '../core/sol.js';
+import { ground, floor, ALL, FLAT, SOFT } from '../core/sol.js';
 
 // Des arènes où l'on se bouscule : toupies, couronne, ballon, chars.
 const ONE = { fast: 1, one: false }, GOLD = rgb('#E4AF33'), STEEL = rgb('#8D95A2'), DARK = rgb('#2B2F37'), WHITE = [1, 1, 1];
 export const stone = () => rgb(T.dark ? '#4A515D' : '#B9BFC9');
 export const solo = m => ({ arena: true, referee: true, cat: 'arenes', trio: true, ...m, server: s => m.server(s, ONE), client: g => m.client(g, ONE), bot: b => m.bot(b, ONE) });
 /** Des obstacles tirés de la graine, loin des départs et du centre. */
+/** Les plans : une couronne, une croix, des couloirs, quatre gros blocs, un quadrillage, deux couronnes. Ce qui ne tient pas saute, et le hasard remplit le reste. */
+const PLANS = [
+  () => [], (r, R) => { const m = 5 + r.int(4), a = r() * TAU, d = R * r.range(.46, .58); return Array.from({ length: m }, (_, i) => { const w = a + i / m * TAU, x = Math.cos(w) * d, z = Math.sin(w) * d; return i % 2 && m % 2 === 0 ? { x, z, w: 2, h: 2 } : { x, z, r: .9 }; }); },
+  (r, R) => { const L = R * r.range(.3, .42), d = R * .28 + L / 2; return [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([x, z]) => ({ x: x * d, z: z * d, w: x ? L : 1.3, h: x ? 1.3 : L })); },
+  (r, R) => { const o = r() < .5, l = []; for (const [k, v] of [[-.5, .3], [-.5, -.3], [0, .62], [0, 0], [0, -.62], [.5, .3], [.5, -.3]]) { const L = r.range(2.6, 4.2), q = { x: v * R, z: k * R, w: L, h: 1.2 }; l.push(o ? q : { x: q.z, z: q.x, w: q.h, h: q.w }); } return l; },
+  (r, R) => { const s = r.range(2.8, 3.8), d = R * r.range(.36, .46); return [[1, 1], [1, -1], [-1, 1], [-1, -1]].map(([x, z]) => ({ x: x * d, z: z * d, w: s, h: s })); },
+  (r, R) => { const g = r.range(4, 5), l = []; for (let i = -3; i < 4; i++) for (let j = -3; j < 4; j++) l.push({ x: (i + (j & 1) / 2) * g, z: j * g * .87, r: .75 }); return r.shuffle(l); },
+  (r, R) => [[.36, 3, 1.1], [.72, 7, .85]].flatMap(([d, m, q]) => { const a = r() * TAU; return Array.from({ length: m }, (_, i) => ({ x: Math.cos(a + i / m * TAU) * d * R, z: Math.sin(a + i / m * TAU) * d * R, r: q })); }),
+];
 export const blocksOf = (seed, R, n, seats, { min = 1.6, max = 3, mid = 3.2, pillar = .4, far = 3.4 } = {}) => {
-  const r = rng(mix(seed, 6100)), l = []; for (let i = 0; i < 400 && l.length < n; i++) { const a = r() * TAU, d = Math.sqrt(r()) * (R - 2.4), x = Math.cos(a) * d, z = Math.sin(a) * d, o = r() < pillar ? { x, z, r: r.range(min * .45, max * .38) } : { x, z, w: r.range(min, max), h: r.range(min, max) }, s = o.r ?? Math.hypot(o.w, o.h) / 2; if (d < mid + s || d > R - s - 1.7 || seats.some(([X, Z]) => Math.hypot(X - x, Z - z) < far + s) || l.some(e => Math.hypot(e.x - x, e.z - z) < s + e.s + 1.9)) continue; l.push(Object.assign(o, { s, c: 1 + r.int(7), y: r.range(.8, 1.5) })); } return l;
+  const r = rng(mix(seed, 6100)), l = [], plan = sac(seed, PLANS, 1, 47)[0](r, R); for (let i = 0; i < 400 + plan.length && l.length < Math.max(n, i < plan.length ? n + 3 : 0); i++) { const a = r() * TAU, q = Math.sqrt(r()) * (R - 2.4), o = plan[i] ?? (r() < pillar ? { x: Math.cos(a) * q, z: Math.sin(a) * q, r: r.range(min * .45, max * .38) } : { x: Math.cos(a) * q, z: Math.sin(a) * q, w: r.range(min, max), h: r.range(min, max) }), { x, z } = o, d = Math.hypot(x, z), s = o.r ?? Math.hypot(o.w, o.h) / 2; if (d < mid + s || d > R - s - 1.7 || seats.some(([X, Z]) => Math.hypot(X - x, Z - z) < far + s) || l.some(e => Math.hypot(e.x - x, e.z - z) < s + e.s + 1.9)) continue; l.push(Object.assign(o, { s, c: 1 + r.int(7), y: r.range(.8, 1.5) })); } return l;
 };
 export const seatsOf = (n, R) => Array.from({ length: n }, (_, i) => seat(n, i, R));
 /** Un mur du décor, en trame s'il cache quelqu'un. */
@@ -68,7 +77,7 @@ class Tops extends Ring {
 
 /* ---------- Couronne ----------
  * Celui qui la porte marque ; un choc suffit pour la prendre. */
-const realm = (seed, n) => { const R = 11.5 + n * 1.1; return Object.assign(new World({ R, acc: 36, v: 8, bump: .9, dash: 9, cool: 1.8, walls: blocksOf(seed, R, 7 + n, seatsOf(n, R * .62)) }), { pace(b) { return b.king ? this.v * .9 : this.v; } }); };
+const realm = (seed, n) => { const R = 11.5 + n * 1.1, home = seatsOf(n, R * .62), walls = blocksOf(seed, R, 6 + n, home); return Object.assign(new World({ R, acc: 36, v: 8, bump: .9, dash: 9, cool: 1.8, walls, sol: ground(seed, R, home, SOFT, { walls }) }), { pace(b) { return b.king ? this.v * .9 : this.v; } }); };
 export const couronne = solo({
   id: 'couronne', name: 'Couronne', secs: 75, rule: 'Garde la couronne sur ta tête. Un choc, et elle change de porteur.',
   how: 'La couronne rapporte deux points par seconde à qui la porte. Touche le porteur pour la lui prendre, l\'éclair te fait bondir. Avec elle, tu cours un peu moins vite.',
@@ -92,7 +101,7 @@ class Crown extends Ring {
   constructor(g, k) { super(g, k, realm(g.seed, g.ids.length), true); this.who = null; this.at = [0, 0]; this.pos = null; }
   hear(d, now) { const g = this.g; if (d.c === undefined) return; const was = this.who; this.who = d.c; if (d.at) this.at = d.at; for (const b of this.W.b.values()) b.king = b.id === d.c; this.ch = now; if (d.c === g.id) { chord(3, 6, .9); g.buzz('heavy'); g.fx.text(g.W / 2, g.area.y + g.area.h * .3, 'Garde-la !', { size: 30, color: COL[3] }); } else if (was === g.id) { g.sfx('steal'); g.buzz('twice'); g.fx.shake(10); } else if (d.c !== null) g.sfx('pick', { vol: .5 }); }
   draw(c, dt, t) {
-    this.run(dt, t); const w = this.view, { sc, W, g } = this, now = performance.now(); this.shoot(w.x, w.z, 12.4, dt); fence(sc, this.R, (a, i) => [i % 2 ? stone() : tint(stone(), .25)]); for (const e of W.walls) if (this.seen(e.x, e.z, 2)) drawWall(sc, e);
+    this.run(dt, t); const w = this.view, { sc, W, g } = this, now = performance.now(); this.shoot(w.x, w.z, 12.4, dt); fence(sc, this.R, (a, i) => [i % 2 ? stone() : tint(stone(), .25)]); floor(sc, W, (x, z, r) => this.seen(x, z, r)); for (const e of W.walls) if (!e.k && this.seen(e.x, e.z, 2)) drawWall(sc, e);
     for (const b of W.l) { hero(sc, b.x, 0, b.z, b.dir, this.col(b.id), { s: 1.35, run: Math.hypot(b.vx, b.vz) / 7, t: W.t + b.id, dim: this.dim(b), squash: b.hot > 0 ? 1 : 0 }); this.name(b.id, b.x, b.king ? 2.9 : 2, b.z); }
     const o = this.who === null ? { x: this.at[0], z: this.at[1], y: .25 } : { ...(({ x, z }) => ({ x, z }))(W.b.get(this.who) ?? { x: 0, z: 0 }), y: 1.42 }, k = Math.min(1, dt * 16); this.pos ??= { ...o }; for (const e of ['x', 'y', 'z']) this.pos[e] = lerp(this.pos[e], o[e], k); const p = this.pos, up = p.y + Math.sin(now / 240) * .07 + Math.max(0, 1 - (now - (this.ch ?? 0)) / 260) * .6, sp = now / 900;
     sc.put('cyl', p.x, up, p.z, 1.02, .24, 1.02, GOLD, { b: .05, pat: 5 }); for (let i = 0; i < 5; i++) { const a = sp + i / 5 * TAU; sc.put('cone', p.x + Math.cos(a) * .42, up + .2, p.z + Math.sin(a) * .42, .32, .44, .32, GOLD, { b: 0, pat: 5 }); sc.put('ball', p.x + Math.cos(a) * .42, up + .56, p.z + Math.sin(a) * .42, .16, .16, .16, rgb(COL[1]), { b: 0, pat: 5 }); }

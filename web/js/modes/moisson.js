@@ -25,10 +25,10 @@ class Field {
 class Farm extends World {
   drive(b, dt) { const d = b.a === null ? 0 : turn(b.dir, b.a), q = b.lv ?? 0; b.dir += clamp(d, -(4.6 - q * .35) * dt, (4.6 - q * .35) * dt); const v = b.a === null ? 0 : this.v * (b.hot > 0 ? 2.1 : 1), k = Math.min(1, dt * (b.hot > 0 ? 9 : 5)); b.vx += (Math.cos(b.dir) * v - b.vx) * k; b.vz += (Math.sin(b.dir) * v - b.vz) * k; }
 }
-const farm = n => new Farm({ R: 13 + n * 1.6, v: 6.6, bump: .7, dash: 5, cool: 2.4 });
+const farm = n => new Farm({ R: 13 + n * 1.6, v: 6.6, bump: .7, moods: ['vite', 'choc', 'eclair', 'nuit'], dash: 5, cool: 2.4 });
 export const moisson = solo({
   id: 'moisson', name: 'Moisson', secs: 80, rule: 'Fauche le champ, puis ramasse les bottes avant les autres.',
-  how: 'Ta machine laisse une botte derrière elle chaque fois qu\'elle est pleine. Une botte vaut un point, une dorée trois, et n\'importe qui peut la prendre. Toutes les sept bottes, ta barre s\'élargit. L\'éclair te lance : celui que tu percutes perd deux bottes.',
+  how: 'Ta machine laisse une botte derrière elle chaque fois qu\'elle est pleine. Une botte vaut un point, une dorée trois, et n\'importe qui peut la prendre. Toutes les sept bottes, ta barre s\'élargit. L\'éclair te lance : celui que tu percutes perd deux bottes. Le champ change à chaque partie.',
   art: L('M5 13V4M5 6L2.800 4M5 6L7.200 4M5 9.500L2.800 7.500M5 9.500L7.200 7.500M11 13V4M11 6L8.800 4M11 6L13.200 4M11 9.500L8.800 7.500M11 9.500L13.200 7.500', 'Y', 1.7) + Q(13, 11, 9, 'O', 2) + L('M16 11V20M19 11V20', 'R', 1.4) + L('M2 21.500H22', 'G', 1.8), demo: reel(() => moisson, { n: 4, span: 10, seed: 10 }),
   server(s, k) {
     const n = s.ids.length, W = farm(n), F = new Field(W.R, s.seed), B = new Map(); let no = 0; const drop = (x, z, v, t) => { const d = Math.hypot(x, z), m = W.R - 1; if (d > m) { x *= m / d; z *= m / d; } B.set(++no, { x, z, v, t: W.t + t }); return [no, r2(x), r2(z), v]; }; return judge(s, k, W, {

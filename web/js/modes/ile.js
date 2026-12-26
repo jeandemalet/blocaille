@@ -36,7 +36,7 @@ const crowd = n => Math.max(8, n + 3);
 const isle = (seed, n) => {
   const N = crowd(n), R = 20 + N * .4, r = rng(mix(seed, 4400)), seats = seatsOf(N, R * .72), walls = [], bush = [], a = r() * TAU, d = r() * R * .45, all = [], add = (s, gap, o) => { for (let i = 0; i < 60; i++) { const a = r() * TAU, d = Math.sqrt(r()) * (R - s - .8), x = Math.cos(a) * d, z = Math.sin(a) * d; if (seats.some(([X, Z]) => Math.hypot(X - x, Z - z) < s + 1.7) || all.some(e => Math.hypot(e.x - x, e.z - z) < e.s + s + gap)) continue; const e = { x, z, s, ...o }; all.push(e); return e; } };
   for (let i = 0; i < 6; i++) { const w = r.range(2.8, 4.4), h = r.range(2.6, 3.8), e = add(Math.hypot(w, h) / 2, 1.5, { w, h, y: 1.7, c: [1, 2, 3, 4, 6, 7][i], kind: 'house' }); if (e) walls.push(e); } for (let i = 0; i < 9; i++) { const q = r.range(.7, 1.2), e = add(q, 1.4, { r: q, y: q * 1.2, kind: 'rock' }); if (e) walls.push(e); } for (let i = 0; i < 12; i++) { const q = r.range(1.25, 1.75), e = add(q, .3, { r: q }); if (e) bush.push(e); } for (let i = 0; i < 16; i++) { const e = add(.42, 1.3, { r: .42, y: 2, big: r.range(.85, 1.25), kind: 'tree' }); if (e) walls.push(e); }
-  return Object.assign(new Isle({ R, acc: 42, v: 5.7, bump: .3, dash: 8.5, cool: 2, lives: 3, walls }), { bush, goal: [Math.cos(a) * d, Math.sin(a) * d] });
+  return Object.assign(new Isle({ R, acc: 42, v: 5.7, bump: .3, moods: ['glisse', 'vite', 'eclair'], dash: 8.5, cool: 2, lives: 3, walls }), { bush, goal: [Math.cos(a) * d, Math.sin(a) * d] });
 };
 const fresh = () => ({ w: 0, hp: LIFE, sh: 0 }), body = () => ({ r: .66, ...fresh() }), more = b => [b.w, Math.ceil(b.hp), Math.ceil(b.sh)];
 /** La tête d'un robot, la même pour les sauvages de l'hôte. it : les objets par terre, m : sa mémoire. */

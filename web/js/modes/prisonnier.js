@@ -35,7 +35,7 @@ class Gym extends World {
     }
   }
 }
-const gym = (seed, n, k) => { const R = 9.4 + n * 1.05, W = new Gym({ R, lives: 5, fast: k.fast, acc: 46 * k.fast, v: 7.2 * k.fast, bump: .4, walls: blocksOf(seed, R, 2 + n, seatsOf(n, R * .62), { min: 1.5, max: 2.6, mid: 2.4, pillar: .6, far: 3 }) }); for (const w of W.walls) if (w.c === 7 || w.c === 1) w.c = 5; for (let i = 0, m = Math.max(2, Math.round(n * .75)); i < m; i++) { const a = i * TAU / m, d = R * .24; W.B.set(i + 1, { id: i + 1, who: null, by: null, hot: false, t: 9, x: Math.cos(a) * d, z: Math.sin(a) * d, y: 0, vx: 0, vz: 0, vy: 0 }); } return W; };
+const gym = (seed, n, k) => { const R = 9.4 + n * 1.05, W = new Gym({ R, lives: 5, moods: ['glisse', 'vite', 'nuit'], fast: k.fast, acc: 46 * k.fast, v: 7.2 * k.fast, bump: .4, walls: blocksOf(seed, R, 2 + n, seatsOf(n, R * .62), { min: 1.5, max: 2.6, mid: 2.4, pillar: .6, far: 3 }) }); for (const w of W.walls) if (w.c === 7 || w.c === 1) w.c = 5; for (let i = 0, m = Math.max(2, Math.round(n * .75)); i < m; i++) { const a = i * TAU / m, d = R * .24; W.B.set(i + 1, { id: i + 1, who: null, by: null, hot: false, t: 9, x: Math.cos(a) * d, z: Math.sin(a) * d, y: 0, vx: 0, vz: 0, vy: 0 }); } return W; };
 const pack = o => [o.id, r2(o.x), r2(o.z), r2(o.vx), r2(o.vz), r2(o.y), r2(o.vy ?? 0)];
 /** Range dans le monde ce que raconte l'hôte ; pour les joueurs comme pour les robots. */
 const follow = (W, d) => {

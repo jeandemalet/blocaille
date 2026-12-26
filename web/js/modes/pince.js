@@ -2,7 +2,7 @@ import { chord } from '../core/audio.js';
 import { l as L, o as O, p as P } from '../core/art.js';
 import { World, Ring, judge, pilot, reel, hero, aim, dist, turn, tint, seat, TAU, T, COL, clamp, lerp } from '../core/ring.js';
 import { rgb, tilt } from '../core/gl.js';
-import { ease } from '../core/util.js';
+import { ease, rng, mix, sac } from '../core/util.js';
 import { fence, stone } from './cogne.js';
 
 /* ---------- La pince ----------
@@ -29,15 +29,18 @@ class Machine extends World {
     if (d.p) { const b = this.b.get(d.p[0]); if (b) b.q = 0; this.put(...d.p.slice(1)); } if (d.o) { const b = this.b.get(d.o[0]); if (b) b.q = 0; this.toys.delete(d.o[1]); } if (d.m) { const b = this.b.get(d.m[0]); if (b) b.st = STUN; this.toys.delete(d.m[1]); for (const q of d.m[2]) this.put(...q); } if (d.n || d.g || d.u || d.p || d.o || d.m) this.settle();
   }
 }
-const machine = ids => { const n = ids.length, W = new Machine({ R: 5.9 + n * .72, acc: 26, v: 6.4, bump: .8 }); W.fix = true; ids.forEach((id, i) => { const [x, z] = seat(n, i, W.R - HOLE - .35); W.pit.set(id, [x, z]); }); return W; };
+/** Le chargement de la machine : ce qui abonde cette fois-ci. */
+const LOADS = [{}, { 3: 2.6, 0: .7 }, { 1: 2.4, 0: .6 }, { 0: 2.2, 2: .6 }, { 5: 2.4, 3: 1.8 }, { 2: 2.6, 1: .6 }];
+/** Les trous font le tour de la machine, serrés d'un côté ou bien répartis selon la partie. */
+const machine = (ids, seed) => { const n = ids.length, W = new Machine({ R: 5.9 + n * .72, acc: 26, v: 6.4, bump: .8 }); W.fix = true; const r = rng(mix(seed, 4400)), a0 = r() * TAU, arc = n > 4 ? TAU : r.pick([TAU, TAU, TAU * .62]), order = r.shuffle([...ids]), D = (W.R - HOLE - .35) * (n < 5 ? r.pick([1, 1, .62]) : 1); order.forEach((id, i) => { const a = a0 + i / (arc < TAU ? Math.max(1, n - 1) : n) * arc; W.pit.set(id, [Math.cos(a) * D, Math.sin(a) * D]); }); return W; };
 const body = () => ({ r: .8, q: 0, c: 0, ct: 0, st: 0, push: 1 }), more = b => [b.c, r2(b.ct), b.push];
 
 export const pince = {
   id: 'pince', name: 'La pince', cat: 'arenes', secs: 90, arena: true, referee: true, trio: true, rule: 'Place ta pince, lâche-la, puis rapporte le jouet dans ton trou.',
-  how: 'Tous dans la même machine. Le bouton fait tomber la pince : si elle est bien centrée, elle tient ; trop au bord, le jouet glisse. Balle un point, canard deux, cube trois, gros ours cinq, diamant six. Rapporte ta prise dans le trou de ta couleur. Un bon coup de coude fait lâcher prise aux autres. La bombe coûte deux points et assomme ta pince.',
+  how: 'Tous dans la même machine. Le bouton fait tomber la pince : si elle est bien centrée, elle tient ; trop au bord, le jouet glisse. Balle un point, canard deux, cube trois, gros ours cinq, diamant six. Rapporte ta prise dans le trou de ta couleur. Un bon coup de coude fait lâcher prise aux autres. La bombe coûte deux points et assomme ta pince. Les trous et les jouets changent à chaque partie.',
   art: L('M12 1V6', 'K', 2.200) + P('M8 5.500H16V8.500H8Z', 'R') + L('M9 8.500L5 12.500L8 17M15 8.500L19 12.500L16 17', 'K', 2.200) + O(12, 18.500, 4, 'Y'),
   server(s) {
-    const W = machine(s.ids), n = s.ids.length, want = 24 + n * 9, bag = TOY.flatMap((e, k) => Array(Math.round(e.f * 2)).fill(k)); let id = 0, next = 0, gem = 9; const tell = d => { s.all(d); W.apply(d); };
+    const W = machine(s.ids, s.seed), n = s.ids.length, want = 24 + n * 9, load = sac(s.seed, LOADS, 1)[0], bag = TOY.flatMap((e, k) => Array(Math.round(e.f * 2 * (load[k] ?? 1))).fill(k)); let id = 0, next = 0, gem = 9; const tell = d => { s.all(d); W.apply(d); };
     const some = (m, k) => { const l = []; for (let i = 0; i < m; i++) { const kind = k ?? s.rng.pick(bag), a = s.rng() * TAU, d = (W.R - 1) * Math.sqrt(s.rng()) * (.55 + s.rng() * .45), [x, z] = W.fit(Math.cos(a) * d, Math.sin(a) * d, TOY[kind].r); l.push([++id, kind, x, z]); } tell({ n: l }); };
     const loose = b => { const q = b.q; if (!q) return; const e = W.toys.get(q); b.q = 0; if (e) tell({ p: [b.id, q, ...W.fit(b.x, b.z, TOY[e.k].r)] }); };
     return judge(s, K, W, {
@@ -52,7 +55,7 @@ export const pince = {
   },
   client: g => new Cabin(g),
   bot(b) {
-    const W = machine(b.ids); let goal = null, till = 0, rest = 0, side = 1; const [hx, hz] = W.pit.get(b.id), home = { x: hx, z: hz }; return pilot(b, K, W, (me, l, t) => {
+    const W = machine(b.ids, b.seed); let goal = null, till = 0, rest = 0, side = 1; const [hx, hz] = W.pit.get(b.id), home = { x: hx, z: hz }; return pilot(b, K, W, (me, l, t) => {
       W.t = t; const go = (to, k = 0) => { const d = dist(me, to), a = aim(me, to, k), v = Math.hypot(me.vx, me.vz); return [d, d < .12 + v * v / 52 ? null : a]; };
       if (me.c || t < rest) return [null, 0]; if (me.q) { let [, a] = go(home); const foe = l.find(o => dist(me, o) < 2.6 && a !== null && Math.abs(turn(a, aim(me, o))) < .8); if (foe) { if (b.rng() < .05) side = -side; a += side * .9; } return [a, 0]; }
       const rich = l.filter(o => o.q && dist(me, o) < 3.4).sort((x, y) => dist(me, x) - dist(me, y))[0]; if (rich && b.level > .3 && (Math.floor(t / 3) + b.id) % 3 === 0) return [aim(me, rich, .18), 0];
@@ -65,7 +68,7 @@ pince.demo = reel(() => pince, { span: 9.4, seed: 5, n: 4, secs: 9 });
 
 const DUCK = rgb('#F2C230'), BEAK = rgb('#DE7B34'), BEAR = rgb('#A06F42'), ICE = rgb('#4B9AB3'), DARK = [.12, .13, .16], STEEL = [.62, .65, .72], HUES = [1, 2, 5, 4, 6].map(i => rgb(COL[i]));
 class Cabin extends Ring {
-  constructor(g) { super(g, K, machine(g.ids), true); this.fallen = []; }
+  constructor(g) { super(g, K, machine(g.ids, g.seed), true); this.fallen = []; }
   body() { return body(); } born(b) { Object.assign(b, body()); } more(b, m) { if (b.id !== this.g.id) [b.c, b.ct, b.push] = m; }
   /** Comme les autres arènes, mais le pouce donne aussi l'allure. */
   input() {

@@ -1,7 +1,7 @@
 // Arènes où l'on se cogne : des corps ronds qui glissent, se heurtent, tombent.
 // L'hôte tient le vrai monde ; chaque téléphone fait tourner le même et se recale en douceur, si bien qu'un choc se sent tout de suite.
-import { T, COL, SLOT, text } from './theme.js';
-import { clamp, lerp, rng, mix } from './util.js';
+import { T, COL, SLOT, text, rrect } from './theme.js';
+import { clamp, lerp, rng, mix, sac, ease } from './util.js';
 import { Arena, kinds, radius, seat, turn, tint, TAU } from '../modes/arena.js';
 import { spots } from './sol.js';
 
@@ -43,11 +43,25 @@ export class World {
   /** Un endroit libre, loin des autres. */
   spot(r, m = 1.2, R = this.R - m) { let best = [0, 0], top = -1; const l = this.l; for (let i = 0; i < 30; i++) { const a = r() * TAU, d = Math.sqrt(r()) * R, x = Math.cos(a) * d, z = Math.sin(a) * d; if (!this.open(x, z, m)) continue; const q = Math.min(20, ...l.map(b => Math.hypot(b.x - x, b.z - z))); if (q > top) { top = q; best = [x, z]; } } return best; }
 }
+/* ---------- L'humeur ----------
+ * Une manche sur deux, quelque chose change dans l'arène. Jamais la première fois qu'on y joue. */
+const MOODS = {
+  glisse: ['Cette fois, ça glisse', 5, W => { W.acc *= .36; }, W => W.acc > 25],
+  vite: ['Cette fois, tout va plus vite', 1, W => { W.v *= 1.24; W.acc *= 1.2; }, (W, k) => !(k?.fast > 1)],
+  choc: ['Cette fois, les chocs envoient loin', 7, W => { W.bump = W.bump * 1.5 + .5; }, W => W.dash > 1],
+  eclair: ['Cette fois, l\'éclair revient tout de suite', 3, W => { W.cool *= .42; }, W => W.dash > 1],
+  nuit: ['Cette fois, il fait nuit', 6, () => { }, () => true],
+};
+/** W.moods : ce que cette arène accepte. Le même tirage sur tous les téléphones, puisqu'il vient de la graine. */
+export function mood(W, seed, k) {
+  const ok = Object.keys(MOODS).filter(m => (W.moods ?? (W.dash > 1 ? Object.keys(MOODS) : [])).includes(m) && MOODS[m][3](W, k)); if (!ok.length || seed < 256 || !(seed & 255)) return;
+  const m = sac(seed, [...ok, ...ok.map(() => null)], 1, 91)[0]; if (m) { W.mood = m; MOODS[m][2](W); }
+}
 const r2 = v => Math.round(v * 100) / 100;
 export const SAFE = 1.6, WAIT = 2.2, LIVES = 3;
 /** L'arbitre d'une arène. h : seat(id), body(id), dead(id, by), hit(a, b, v), tick(t, dt), on(id, d), more(b) ajouté à l'état. */
 export function judge(s, k, W, h = {}) {
-  const n = s.ids.length, R0 = W.R, seats = s.rng.shuffle(s.ids.map((_, i) => i)); let old = 0, say = 0;
+  mood(W, s.seed, k); const n = s.ids.length, R0 = W.R, seats = s.rng.shuffle(s.ids.map((_, i) => i)); let old = 0, say = 0;
   const J = {
     birth(id, first) { const i = s.ids.indexOf(id), [x, z] = first ? h.seat?.(id, i, seats[i]) ?? seat(n, seats[i], W.R * .62) : h.spot?.(id) ?? W.spot(s.rng), a = Math.atan2(-z, -x), b = W.b.get(id) ?? W.add(id, x, z, h.body?.(id)); Object.assign(b, { x, z, vx: 0, vz: 0, dir: a, on: true, cd: 0, hot: 0, by: null, safe: W.t + SAFE, ...h.fresh?.(b) }); s.all({ b: [id, r2(x), r2(z), r2(a)], ...h.born?.(b) }); },
     kill(id, by = null, why) { const b = W.b.get(id); if (!b?.on) return; b.on = false; const at = Math.round(s.now() + WAIT * 1000), left = k.one ? b.left = (b.left ?? W.lives ?? LIVES) - 1 : 9; s.all({ x: id, by, at, why, left }); h.dead?.(id, by, b); if (!left) s.out(id); else s.after(WAIT, () => s.alive().includes(id) && J.birth(id)); },
@@ -64,7 +78,7 @@ export function judge(s, k, W, h = {}) {
 }
 /** Un robot d'arène : il voit les états de l'hôte et rend [cap ou null, bouton]. think(me, autres, t, b). */
 export const pilot = (b, k, W, think, h = {}) => {
-  let next = 0, last = ''; const R0 = W.R; return {
+  mood(W, b.seed, k); let next = 0, last = ''; const R0 = W.R; return {
     on(_, d) { if (d.b) { const [id, x, z, a] = d.b, o = W.b.get(id) ?? W.add(id, x, z); Object.assign(o, { x, z, dir: a, vx: 0, vz: 0, on: true, born: b.t() }); } if (d.s) for (const [id, x, z, vx, vz, a, f, ...m] of d.s.slice(1)) { const o = W.b.get(id) ?? W.add(id, x, z); Object.assign(o, { x, z, vx, vz, f, on: true }); if (a !== null) o.dir = a; h.more?.(o, m); } if (d.x !== undefined && W.b.has(d.x)) W.b.get(d.x).on = false; h.on?.(d, W); },
     tick(t) { const me = W.b.get(b.id); if (!W.fix) W.R = radius(k, R0, t); if (t < next || !b.live() || !me?.on) return; next = t + (h.pace ?? .11 + (1 - b.level) * .16); const l = think(me, W.l.filter(o => o !== me), t, b); if (!l) return; let [a, f] = l; if (!h.raw && !f && b.rng() < (.9 - b.level) * .22) a = null; if (a !== null) { if (!h.raw) { a = avoid(W, me, a); a += (b.rng() - .5) * (1 - b.level) * .5; } a = r2(a); } const s = a + '|' + (f ? 1 : 0); if (s !== last) { last = s; b.send({ i: [a, f ? 1 : 0] }); } },
   };
@@ -88,7 +102,7 @@ export function hero(sc, x, y, z, a, col, { s = 1, run = 0, t = 0, dim = 1, squa
 }
 
 export class Ring extends Arena {
-  constructor(g, k, W, boost) { super(g, k, W.R, boost); this.W = W; this.gone = []; this.last = ''; this.say = 0; this.wait = 0; const v = W.lives ?? LIVES; if (k.one && v > 1) g.lives = { n: v, max: v }; }
+  constructor(g, k, W, boost) { super(g, k, W.R, boost); this.W = W; mood(W, g.seed, k); if (this.th) this.th.night = W.mood === 'nuit'; this.gone = []; this.last = ''; this.say = 0; this.wait = 0; const v = W.lives ?? LIVES; if (k.one && v > 1) g.lives = { n: v, max: v }; }
   get me() { return this.W.b.get(this.g.id); }
   on(_, d) {
     const { g, W } = this, now = performance.now(); if (d.b) { const [id, x, z, a] = d.b, b = W.b.get(id) ?? W.add(id, x, z, this.body?.(id)); Object.assign(b, { x, z, vx: 0, vz: 0, dir: a, on: true, by: null, cd: 0, hot: 0, birth: now, safe: W.t + SAFE }); this.born?.(b, d); if (id === g.id) { this.last = ''; if (g.t() > 0) { g.sfx('join', { vol: .7 }); this.cam = null; } } }
@@ -116,7 +130,12 @@ export class Ring extends Arena {
   /** Ceux qui tombent. draw(corps, hauteur, avance, inclinaison). */
   falls(dt, draw) { const now = performance.now(); this.gone = this.gone.filter(b => now - b.t < 900); for (const b of this.gone) { const u = (now - b.t) / 900; b.x += b.vx * dt; b.z += b.vz * dt; draw(b, -u * u * 14 + u * 1.5, u); } }
   dots() { return this.W.l.filter(b => b.id < 90).map(b => [b.id, b.x, b.z, 4]); }
-  end(c, dots = this.dots(), under) { const g = this.g, m = this.me; this.finish(c); if (this.demo) return; const sol = this.W.pads.length || this.W.walls.some(w => w.k); this.map(c, dots, sol ? (x, y, r) => { spots(c, this.W, x, y, r / this.R0); under?.(x, y, r); } : under); this.th.draw(c, !m || m.cd <= 0); if (m && !m.on && this.wait) this.back(c, this.by, this.wait); }
+  /** La nuit : on ne voit que ce qui est près de soi. */
+  veil(c) { if (this.W.mood !== 'nuit' || this.demo) return; const g = this.g, w = this.view, p = this.sc.spot(w.x, .4, w.z), q = this.sc.spot(w.x + 5.6, .4, w.z), R = Math.max(90, Math.hypot(q.x - p.x, q.y - p.y)), f = c.createRadialGradient(p.x, p.y, R * .45, p.x, p.y, R), n = T.dark ? '#050608' : '#1B1E26'; f.addColorStop(0, n + '00'); f.addColorStop(.7, n + 'B0'); f.addColorStop(1, n + 'F4'); c.fillStyle = f; c.fillRect(-20, -20, g.W + 40, g.H + 40); }
+  unlit(x, z) { return this.W.mood === 'nuit' && !this.demo && Math.hypot(x - this.view.x, z - this.view.z) > 5; }
+  /** Ce qui change cette fois, dit au départ. */
+  moodily(c) { const m = MOODS[this.W.mood], g = this.g, t = g.t(); if (!m || t > 3.4) return; const u = ease.out(clamp((t + 3.2) / .35, 0, 1)) * clamp((3.4 - t) / .3, 0, 1); if (u <= 0) return; if (!this.told) { this.told = true; g.sfx('join', { vol: .6, rate: .8 }); } c.font = '700 17px Lexend, sans-serif'; const w = Math.min(g.W - 24, c.measureText(m[0]).width + 34), x = g.W / 2, y = g.area.y + g.area.h * (g.land ? .16 : .2) - (1 - u) * 10; c.globalAlpha = u; c.fillStyle = COL[m[1]]; rrect(c, x - w / 2, y - 19, w, 38, 10); c.fill(); text(c, m[0], x, y + 1, 17, m[1] === 3 ? '#16181D' : '#fff', { w: 700, max: w - 20 }); c.globalAlpha = 1; }
+  end(c, dots = this.dots(), under) { const g = this.g, m = this.me; this.finish(c); if (this.demo) return; this.moodily(c); const sol = this.W.pads.length || this.W.walls.some(w => w.k); this.map(c, dots, sol ? (x, y, r) => { spots(c, this.W, x, y, r / this.R0); under?.(x, y, r); } : under); this.th.draw(c, !m || m.cd <= 0); if (m && !m.on && this.wait) this.back(c, this.by, this.wait); }
 }
 /** Vignette d'une arène : le vrai jeu, joué par des robots. mode() rend le jeu, n le nombre de joueurs, me celui qu'on suit. */
 export const reel = (mode, { n = 3, secs = 8, seed = 11, span = 0, from = .4 } = {}) => {

@@ -26,7 +26,7 @@ class Yard extends World {
     for (const o of l) { if (o === b || o.safe > this.t || b.safe > this.t) continue; const X = o.x - b.mx, Z = o.z - b.mz, D = Math.hypot(X, Z) || .01; if (D > big(b.q) + o.r * .92) continue; const v = ((b.mu - o.vx) * X + (b.mv - o.vz) * Z) / D, s = Math.hypot(b.mu - o.vx, b.mv - o.vz); if (s > HARD && v > 2) this.ev.push(['smash', b, o, s]); else if (v > 0) { o.vx += X / D * v * .5; o.vz += Z / D * v * .5; b.mu -= X / D * v; b.mv -= Z / D * v; } }
   }
 }
-const yard = (seed, n, k) => { const R = 11.5 + n * 1.3; return new Yard({ R, fast: k.fast, acc: 36 * k.fast, v: 7 * k.fast, bump: .5, walls: blocksOf(seed, R, 3 + n, seatsOf(n, R * .62), { min: 1.5, max: 2.5, mid: 2.2, pillar: 1, far: 3.6 }) }); };
+const yard = (seed, n, k) => { const R = 11.5 + n * 1.3; return new Yard({ R, moods: ['glisse', 'vite', 'nuit'], fast: k.fast, acc: 36 * k.fast, v: 7 * k.fast, bump: .5, walls: blocksOf(seed, R, 3 + n, seatsOf(n, R * .62), { min: 1.5, max: 2.5, mid: 2.2, pillar: 1, far: 3.6 }) }); };
 const base = {
   id: 'fleau', name: 'Fléau', arena: true, referee: true, trio: true, cat: 'arenes', how: 'Bouton tenu, la masse tourne deux secondes au plus. Relâché, elle part tout droit au bout de sa chaîne, puis revient. Un coup assez rapide fait perdre à l\'autre tous ses boulons, et s\'il n\'en a plus, il est sorti. Les boulons font aussi grossir ta masse et allongent la chaîne.',
   art: O(16.500, 7.500, 5.600, 'K') + L('M16.500 .8V14.200M9.800 7.500H23.200M11.800 2.800L21.200 12.200M21.200 2.800L11.800 12.200', 'K', 1.900) + L('M12.500 11.500L8 16', 'G', 2.200) + Q(1.500, 13.500, 9, 'R', 2),
