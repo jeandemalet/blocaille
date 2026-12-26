@@ -1,3 +1,4 @@
+import { SEUILS } from './core/medailles.js';
 import { VERSION, SITE, REPO } from './version.js';
 import { Stage } from './core/stage.js';
 import { colorOf, onColor, setTheme, setNight, COL } from './core/theme.js';
@@ -6,7 +7,7 @@ import { buzz, setHaptic } from './core/haptic.js';
 import { qr } from './core/qr.js';
 import { plural } from './core/util.js';
 import { icon, UI } from './icons.js';
-import { GAMES, THREE, CATS, byId, full, say } from './modes/index.js';
+import { GAMES, MODES, THREE, CATS, byId, full, say } from './modes/index.js';
 import { APTS, radar, best } from './modes/examen.js';
 import { how, demo } from './about.js';
 import { Game } from './game.js';
@@ -43,6 +44,9 @@ const WHY = { version: 'Vos versions sont différentes. Mettez le jeu à jour to
 
 /** Le score de ce jeu se compare-t-il d'une manche à l'autre ? */
 const md0 = m => m.secs > 0 && !m.last;
+/** Bronze, argent, or : le rang atteint par un score, et de quoi le montrer. */
+const METAL = ['Bronze', 'Argent', 'Or'], rang = (id, v) => (SEUILS[id] ?? []).filter(s => v >= s).length, mine = id => rang(id, store.get('best.' + id, 0)), medal = (k, on = true) => h('u.medal.m' + k + (on ? '' : '.off'), { html: UI.medal, title: METAL[k - 1] }), worn = id => { const k = mine(id); return k ? medal(k) : null; };
+const next = id => { const s = SEUILS[id], k = mine(id); return s && k < 3 ? `${METAL[k].toLowerCase()} à ${say(byId(id), s[k])}` : null; };
 
 class App {
   constructor() {
@@ -101,10 +105,11 @@ class App {
   /** Tous les jeux, montrés et expliqués ; un toucher lance une manche d'essai contre des robots. */
   games() {
     const go = m => () => { sfx('tap'); buzz('tick'); this.named(() => this.create(true, m)); };
-    const row = (m, i) => h('button.about', { id: 'j-' + (i ? m.id : m.fam.id), ariaLabel: 'Essayer ' + full(m), onclick: go(m) }, demo(m.id, 104, false, true), h('div', h('h3', m.label), h('p', how(m.id))), h('span.try', { html: UI.play }));
-    const land = f => h('div.land', { id: 'j-' + f.id }, h('button.about', { ariaLabel: 'Essayer ' + f.name, onclick: go(f.at[0]) }, demo(f.id, 104, false, true), h('div', h('h3', f.name), h('p', how(f.id))), h('span.try', { html: UI.play })), f.at.length > 1 && h('div.kinds', f.at.map(m => h('button', { ariaLabel: 'Essayer ' + full(m), onclick: go(m) }, m.label))));
+    const row = (m, i) => h('button.about', { id: 'j-' + (i ? m.id : m.fam.id), ariaLabel: 'Essayer ' + full(m), onclick: go(m) }, demo(m.id, 104, false, true), h('div', h('h3', m.label, worn(m.id)), h('p', how(m.id))), h('span.try', { html: UI.play }));
+    const land = f => h('div.land', { id: 'j-' + f.id }, h('button.about', { ariaLabel: 'Essayer ' + f.name, onclick: go(f.at[0]) }, demo(f.id, 104, false, true), h('div', h('h3', f.name), h('p', how(f.id))), h('span.try', { html: UI.play })), f.at.length > 1 && h('div.kinds', f.at.map(m => h('button', { ariaLabel: 'Essayer ' + full(m), onclick: go(m) }, m.label, worn(m.id)))));
     const seek = f => { const e = ui.querySelector('#j-' + f.id); e.scrollIntoView({ block: 'center' }); e.classList.add('here'); setTimeout(() => e.classList.remove('here'), 1400); };
-    return h('section.games', btn('Chercher un jeu', () => this.look(seek), '.hunt', UI.find), store.get('notes', []).length && btn('Les notes', () => { sfx('tap'); this.notes(); }, '.hunt', UI.star), CATS.flatMap(([id, name, say]) => [h('h2', name), h('p', say), h('div.list', GAMES.filter(f => f.cat === id).flatMap(f => f.at[0].arena ? land(f) : f.at.map(row)))]));
+    const won = [0, 0, 0, 0]; for (const m of MODES) won[mine(m.id)]++;
+    return h('section.games', btn('Chercher un jeu', () => this.look(seek), '.hunt', UI.find), won[1] + won[2] + won[3] > 0 && h('div.chest', { ariaLabel: 'Tes médailles' }, [3, 2, 1].map(k => h('span', medal(k, won[k] > 0), String(won[k])))), store.get('notes', []).length > 0 && btn('Les notes', () => { sfx('tap'); this.notes(); }, '.hunt', UI.star), CATS.flatMap(([id, name, say]) => [h('h2', name), h('p', say), h('div.list', GAMES.filter(f => f.cat === id).flatMap(f => f.at[0].arena ? land(f) : f.at.map(row)))]));
   }
   drawNear() {
     if (!this.near) return; const l = this.finder.list;
@@ -134,10 +139,11 @@ class App {
       h('div.bar', ico(UI.back, () => this.leaveAsk(), 'Quitter'), r.solo ? h('h2', 'Contre les robots') : [h('span.code', r.code), h('span', { style: 'flex:1' }), h('button.btn', { style: 'min-height:46px;flex:none', onclick: () => { sfx('tap'); this.invite(); } }, h('span', { html: UI.qr, style: 'width:22px;height:22px' }), 'Inviter')]),
       h('div.folk', folk, this.debt()), cats, h('div.modes', { onscroll: e => { this.top = e.target.scrollTop; } }, tiles),
       !cup && sel.fam.at.length > 1 && h('div.kinds', sel.fam.at.map(m => h('button' + (m === sel ? '.on' : ''), { onclick: () => { sfx('tap'); buzz('tick'); pick(m); } }, m.label, marks(v => v === m)))),
-      h('div.rule', cup ? `${r.cupN} jeux tirés au sort dans ${shelves.length > CATS.length - 1 && CATS.every(c => shelves.includes(c[0])) ? 'tous les rayons' : shelves.length > 1 ? 'ces rayons' : 'ce rayon'}, les points s'additionnent.` : [demo(sel.arena ? sel.fam.id : sel.id, 68), h('span', sel.rule + (sel.aim && r.players.length > 2 ? ' Touche la grille d\'un adversaire pour le viser.' : '') + (sel.min > r.players.length ? ' À trois ou plus.' : ''), store.get('best.' + sel.id) ? h('small', `Ton record : ${say(sel, store.get('best.' + sel.id))}`) : null), h('button.ico.heart' + (fav.includes(sel.fam.id) ? '.on' : '') + (this.beat ? '.beat' : ''), { html: UI.heart, ariaLabel: 'Préféré', ariaPressed: String(fav.includes(sel.fam.id)), onclick: () => { const on = fav.includes(sel.fam.id), l = on ? fav.filter(i => i !== sel.fam.id) : [sel.fam.id, ...fav]; store.set('fav', l); sfx(on ? 'tap' : 'pick'); buzz('click'); if (H) H.fav = l; const m = ui.querySelector('.modes'), y = m.scrollHeight - m.scrollTop; this.beat = !on; this.lobby(); this.beat = false; const n = ui.querySelector('.modes'); n.scrollTop = n.scrollHeight - y; } })]),
+      h('div.rule', cup ? `${r.cupN} jeux tirés au sort dans ${shelves.length > CATS.length - 1 && CATS.every(c => shelves.includes(c[0])) ? 'tous les rayons' : shelves.length > 1 ? 'ces rayons' : 'ce rayon'}, les points s'additionnent.` : [demo(sel.arena ? sel.fam.id : sel.id, 68), h('span', sel.rule + (sel.aim && r.players.length > 2 ? ' Touche la grille d\'un adversaire pour le viser.' : '') + (sel.min > r.players.length ? ' À trois ou plus.' : ''), store.get('best.' + sel.id) ? h('small', worn(sel.id), `Ton record : ${say(sel, store.get('best.' + sel.id))}` + (next(sel.id) ? ', ' + next(sel.id) : '')) : null), h('button.ico.heart' + (fav.includes(sel.fam.id) ? '.on' : '') + (this.beat ? '.beat' : ''), { html: UI.heart, ariaLabel: 'Préféré', ariaPressed: String(fav.includes(sel.fam.id)), onclick: () => { const on = fav.includes(sel.fam.id), l = on ? fav.filter(i => i !== sel.fam.id) : [sel.fam.id, ...fav]; store.set('fav', l); sfx(on ? 'tap' : 'pick'); buzz('click'); if (H) H.fav = l; const m = ui.querySelector('.modes'), y = m.scrollHeight - m.scrollTop; this.beat = !on; this.lobby(); this.beat = false; const n = ui.querySelector('.modes'); n.scrollTop = n.scrollHeight - y; } })]),
       H ? h('div.row', h('button.btn.cup' + (cup ? '.on' : ''), { onclick: () => { sfx('tap'); buzz('tick'); this.top = 0; const m = ui.querySelector('.modes'); if (m) m.scrollTop = 0; H.setCup({ 0: 3, 3: 5, 5: 8 }[r.cupN] ?? 0, store.get('cup', null)?.filter(i => i !== 'favoris' || fav.length) ?? null, fav); } }, h('span', { html: icon('coupe'), style: 'width:26px;height:26px' }), cup ? String(r.cupN) : 'Coupe'), btn(solo && !r.solo ? 'Jouer seul' : 'Jouer', () => { if (!cup && sel.min > r.players.length) { sfx('bad', { vol: .5 }); return this.toast(`Il faut être au moins ${['', '', 'deux', 'trois', 'quatre'][sel.min]} pour ce jeu.`); } H.play(); }, '.ink'))
         : h('div.wait', `${host?.name ?? 'L\'hôte'} choisit. Touche un jeu pour le proposer.`)));
     if (left) ui.querySelector('.cats').scrollLeft = left; if (top) ui.querySelector('.modes').scrollTop = top; const cur = ui.querySelector('.tile.on'), box = ui.querySelector('.modes'); if (cur && (this.seek || !top) && (cur.offsetTop < box.scrollTop || cur.offsetTop + cur.offsetHeight > box.scrollTop + box.clientHeight)) box.scrollTop = cur.offsetTop - box.clientHeight / 2; this.seek = false;
+    const row = ui.querySelector('.lobby > .kinds'), k = row?.querySelector('.on'); if (k) row.scrollLeft = k.offsetLeft - (row.clientWidth - k.offsetWidth) / 2; // la façon choisie reste en vue, les autres glissent
   }
   /** Retrouver un jeu par son nom, sinon par ce qu'on y fait. Les réponses sont au-dessus du champ, le clavier ne les cache pas. */
   look(then) {
@@ -187,17 +193,18 @@ class App {
   results(m) {
     if (this.screen === 'end' && this.last?.n === m.n) return; if (this.game && m.n !== undefined && this.game.start.n !== m.n) { this.game.close(); this.game = null; }
     const mode = m.m ?? this.game?.start.mode ?? this.client.room.sel;
-    this.last = m; this.sheetOff(); const r = this.client.room, me = this.client.id, H = this.host, name = i => r.players.find(p => p.id === i)?.name ?? '?', cup = r.cup, fin = cup && m.last, exam = fin && m.apt;
+    this.last = m; this.chosen = m.pick ? id => { m.pick.m = id; } : null; this.sheetOff(); const r = this.client.room, me = this.client.id, H = this.host, name = i => r.players.find(p => p.id === i)?.name ?? '?', cup = r.cup, fin = cup && m.last, exam = fin && m.apt;
     let l = m.rank; if (fin) { l = r.players.filter(p => p.on).map(p => ({ id: p.id, score: p.pts, place: 0 })).sort((a, b) => b.score - a.score); l.forEach((e, i) => { e.place = i && e.score === l[i - 1].score ? l[i - 1].place : i + 1; }); }
     const owe = m.rank.some(e => e.id === me) && { n: m.n, m: mode, s: 0 }; if (owe) this.due = [owe, ...this.due.filter(e => !e.s && e.m !== mode)].slice(0, 4);
     // Record personnel : seulement là où le score se compare d'une manche à l'autre
-    const mine = (exam ? l : m.rank).find(e => e.id === me), key = 'best.' + (exam ? r.sel : mode), was = store.get(key), better = mine && (exam || !fin && this.game && md0(this.game.mode) && !cup?.exam) && mine.score > (was ?? 0); if (better) store.set(key, mine.score);
+    const own = (exam ? l : m.rank).find(e => e.id === me), key = 'best.' + (exam ? r.sel : mode), was = store.get(key), better = own && (exam || !fin && this.game && md0(this.game.mode) && !cup?.exam) && own.score > (was ?? 0), had = mine(mode); if (better) store.set(key, own.score);
+    const now = mine(mode), medals = own && !fin && !cup?.exam && SEUILS[mode] && (!cup || now > had) && h('div.medals', [1, 2, 3].map(k => { const e = medal(k, k <= now); if (k > had && k <= now) { e.classList.add('new'); e.style.animationDelay = 500 + (k - had) * 260 + 'ms'; } return e; }), next(mode) && h('small', next(mode))); for (let k = had + 1; medals && k <= now; k++) setTimeout(() => { sfx('done', { vol: .6, rate: .8 + k * .15 }); buzz('click'); }, 520 + (k - had) * 260);
     const shot = id => { const G = this.game; if (fin || !G?.mode.mini) return null; const m = id === me ? G.snapped : G.mini[id], s = 40, k = Math.min(3, devicePixelRatio || 1), cv = h('canvas.shot', { width: s * k, height: s * k }), c = cv.getContext('2d'); c.scale(k, k); try { G.grid(c, m, 0, 0, s, id); } catch { return null; } return cv; };
     const top = l.filter(e => e.place === 1), won = top.some(e => e.id === me), draw = top.length > 1 && l.length > 1; const md = byId(mode);
     const pts = n => n + (n > 1 ? ' pts' : ' pt'), line = (e, l, wait, img, ...more) => { const win = e.place === 1 && l.length > 1 && l[1].place > 1, on = `background:${colorOf(e.id)};color:${onColor(e.id)}`; return h('div' + (win ? '.win' : ''), { id: 'r' + e.id, style: `animation-delay:${wait}ms;` + (win ? on : '') }, h('span', { style: on }, String(e.place)), img, h('b', name(e.id)), ...more); };
     const title = l.length === 1 ? 'Terminé' : draw ? 'Égalité' : won ? (exam ? 'Tu finis en tête' : fin ? 'La coupe est pour toi' : 'Gagné') : `${name(top[0].id)} ` + (exam ? 'finit en tête' : 'gagne' + (fin ? ' la coupe' : ''));
     setTimeout(() => { sfx(won || l.length === 1 ? 'win' : 'lose'); buzz(won ? 'heavy' : 'click'); }, 250);
-    const el = h('main.screen.end', h('div', fin && !exam && h('div', { html: icon('coupe'), style: 'width:110px;height:110px;margin:0 auto 14px' }), h('h1', title), (!fin || exam) && h('h3', exam ? ' ' : full(md))),
+    const el = h('main.screen.end', h('div', fin && !exam && h('div', { html: icon('coupe'), style: 'width:110px;height:110px;margin:0 auto 14px' }), h('h1', title), (!fin || exam) && h('h3', exam ? ' ' : full(md)), medals),
       h('div.rank', l.map((e, i) => line(e, l, i * 90, shot(e.id), better && was && e.id === me && h('em', 'Record'), exam && e.score > 0 && h('small', APTS[best(exam[e.id])][3]), h('i', fin ? pts(e.score) : md.last ? '' : say(md, e.score)), cup && !fin && h('small', '+' + e.pts)))),
       cup && !fin && h('div.dots', Array.from({ length: cup.n }, (_, i) => h('u' + (i <= cup.i ? '.on' : '')))),
       exam && h('div.portrait'), owe && !exam && this.stars(owe),
@@ -208,11 +215,17 @@ class App {
     if (cup && !fin) setTimeout(() => {
       if (this.screen !== 'end' || this.last !== m) return; const R = this.client.room.players, box = el.querySelector('.rank'), was = new Map([...box.children].map(e => [e.id, e.offsetTop])), left = cup.n - cup.i - 1;
       const t = m.rank.map(e => ({ id: e.id, got: e.pts, score: R.find(p => p.id === e.id)?.pts ?? 0 })).sort((a, b) => b.score - a.score); t.forEach((e, i) => { e.place = i && e.score === t[i - 1].score ? t[i - 1].place : i + 1; }); const lead = t.filter(e => e.place === 1);
-      box.classList.add('still'); box.replaceChildren(...t.map(e => line(e, t, 0, null, h('i', pts(e.score)), h('small', '+' + e.got)))); el.querySelector('h1').textContent = lead.length > 1 ? 'Égalité' : name(lead[0].id) + ' en tête'; el.querySelector('h3').textContent = cup.tie ? 'Un jeu pour départager' : left > 1 ? `Encore ${left} ${cup.exam ? 'épreuves' : 'jeux'}` : cup.exam ? 'Encore une épreuve' : 'Encore un jeu'; sfx('swish', { vol: .5 });
+      box.classList.add('still'); box.replaceChildren(...t.map(e => line(e, t, 0, null, h('i', pts(e.score)), h('small', '+' + e.got)))); el.querySelector('h1').textContent = lead.length > 1 ? 'Égalité' : name(lead[0].id) + ' en tête'; el.querySelector('h3').textContent = cup.tie ? 'Un jeu pour départager' : left > 1 ? `Encore ${left} ${cup.exam ? 'épreuves' : 'jeux'}` : cup.exam ? 'Encore une épreuve' : 'Encore un jeu'; sfx('swish', { vol: .5 }); if (m.pick) this.choice(el, m);
       if (!matchMedia('(prefers-reduced-motion: reduce)').matches) for (const e of box.children) e.animate([{ transform: `translateY(${(was.get(e.id) ?? e.offsetTop) - e.offsetTop}px)` }, { transform: 'none' }], { duration: 560, easing: 'cubic-bezier(.3, 1.25, .4, 1)' });
     }, 2300);
   }
 
+  /** En coupe : le dernier du classement choisit le jeu suivant parmi trois, les autres le voient choisir. */
+  choice(el, m) {
+    const p = m.pick, me = p.id === this.client.id, name = this.client.room.players.find(x => x.id === p.id)?.name ?? '?', say = h('p', me ? 'À toi de choisir la suite' : `${name} choisit la suite`); say.style.setProperty('--c', colorOf(p.id));
+    const l = p.l.map((id, i) => { const g = byId(id); return h('button.tile', { html: icon(id, g.fam.id), disabled: !me, style: `animation-delay:${i * 80}ms`, onclick: () => { if (p.m) return; sfx('pick'); buzz('click'); this.client.send({ t: 'pick', n: m.n, m: id }); } }, h('div', g.fam.name)); }), box = h('div.choice' + (me ? '.mine' : ''), say, l);
+    this.chosen = id => { p.m = id; l.forEach((e, i) => { e.disabled = true; e.classList.toggle('on', p.l[i] === id); }); box.classList.add('done'); if (!me) sfx('pop', { vol: .6 }); }; if (p.m) this.chosen(p.m); el.querySelector('.dots').before(box);
+  }
   /** La fin du grand test : la figure de chacun, et toucher un nom montre la sienne. */
   portrait(el, exam, name) {
     const me = this.client.id, all = new Map([...el.querySelectorAll('.rank > div')].map(e => +e.id.slice(1)).filter(i => exam[i]).map(i => [i, exam[i]])), box = el.querySelector('.portrait');
@@ -266,7 +279,7 @@ class App {
     c.on('room', () => this.voters?.());
     c.on('room', r => { const n = r.players.filter(p => p.on).length; if (this.count !== undefined && n > this.count) { sfx('join', { vol: .8 }); buzz('click'); } else if (this.count !== undefined && n < this.count) sfx('leave', { vol: .5 }); this.count = n; if (r.phase !== 'lobby') { this.sig = null; return; } const sig = JSON.stringify([r.sel, r.cupN, r.cupIn, r.players.map(p => [p.id, p.name, p.on, p.wins, p.vote, p.lv])]); if (sig !== this.sig || this.screen !== 'lobby') { this.sig = sig; this.lobby(); } else for (const p of r.players) { const s = ui.querySelector(`[data-ping="${p.id}"]`); if (s && p.rtt) s.textContent = p.rtt + ' ms'; } });
     c.on('start', m => { if (this.game?.start.n === m.n) return; this.startGame(m); });
-    c.on('end', m => { this.results(m); });
+    c.on('end', m => { this.results(m); }); c.on('pick', m => { if (this.last?.n === m.n) this.chosen?.(m.m); });
     c.on('cut', () => { ui.querySelector('.lost')?.remove(); const w = h('div.lost', 'Reconnexion'), name = c.room?.players.find(p => p.via === 'local')?.name; ui.append(w); this.finder.start(); setTimeout(() => { if (name) w.replaceChildren(h('p', 'On attend ' + name), h('small', 'La partie reprend dès son retour.'), btn('Quitter', () => this.quit(true))); }, 7000); }); c.on('back', () => { ui.querySelector('.lost')?.remove(); this.finder.stop(); });
     c.on('no', why => { this.quit(true); this.toast(WHY[why] ?? 'Partie terminée.'); });
   }
