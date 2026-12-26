@@ -1,6 +1,6 @@
 # Blocaille
 
-241 petits jeux à jouer à plusieurs, côte à côte, chacun sur son téléphone. Une manche dure une minute environ. De 1 à 6 joueurs, et des robots pour compléter.
+242 petits jeux à jouer à plusieurs, côte à côte, chacun sur son téléphone. Une manche dure une minute environ. De 1 à 6 joueurs, et des robots pour compléter.
 
 ![Le salon, Serpents, Territoire et Trou noir](docs/apercu.png)
 
@@ -197,7 +197,7 @@ Apple n'ouvre pas le Bluetooth aux jeux du web : un iPhone passe donc toujours p
 </details>
 
 <details>
-<summary><b>Adresse</b>, 34 jeux. Du rythme, des réflexes et un pouce qui ne tremble pas.</summary>
+<summary><b>Adresse</b>, 35 jeux. Du rythme, des réflexes et un pouce qui ne tremble pas.</summary>
 
 | Jeu | Règle |
 | --- | --- |
@@ -221,6 +221,7 @@ Apple n'ouvre pas le Bluetooth aux jeux du web : un iPhone passe donc toujours p
 | Passerelle | Reste appuyé pour allonger la planche, lâche quand elle est à la bonne longueur. |
 | Quatre secondes | Un ordre, quatre secondes pour obéir. Trois ratés et tu sors. |
 | Le sable | Creuse le sable du doigt pour mener les billes jusqu'au camion. |
+| Les gobelets | Lance la balle d'un coup de doigt. Plus il est vif, plus elle va loin. |
 | Le potier | La terre tourne. Creuse-la ou tire-la du doigt pour refaire le vase du modèle. |
 | Trampoline | Reste appuyé pour tourner en l'air, puis lâche pour retomber sur tes pieds. |
 | Le duel | Au rond rouge, touche celui que tu vises. Ou baisse-toi. |

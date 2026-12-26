@@ -1,10 +1,10 @@
 // Lance-cubes : une table, des cubes numérotés qu'on fait glisser. Deux pareils se collent, sautent, et valent le double.
-import { Play, Stand, stand, clamp, lerp, T, COL, SLOT, text, box, rrect } from '../core/stand.js';
+import { Play, stand, clamp, lerp, T, COL, SLOT, text, rrect } from '../core/stand.js';
+import { Table, filmed } from '../core/table.js';
 import { Corps, Monde } from '../core/corps.js';
-import { Scene, rgb, tint, tilt } from '../core/gl.js';
+import { rgb, tint, tilt } from '../core/gl.js';
 import { chord } from '../core/audio.js';
 import { l as L, q as Q } from '../core/art.js';
-import { fine } from './arena.js';
 
 const HW = 3.6, LONG = 11.4, S = .58, LINE = 2.45, START = .9, SPEED = 25, STEP = 1 / 60, H = 150, U = 12.4, G = 27, HOP = 8.6, TAU = Math.PI * 2;
 /** Une couleur par nombre, du deux aux milliers. */
@@ -52,23 +52,14 @@ class Slab extends Play {
 const peek = (c, m, x, y, s) => { const k = s / H, w = 100 * k, X = x + (s - w) / 2, q = S * U * k; c.save(); rrect(c, X, y, w, s, 4); c.fillStyle = T.cell; c.fill(); c.clip(); c.fillStyle = COL[1]; c.fillRect(X, y + (H - 4 - LINE * U) * k, w, 1.2); if (m) for (let i = 1; i < m.length; i += 4) { c.save(); c.translate(X + m[i] * k, y + m[i + 1] * k); c.rotate(-m[i + 2] / 57.3); c.fillStyle = m[i + 3] === 9 && T.dark ? '#E9ECF1' : HUE[m[i + 3]] ?? HUE[0]; c.fillRect(-q, -q, q * 2, q * 2); c.restore(); } c.restore(); };
 
 const STONE = () => rgb(T.dark ? '#596070' : '#A9AFBA');
-class Desk extends Stand {
-  init() { this.sc = new Scene(); this.sc.ground.mode = 3; this.bits = []; this.cam = null; }
-  close() { this.sc.close(); }
-  layout() { this.cam = null; const A = this.g.area; this.u = Math.min((A.w - 14) / 100, A.h / H); this.F = { x: A.x, y: A.y, w: A.w, h: A.h }; }
-  /** Cadre la table entière dans la zone de jeu. */
-  frame() {
-    const { g, sc } = this, { W } = g, A = g.area, hh = g.H, land = A.w > A.h * 1.1, pitch = land ? .86 : 1.02, fov = .5, key = [W, hh, A.x, A.y, A.w, A.h].join(); if (this.cam?.key !== key) {
-      let X = 0, Z = -LONG / 2, d = 24; const P = [[-HW - .5, 0, 1.75], [HW + .5, 0, 1.75], [-HW - .5, .7, -LONG - .5], [HW + .5, .7, -LONG - .5]], pad = this.demo ? 2 : 8; for (let i = 0; i < 16; i++) { sc.view(X, 0, Z, d, pitch, W, hh, fov); const p = P.map(e => sc.spot(...e)), x0 = Math.min(...p.map(e => e.x)), x1 = Math.max(...p.map(e => e.x)), y0 = Math.min(...p.map(e => e.y)), y1 = Math.max(...p.map(e => e.y)), q = sc.spot(X + 1, 0, Z).x - sc.spot(X, 0, Z).x; X -= (A.x + A.w / 2 - (x0 + x1) / 2) / q; Z -= (A.y + A.h / 2 - (y0 + y1) / 2) / (q * Math.sin(pitch)); d *= Math.max((x1 - x0) / (A.w - pad * 2), (y1 - y0) / (A.h - pad * 1.5)); } this.cam = { key, X, Z, d, pitch, fov };
-    } const k = this.cam; sc.view(k.X, 0, k.Z, k.d, k.pitch, W, hh, k.fov); sc.far = k.d * 4;
-  }
+class Desk extends Table {
+  corners() { return [[-HW - .5, 0, 1.75], [HW + .5, 0, 1.75], [-HW - .5, .7, -LONG - .5], [HW + .5, .7, -LONG - .5]]; }
   px(x, y) { const v = this.sc.vp ? this.sc.spot((x - 50) / U, .9, -(H - 4 - y) / U) : { x: this.g.W / 2, y: this.g.H / 2 }; return { x: v.x, y: v.y }; }
   at(x, y, z = 1.2) { return this.sc.vp ? this.sc.spot(x, z, -y) : { x: this.g.W / 2, y: this.g.H / 2 }; }
   aim(p) { if (!this.sc.vp) return; const a = this.sc.spot(0, .6, -START), b = this.sc.spot(1, .6, -START); this.s.steer((p.x - a.x) / (b.x - a.x)); }
   down(p) { if (this.f !== undefined && this.f !== null || !this.g.live()) return; this.f = p.id; this.used = true; this.aim(p); } move(p) { if (this.f === p.id) this.aim(p); } up(p) { if (this.f !== p.id) return; this.f = null; this.aim(p); if (this.s.hand && !this.s.out) { this.s.hand.x = this.s.goal; this.s.fire(); } } cancel() { this.f = null; }
   key(e) { const s = this.s; if (e.key === 'ArrowLeft') s.steer(s.goal - .4); else if (e.key === 'ArrowRight') s.steer(s.goal + .4); else if (e.key === ' ') s.fire(); }
-  soon(k, ms) { const n = performance.now(); if (n - (this[k + 'At'] ?? 0) < ms) return false; this[k + 'At'] = n; return true; }
-  spray(x, y, z, col, n, v = 4) { for (let i = 0; i < n; i++) { const a = Math.random() * TAU, k = v * (.3 + Math.random() * .8); this.bits.push({ x, y, z, u: Math.cos(a) * k, w: Math.sin(a) * k, v: 2 + Math.random() * v, t: 0, m: .45 + Math.random() * .4, s: .12 + Math.random() * .16, c: Math.random() < .35 ? tint(col, .4) : col }); } if (this.bits.length > 220) this.bits.splice(0, this.bits.length - 220); }
+  spray(x, y, z, col, n, v) { super.spray(x, y, -z, col, n, v); }
   feel(e) {
     const { g } = this, [k, a, b, y, n, chain, rec] = e; if (k === 'vague') { g.sfx('swish', { vol: .35, rate: .7 }); } else if (k === 'tir') { g.sfx('swish', { vol: .4, rate: 1.1 }); g.buzz('click'); } else if (k === 'choc') { if (this.soon('clac', 45)) g.sfx('hit', { vol: clamp(a / 40, .1, .5), rate: b ? .8 : 1.15 }); }
     else if (k === 'colle') { const p = this.at(b, y, 1.6); g.note(Math.min(16, n + chain * 2 - 2), { vol: .75 }); g.buzz(chain > 2 ? 'heavy' : 'click'); g.gain(a, p.x, p.y, { size: 20 + Math.min(18, n * 2), color: n === 9 ? T.ink : HUE[n] }); this.spray(b, .6, y, RGB[n], 6 + n, 3.5 + n * .2); if (chain > 1) chord(chain - 1, Math.min(6, chain + 2), .5); if (chain > 2 && this.soon('mot', 420)) { g.fx.text(g.W / 2, g.area.y + g.area.h * .12, `Chaîne ×${Math.min(5, chain)}`, { size: 22 + chain * 2 }); } if (rec) { g.sfx('flag', { vol: .7 }); g.fx.ring(p.x, p.y, 90, SLOT[g.id]); g.fx.shake(6); } }
@@ -78,19 +69,17 @@ class Desk extends Stand {
   /** Un cube, dressé sur sa base ou en plein saut. */
   put(x, z, y, n, a, { s = 1, spin = null, dim = 1 } = {}) { const { sc } = this, w = S * 2 * s, col = n ? n === 9 && T.dark ? [.86, .88, .92] : RGB[n] : STONE(); let q = null, X = x, Z = z, Y = -y; if (spin) { q = tilt(spin[0], spin[1], spin[2], a); const k = w / 2; X -= 2 * (q[0] * q[1] - q[3] * q[2]) * k; Z += k - (1 - 2 * (q[0] * q[0] + q[2] * q[2])) * k; Y -= 2 * (q[1] * q[2] + q[3] * q[0]) * k; } sc.put('box', X, Z, Y, w, w, w, col, { b: n ? .11 * s : .05, yaw: a, q, a: dim, pat: n > 9 ? 2 : 0 }); if (!n) sc.put('box', X, Z + w * .3, Y, w * 1.03, w * .1, w * 1.03, tint(col, -.3), { b: .01, yaw: a, q }); }
   label(c, x, z, y, n, a, s = 1) { if (!n) return; const { sc } = this, k = .02 * s, q = wrap(a), p = sc.spot(x, z, -y), u = sc.spot(x + Math.cos(q) * .5, z, -y - Math.sin(q) * .5), v = sc.spot(x + Math.sin(q) * .5, z, -y + Math.cos(q) * .5), t = String(2 ** n); c.save(); c.transform((u.x - p.x) * 2 * k, (u.y - p.y) * 2 * k, (v.x - p.x) * 2 * k, (v.y - p.y) * 2 * k, p.x, p.y); text(c, t, 0, 1, [40, 36, 27, 21, 17][t.length - 1], n === 9 && T.dark ? '#16181D' : dark(n) ? '#16181D' : '#fff', { w: 800 }); c.restore(); }
-  draw(c, dt, t) {
-    const { g, s, sc } = this; if (g.live()) while (s.t < t) { if (this.pilot && !s.out) s.auto(); s.step(1 / 120); } for (const e of s.ev.splice(0)) this.feel(e); g.score(Math.floor(s.score)); const n = performance.now(); if (n - (this.said ?? 0) > 230) { this.said = n; g.snap([H, ...s.look().map(v => Math.round(v))]); } if (!this.demo) fine.feel(dt); this.world(c, s, t, dt);
-  }
-  world(c, s, t, dt) {
-    const { g, sc } = this, D = T.dark, now = performance.now(), A = g.area; this.frame(); sc.clear(); const wood = D ? rgb('#2A2F37') : [1.2, 1.21, 1.24], rail = rgb(D ? '#4A515D' : '#B4BAC4'), my = rgb(COL[SLOT[g.id]]), hot = clamp(s.warn / 1.7, 0, 1), blink = hot > .15 && now % 300 < 150;
+  decor(c, s, t, dt) {
+    const { g, sc } = this, D = T.dark, now = performance.now(), wood = D ? rgb('#2A2F37') : [1.2, 1.21, 1.24], rail = rgb(D ? '#4A515D' : '#B4BAC4'), my = rgb(COL[SLOT[g.id]]), hot = clamp(s.warn / 1.7, 0, 1), blink = hot > .15 && now % 300 < 150;
     sc.put('box', 0, -.4, -LONG / 2 + .35, HW * 2 + .9, .4, LONG + 1.7, wood, { b: .1 }); for (const d of [-1, 1]) sc.put('box', d * (HW + .24), -.4, -LONG / 2 + .35, .44, .95, LONG + 1.7, rail, { b: .1 }); sc.put('box', 0, -.4, -LONG - .24, HW * 2 + .92, .95, .44, rail, { b: .1 }); sc.put('box', 0, -.02, -LINE, HW * 2, .05, .12 + hot * .1, rgb(COL[1]), { b: .01, a: blink ? .5 : 1, pat: 5 }); sc.put('box', 0, -.02, -LINE / 2 + .55, HW * 2, .03, LINE + 1.1, D ? tint(rgb(COL[1]), -.72) : [1.2, 1.02, .98], { b: 0 });
     const h = s.hand, tags = []; if (h && !s.out) { const [y, hit] = s.ray(h.x), same = hit?.n === h.n, col = RGB[h.n]; if (g.live() || this.demo) for (let q = START + 1.1; q < y + S; q += .62) sc.put('box', h.x, -.01, -q, .16, .04, .34, tint(col, D ? -.1 : .25), { b: .01, a: same ? 1 : .55 }); const k = Math.min(1, (s.t - h.t) / .14); this.put(h.x, (1 - k) * .3, START, h.n, 0, { s: .6 + .4 * k }); if (k === 1) tags.push([h.x, S * 2, START, h.n, 0]); }
     { const n = s.queue[0]; this.put(HW - .42, -.02, -.72, n, 0, { s: .62 }); tags.push([HW - .42, S * 1.24, -.72, n, 0, .62]); }
     const up = []; for (const b of s.cubes) { const land = b.land ? clamp((s.t - b.land) / .16, 0, 1) : 1; if (b.ghost) { const l = Math.hypot(b.dirx ?? 0, b.diry ?? 0) || 1, spin = b.soft ? [.6, .4, b.z * .16] : b.fall ? [.6, .4, b.z * .5] : [-(b.diry ?? 1) / l, -(b.dirx ?? 0) / l, clamp(b.u, 0, 1) * TAU]; this.put(b.x, b.z, b.y, b.n, wrap(b.a), { spin }); up.push(b); } else { this.put(b.x, 0, b.y, b.n, b.a, { s: 1 + Math.sin(land * Math.PI) * .09 }); tags.push([b.x, S * 2, b.y, b.n, b.a]); } }
-    this.bits = this.bits.filter(b => { b.t += dt; if (b.t > b.m) return false; b.v -= 20 * dt; b.x += b.u * dt; b.y += b.v * dt; b.z += b.w * dt; if (b.y < 0) { b.y = 0; b.v *= -.4; } const z = b.s * Math.min(1, (b.m - b.t) * 5); sc.put('box', b.x, b.y, -b.z, z, z, z, b.c, { b: z * .15, yaw: b.t * 9 }); return true; });
-    if (!sc.render(c, this.q ?? fine.q)) text(c, 'Ce téléphone n\'affiche pas la 3D', g.W / 2, g.H / 2, 18, T.ink, { max: g.W - 40 }); const hide = up.map(b => sc.spot(b.x, b.z + S, -b.y)), r = sc.spot(1, 0, -6).x - sc.spot(0, 0, -6).x; for (const q of tags) { const p = sc.spot(q[0], q[1], -q[2]); if (!hide.some(e => Math.hypot(e.x - p.x, e.y - p.y) < r * .95)) this.label(c, ...q); }
-    if (this.demo) return; const y = A.y - (g.land ? 8 : 12), f = c.createLinearGradient(0, y, 0, y + 26); f.addColorStop(0, T.bg); f.addColorStop(1, T.bg + '00'); c.fillStyle = T.bg; c.fillRect(-20, -20, g.W + 40, y + 20.5); c.fillStyle = f; c.fillRect(-20, y, g.W + 40, 26); if (s.out) { const k = Math.ceil(s.stun - s.t), p = this.at(0, 5.5); box(c, p.x - 34, p.y - 34, 68, 68, 18, T.ink); text(c, String(k), p.x, p.y + 1, 34, T.bg, { w: 800 }); }
-    if (!this.used && !this.pilot && t > .6 && t < 8 && h) { const p = this.at(Math.sin(now / 420) * 1.7, START - .1, .2); c.globalAlpha = .85; c.fillStyle = T.panel; c.beginPath(); c.arc(p.x, p.y + 4, 13, 0, 7); c.fill(); c.strokeStyle = T.ink; c.lineWidth = 3; c.stroke(); c.globalAlpha = 1; }
+    this.crumbs(dt); this.tags = tags; this.above = up;
+  }
+  over(c, s, t) {
+    const { sc } = this, hide = this.above.map(b => sc.spot(b.x, b.z + S, -b.y)), r = sc.spot(1, 0, -6).x - sc.spot(0, 0, -6).x; for (const q of this.tags) { const p = sc.spot(q[0], q[1], -q[2]); if (!hide.some(e => Math.hypot(e.x - p.x, e.y - p.y) < r * .95)) this.label(c, ...q); }
+    if (!this.demo && !this.used && !this.pilot && t > .6 && t < 8 && s.hand) { const p = this.at(Math.sin(performance.now() / 420) * 1.7, START - .1, .2); this.hand(c, p.x, p.y + 4); }
   }
 }
 export const lancecubes = stand({
@@ -98,5 +87,5 @@ export const lancecubes = stand({
   how: 'Le cube qui naît saute vers son semblable s\'il y en a un : une chaîne multiplie les points, jusqu\'à cinq fois. À partir de 256, une pierre tombe chez un autre, et une fusion juste à côté la casse. Si un cube reste sur la bande rouge, ça déborde : le devant de ta table part et tu attends.',
   art: Q(12, 8, 9, 'Y', 2) + L('M12 5.500V10.500M9.800 8H14.200', 'K', 2) + L('M12 21.500V15M9 17.700L12 14.700L15 17.700', 'R', 2.400),
 }, Slab, Desk);
-lancecubes.demo = (() => { let v = null, was = 1e9; const none = () => { }; return [7, (c, t) => { if (t < was) { v?.close(); const s = new Slab(12); s.lv = .95; s.robot = true; v = new Desk({ id: 1, ids: [1], W: 100, H: 100, area: { x: 0, y: 0, w: 100, h: 100 }, live: () => false, t: () => s.t, fx: {}, sfx: none, buzz: none }, s); v.demo = true; } was = t; const s = v.s; while (s.t < 14 + t) { if (!s.out) s.auto(); s.step(1 / 60); } s.ev.length = 0; v.q = c.getTransform().a; v.world(c, s, s.t, .016); }]; })();
+lancecubes.demo = filmed(Slab, Desk, { seed: 12, from: 14, secs: 7 });
 export { Slab };
