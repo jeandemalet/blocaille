@@ -40,6 +40,7 @@ const trace = w => PLAN[w].split('|').map(s => {
   else { const v = m.map(Number); for (let i = 0; i < v.length; i += 2) { const a = P.at(-1), b = [v[i], v[i + 1]]; if (a) { const n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 4); for (let j = 1; j < n; j++) P.push([lerp(a[0], b[0], j / n), lerp(a[1], b[1], j / n)]); } P.push(b); } } return { col, p: P.map(([x, y]) => [Math.round(x * 2), Math.round(y * 2)]) };
 });
 const answer = (seed, n) => rng(mix(seed, 12100 + n)).int(6), turnsOf = n => n < 2 ? 5 : n < 4 ? n * 2 : n;
+export { ALL, WORDS, HOME, AT, PLAN, trace, show };
 export const croquis = {
   id: 'croquis', name: 'Croquis', cat: 'oeil', secs: 0, rounds: true, referee: true, trio: true, rule: 'L\'un dessine, les autres cherchent le mot. Un seul essai.',
   how: 'Chacun dessine à son tour, vingt-quatre secondes. Les autres choisissent parmi six mots, et n\'ont droit qu\'à un essai. Le premier qui trouve marque trois points, le deuxième deux, les suivants un. Celui qui dessine marque à chaque fois qu\'on le comprend.',
