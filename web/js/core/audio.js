@@ -1,5 +1,5 @@
 // Sons du jeu (Web Audio) : décodés une fois, joués sans délai.
-const NAMES = ['tap', 'pick', 'place', 'bad', 'note', 'pop', 'swish', 'hit', 'warn', 'boom', 'tick', 'count', 'go', 'win', 'lose', 'steal', 'crash', 'splash', 'slice', 'drop', 'flag', 'dig', 'join', 'leave', 'pass', 'done', 'zap', 'piano4', 'piano5', 'cloche4', 'cloche5'];
+const NAMES = ['tap', 'pick', 'place', 'bad', 'note', 'pop', 'swish', 'hit', 'warn', 'boom', 'tick', 'count', 'go', 'win', 'lose', 'steal', 'crash', 'splash', 'slice', 'drop', 'flag', 'dig', 'join', 'leave', 'pass', 'done', 'zap', 'piano4', 'piano5', 'cloche4', 'cloche5', 'mouton', 'chien'];
 const bank = {}, last = {};
 let ac = null, out = null, on = true;
 
@@ -27,6 +27,15 @@ export function sfx(name, { rate = 1, vol = 1, when = 0 } = {}) {
 export const piano = (n, vol = 1) => sfx(n < 7 ? 'piano4' : 'piano5', { vol, when: .0001, rate: 2 ** ((n < 7 ? n : n - 12) / 12) });
 /** Une cloche à main, en demi-tons depuis le do central. */
 export const cloche = (n, vol = 1, when = 0) => sfx(n < 6 ? 'cloche4' : 'cloche5', { vol, when: when + .0001, rate: 2 ** ((n < 6 ? n : n - 12) / 12) });
+/** Un bruit de « Quel bruit ? » : chargé à la demande, rendu tel quel ou à l'envers. */
+const noises = new Map();
+export function bruit(name, back = false) {
+  if (!ac) return null; const id = name + (back ? '<' : ''); if (noises.has(id)) return noises.get(id); noises.set(id, null); if (noises.size > 24) noises.delete(noises.keys().next().value);
+  fetch(`sounds/bruits/${name}.mp3`).then(r => r.arrayBuffer()).then(b => ac.decodeAudioData(b)).then(b => { if (back) { const d = b.getChannelData(0); d.reverse(); } const d = b.getChannelData(0), n = 64, peaks = Array.from({ length: n }, (_, i) => { let m = 0; for (let j = Math.floor(i / n * d.length); j < (i + 1) / n * d.length; j += 7) m = Math.max(m, Math.abs(d[j])); return m; }), top = Math.max(.01, ...peaks); noises.set(id, { b, len: b.duration, peaks: peaks.map(v => v / top) }); }).catch(() => noises.delete(id)); return null;
+}
+let noise = null;
+export const hush = () => { try { noise?.stop(); } catch { } noise = null; };
+export function play(e, rate = 1, vol = 1) { hush(); if (!on || !ac || !e || ac.state !== 'running') return; const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = e.b; s.playbackRate.value = rate; g.gain.value = vol; s.connect(g); g.connect(out); s.start(); noise = s; }
 const SCALE = [0, 2, 4, 7, 9];
 /** Note de marimba, k-ième degré de la gamme pentatonique. */
 export const note = (k, o = {}) => sfx('note', { ...o, rate: 2 ** ((SCALE[((k % 5) + 5) % 5] + 12 * Math.floor(k / 5)) / 12) });

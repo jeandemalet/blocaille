@@ -146,7 +146,7 @@ class Round {
     this.score = {}; this.outs = []; this.fin = new Set(); this.jobs = []; this.gone = new Set(); this.k = 0; this.log = []; for (const i of this.ids) this.score[i] = 0;
     this.start = { t: 'start', n, mode: mode.id, seed: this.seed, at: this.at, secs: this.secs, who: this.ids };
     const s = this.s = {
-      ids: this.ids, seed: this.seed, rng: rng(mix(this.seed, 77)), at: this.at, now: () => host.now(), t: () => (host.now() - this.at) / 1000,
+      ids: this.ids, seed: this.seed, rng: rng(mix(this.seed, 77)), secs: this.secs, at: this.at, now: () => host.now(), t: () => (host.now() - this.at) / 1000,
       all: d => this.post(-1, null, d), to: (id, d) => this.post(-1, id, d),
       set: (id, v) => { if (this.score[id] !== v) { this.score[id] = v; this.dirty = true; } }, add: (id, v) => s.set(id, (this.score[id] ?? 0) + v), score: this.score,
       out: id => this.out(id), alive: () => this.ids.filter(i => !this.outs.includes(i)), after: (sec, f) => this.jobs.push({ at: host.now() + sec * 1000, f }), end: (wait = .9) => this.close(wait),

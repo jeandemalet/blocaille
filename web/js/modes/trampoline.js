@@ -62,7 +62,7 @@ class Bounce {
   events() {
     const g = this.g, m = this.me; for (const [k, a, b, c] of m.ev.splice(0)) {
       if (k === 'saut') { g.sfx('swish', { vol: .5, rate: 1.5 - m.h / 24 }); g.buzz('tick'); } else if (k === 'tour') { g.note(2 + a * 2, { vol: .6 }); g.buzz('tick'); const p = this.sc.spot(1.9, m.y + 2.2, 0); g.fx.text(p.x + 12, Math.max(p.y, g.area.y + 100), String(a), { size: 30, dur: .5 }); }
-      else if (k === 'pose') { this.hit = performance.now(); const n = a + b; g.sfx('drop', { vol: n ? .7 : .35, rate: 1.2 }); if (n) { g.send({ j: [a, b, c] }); g.buzz(c ? 'heavy' : 'click'); if (c) { g.sfx('good', { vol: .6 }); this.puff(0, .5, .4, 12, PURE, .9); const p = this.sc.spot(0, .4, 0); g.fx.text(p.x, p.y + 34, 'Parfait', { size: 24 }); } } }
+      else if (k === 'pose') { this.hit = performance.now(); const n = a + b; g.sfx('drop', { vol: n ? .7 : .35, rate: 1.2 }); if (n) { g.send({ j: [a, b, c] }); g.buzz(c ? 'heavy' : 'click'); if (c) { g.sfx('done', { vol: .6 }); this.puff(0, .5, .4, 12, PURE, .9); const p = this.sc.spot(0, .4, 0); g.fx.text(p.x, p.y + 34, 'Parfait', { size: 24 }); } } }
       else { this.hit = performance.now(); g.sfx('crash', { vol: .7 }); g.buzz('fall'); g.fx.shake(10); this.puff(0, .5, .4, 10, PAL[SLOT[g.id]], .8); }
     }
   }

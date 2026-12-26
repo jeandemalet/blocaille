@@ -50,7 +50,7 @@ class Play4 extends Play {
   }
   judge() {
     const s = this.tiles.filter(q => q.on); this.pause = 0; const n = this.fam.map((_, f) => s.filter(q => q.f === f).length), f = n.indexOf(4);
-    if (f >= 0) { for (const q of s) { q.gone = true; q.on = false; } this.won.push({ f, at: this.t, w: s.map(q => q.w) }); const y = TOP + (this.won.length - .5) * ROW; this.combo++; this.add(3); this.ev.push(['note', 2 + this.won.length * 2, .9], ['burst', this.tone[f], 50, y, 14, 300, 9], ['sfx', 'good', { vol: .5 }, 'heavy']); this.lay(); if (this.won.length === 4) { this.add(3, 50, 71); this.full = this.t + 1.5; this.ev.push(['sfx', 'win', { vol: .6 }]); } return; }
+    if (f >= 0) { for (const q of s) { q.gone = true; q.on = false; } this.won.push({ f, at: this.t, w: s.map(q => q.w) }); const y = TOP + (this.won.length - .5) * ROW; this.combo++; this.add(3); this.ev.push(['note', 2 + this.won.length * 2, .9], ['burst', this.tone[f], 50, y, 14, 300, 9], ['sfx', 'done', { vol: .5 }, 'heavy']); this.lay(); if (this.won.length === 4) { this.add(3, 50, 71); this.full = this.t + 1.5; this.ev.push(['sfx', 'win', { vol: .6 }]); } return; }
     for (const q of s) { q.on = false; q.bad = this.t; } this.fail++; this.combo = 0; this.add(-1, 50, 70); this.ev.push(['sfx', 'bad', { vol: .5 }, 'fall'], ['shake', 6]); if (Math.max(...n) === 3) this.near = this.t;
   }
   step(dt) { this.t += dt; for (const e of this.tiles) { const k = 1 - Math.exp(-dt * 14); e.x += (e.tx - e.x) * k; e.y += (e.ty - e.y) * k; } if (this.pause && this.t > this.pause) this.judge(); if (this.full && this.t > this.full) { this.full = 0; this.next(); this.ev.push(['sfx', 'swish', { vol: .6 }]); } }
