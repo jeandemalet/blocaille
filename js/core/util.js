@@ -23,6 +23,17 @@ export function rng(seed) {
 }
 export const mix = (s, k) => (Math.imul(s ^ 0x9E3779B9, 0x85EBCA6B) ^ Math.imul(k + 1, 0xC2B2AE35)) >>> 0;
 export const newSeed = () => (Math.random() * 4294967296) >>> 0;
+/** Le sac : l'hôte garde pour chaque jeu un mélange et le numéro de la partie, rangés tous les deux dans la graine.
+ * D'une partie à l'autre on avance dans le même mélange : rien ne revient avant que tout soit passé. */
+const packs = new Map(), order = (salt, k, p, L) => { const id = `${salt} ${k} ${p} ${L}`; if (!packs.has(id)) { if (packs.size > 60) packs.clear(); packs.set(id, rng(mix(mix(salt, 31 + k), p)).shuffle(Array.from({ length: L }, (_, i) => i))); } return packs.get(id); };
+/** n places tirées parmi L, pour cette partie ; k sépare deux listes d'un même jeu. */
+export const drawn = (seed, L, n, k = 0) => { const salt = seed >>> 8, out = []; n = Math.min(n, L); for (let at = (seed & 255) * n; out.length < n; at++) { const e = order(salt, k, Math.floor(at / L), L)[at % L]; if (!out.includes(e)) out.push(e); } return out; };
+export const sac = (seed, l, n, k = 0) => drawn(seed, l.length, n, k).map(i => l[i]);
+/** La graine de la prochaine partie de ce jeu. */
+const bags = { at: null }; export function nextSeed(id) {
+  if (!bags.at) { try { bags.at = JSON.parse(localStorage.getItem('blocaille.sacs')) ?? {}; } catch { bags.at = {}; } } const b = bags.at[id], [salt, turn] = b && b[1] < 255 ? [b[0], b[1] + 1] : [newSeed() >>> 8, 0];
+  bags.at[id] = [salt, turn]; try { localStorage.setItem('blocaille.sacs', JSON.stringify(bags.at)); } catch { } return (salt * 256 + turn) >>> 0;
+}
 
 export class Emitter {
   #l = new Map();
