@@ -46,7 +46,7 @@ export const cinqdes = {
   server(s) {
     const goals = []; let n = 0; const fresh = (i, t) => { goals[i] = null; goals[i] = pick(s.rng, goals.filter(Boolean), t, ++n); return goals[i]; }; for (let i = 0; i < OPEN; i++) fresh(i, 0); s.after(0, () => s.all({ g: goals }));
     return { on(id, m) {
-      if (!Array.isArray(m.d) || m.d.length !== N || !m.d.every(v => v >= 1 && v <= 6) || s.outs?.includes(id)) return; const t = Math.max(0, s.t()), i = goals.findIndex(G => G.n === m.n); if (i < 0) { s.to(id, { late: 1 }); return; }
+      if (!Array.isArray(m.d) || m.d.length !== N || !m.d.every(v => v >= 1 && v <= 6) || !s.alive().includes(id)) return; const t = Math.max(0, s.t()), i = goals.findIndex(G => G.n === m.n); if (i < 0) { s.to(id, { late: 1 }); return; }
       if (!won(goals[i], m.d)) { if ((s.score[id] ?? 0) > 0) s.add(id, -1); s.to(id, { no: i }); return; } const v = worth(goals[i], t); s.add(id, v); s.all({ i, w: id, v, d: m.d, o: fresh(i, t + BACK / 1000) });
     } };
   },

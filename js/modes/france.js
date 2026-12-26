@@ -14,7 +14,7 @@ const LAND = [nums('2.55 51.09 2.37 51.05 1.85 50.97 1.58 50.87 1.58 50.72 1.56 
 const RIVERS = [nums('-2.16 47.28 -1.55 47.21 -.9 47.37 -.1 47.27 .69 47.39 1.33 47.59 1.91 47.9 2.45 47.74 2.87 47.4 3.12 46.99 3.75 46.6 4.05 46.1 4.25 45.5 3.95 45.1 4.2 44.84'), nums('.28 49.44 .75 49.46 1.1 49.42 1.5 49.08 2.1 48.95 2.35 48.86 2.66 48.54 2.96 48.38 3.5 48.49 4.07 48.3 4.57 47.86 4.72 47.49'), nums('-.66 45.05 -.56 44.84 -.2 44.55 .62 44.2 1.1 44.03 1.44 43.6 1.15 43.25 .72 43.11 .68 42.87'), nums('4.83 43.38 4.64 43.68 4.8 43.95 4.75 44.56 4.87 44.93 4.8 45.4 4.84 45.76 5.3 45.82 5.7 45.68 5.83 46.05 6.14 46.18')];
 const north = y => Math.log(Math.tan(Math.PI / 4 + y * RAD / 2)) / RAD, south = v => (2 * Math.atan(Math.exp(v * RAD)) - Math.PI / 2) / RAD;
 /** Chaque carte : ce qu'on y cherche, ses bords (ouest, est, sud, nord), et ses distances : pile dessus, puis un point de moins par pas. */
-const MAPS = {
+export const MAPS = {
   france: { spots: FRANCE, land: LAND, rivers: RIVERS, lakes: [], box: [-5.02, 9.68, 41.2, 51.2], free: 12, step: 30 },
   europe: { spots: VILLES_EUROPE, ...EUROPE, box: [-11.5, 43.5, 34, 71.6], free: 45, step: 85, sea: true },
   monde: { spots: VILLES_MONDE, ...MONDE, free: 110, step: 190, sea: true },
@@ -25,7 +25,7 @@ for (const l of VILLES_MONDE) for (const p of l) { let top = -1; for (const k in
 const LADDER = [[0, 0, 1, 0, 1, 1, 2, 2], [0, 1, 0, 1, 2, 0, 1, 2], [0, 1, 0, 2, 1, 0, 2, 1]];
 /** Huit lieux tirés du sac de l'hôte : des connus, des moins connus et des retors, jamais les mêmes d'une partie à l'autre. */
 const deal = (seed, M) => { const by = [3, 3, 2].map((n, d) => sac(seed, M.spots[d], n, d)); return rng(mix(seed, 8400)).pick(LADDER).map(d => by[d].pop()); };
-const km = (a, b) => { const u = Math.sin((a.y - b.y) * RAD / 2), v = Math.sin((a.x - b.x) * RAD / 2); return 2 * Math.asin(Math.min(1, Math.sqrt(u * u + Math.cos(a.y * RAD) * Math.cos(b.y * RAD) * v * v))) / RAD * KM; };
+export const km = (a, b) => { const u = Math.sin((a.y - b.y) * RAD / 2), v = Math.sin((a.x - b.x) * RAD / 2); return 2 * Math.asin(Math.min(1, Math.sqrt(u * u + Math.cos(a.y * RAD) * Math.cos(b.y * RAD) * v * v))) / RAD * KM; };
 /** De dix points pile dessus à zéro. */
 const worth = (d, M) => Math.max(0, Math.round(10 - Math.max(0, d - M.free) / M.step)), boxOf = (M, q) => M.box ?? q.box;
 const FILM = ['Bordeaux', 'Strasbourg'].map(n => FRANCE[0].find(e => e.n === n));
@@ -49,12 +49,12 @@ const carte = (id, label, name, key, rule, how, art) => { const M = MAPS[key]; r
   },
 }; };
 /** Une carte posée dans un rectangle : ses bords, projetés, et l'échelle. */
-const frame = (b, x, y, w, h, al = .5) => { const W = b[1] - b[0], n = north(b[3]), H = n - north(b[2]), s = Math.min(w / W, h / H); return { x: x + (w - W * s) / 2, y: y + (h - H * s) * al, w: W * s, h: H * s, s, o: b[0], n }; };
-const at = (F, p) => ({ x: F.x + (p.x - F.o) * F.s, y: F.y + (F.n - north(p.y)) * F.s }), back = (F, x, y) => ({ x: (x - F.x) / F.s + F.o, y: south(F.n - (y - F.y) / F.s) });
+export const frame = (b, x, y, w, h, al = .5) => { const W = b[1] - b[0], n = north(b[3]), H = n - north(b[2]), s = Math.min(w / W, h / H); return { x: x + (w - W * s) / 2, y: y + (h - H * s) * al, w: W * s, h: H * s, s, o: b[0], n }; };
+export const at = (F, p) => ({ x: F.x + (p.x - F.o) * F.s, y: F.y + (F.n - north(p.y)) * F.s }), back = (F, x, y) => ({ x: (x - F.x) / F.s + F.o, y: south(F.n - (y - F.y) / F.s) });
 const path = (c, F, l) => l.forEach((e, i) => { e.n ??= north(e[1]); const X = F.x + (e[0] - F.o) * F.s, Y = F.y + (F.n - e.n) * F.s; i ? c.lineTo(X, Y) : c.moveTo(X, Y); });
 /** La mer, dans un cadre arrondi où tout reste. */
-const sheet = (c, F, r) => { rrect(c, F.x, F.y, F.w, F.h, r); c.fillStyle = T.panel; c.fill(); c.clip(); };
-function land(c, F, M, col, water) {
+export const sheet = (c, F, r) => { rrect(c, F.x, F.y, F.w, F.h, r); c.fillStyle = T.panel; c.fill(); c.clip(); };
+export function land(c, F, M, col, water) {
   const L = Math.max(F.w, F.h); c.fillStyle = c.strokeStyle = col; c.lineJoin = c.lineCap = 'round'; c.lineWidth = L * .006; for (const l of M.land) { c.beginPath(); path(c, F, l); c.closePath(); c.fill(); c.stroke(); } const sea = M.sea ? T.panel : water; c.fillStyle = sea; for (const l of M.lakes) { c.beginPath(); path(c, F, l); c.closePath(); c.fill(); }
   c.strokeStyle = sea; c.lineWidth = L * (M.sea ? .0045 : .0055); for (const l of M.rivers) { c.beginPath(); path(c, F, l); c.stroke(); }
 }
