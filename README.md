@@ -1,6 +1,6 @@
 # Blocaille
 
-211 petits jeux à jouer à plusieurs, côte à côte, chacun sur son téléphone. Une manche dure une minute environ. De 1 à 6 joueurs, et des robots pour compléter.
+212 petits jeux à jouer à plusieurs, côte à côte, chacun sur son téléphone. Une manche dure une minute environ. De 1 à 6 joueurs, et des robots pour compléter.
 
 ![Le salon, Serpents, Territoire et Trou noir](docs/apercu.png)
 
@@ -287,7 +287,7 @@ Apple n'ouvre pas le Bluetooth aux jeux du web : un iPhone passe donc toujours p
 </details>
 
 <details>
-<summary><b>Méninges</b>, 21 jeux. De la mémoire, de la logique et de la patience.</summary>
+<summary><b>Méninges</b>, 22 jeux. De la mémoire, de la logique et de la patience.</summary>
 
 | Jeu | Règle |
 | --- | --- |
@@ -297,6 +297,7 @@ Apple n'ouvre pas le Bluetooth aux jeux du web : un iPhone passe donc toujours p
 | Qui manque ? | Regarde bien. Ils reviennent mélangés, et l'un a disparu. |
 | Parking | Touche une voiture : elle sort tout droit, si rien ne la bloque. |
 | Les flèches | Touche une flèche : elle file tout droit, si rien ne lui barre la route. |
+| La commande | Regarde le burger, il disparaît. Refais-le de mémoire, en partant du bas. |
 | Le rouleau | Lance la bille de mur en mur jusqu'à peindre toutes les cases. |
 | Trois pareilles | Prends les tuiles du dessus. Trois pareilles dans la main, et elles partent. |
 | Dévisse | Touche les vis pour remplir les caisses de leur couleur. Fais tomber toutes les plaques. |
