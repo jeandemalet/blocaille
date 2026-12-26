@@ -46,7 +46,7 @@ export function judge(s, k, W, h = {}) {
     birth(id, first) { const i = s.ids.indexOf(id), [x, z] = first ? h.seat?.(id, i) ?? seat(n, i, W.R * .62) : h.spot?.(id) ?? W.spot(s.rng), a = Math.atan2(-z, -x), b = W.b.get(id) ?? W.add(id, x, z, h.body?.(id)); Object.assign(b, { x, z, vx: 0, vz: 0, dir: a, on: true, cd: 0, hot: 0, by: null, safe: W.t + SAFE, ...h.fresh?.(b) }); s.all({ b: [id, r2(x), r2(z), r2(a)], ...h.born?.(b) }); },
     kill(id, by = null, why) { const b = W.b.get(id); if (!b?.on) return; b.on = false; const at = Math.round(s.now() + WAIT * 1000), left = k.one ? b.left = (b.left ?? W.lives ?? LIVES) - 1 : 9; s.all({ x: id, by, at, why, left }); h.dead?.(id, by, b); if (!left) s.out(id); else s.after(WAIT, () => s.alive().includes(id) && J.birth(id)); },
     init() { for (const i of s.ids) J.birth(i, true); h.init?.(); },
-    on(id, d) { const b = W.b.get(id); if (d.i) { b.a = d.i[0]; b.f = d.i[1]; } else h.on?.(id, d); },
+    on(id, d) { const b = W.b.get(id); if (d.i) { b.a = d.i[0]; b.f = d.i[1]; if (d.i[2] !== undefined) b.push = d.i[2]; } else h.on?.(id, d); },
     lost(id) { const b = W.b.get(id); if (b?.on) { b.on = false; s.all({ x: id, by: null, at: 0 }); } h.gone?.(id); },
     tick(t) {
       const now = s.now(), dt = Math.min(.12, old ? (now - old) / 1000 : .03), c = Math.max(1, Math.round(dt * 60)); old = now; if (!W.fix) W.R = radius(k, R0, t); for (let i = 0; i < c; i++) W.step(dt / c);
