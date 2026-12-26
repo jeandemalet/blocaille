@@ -1,6 +1,6 @@
 # Blocaille
 
-264 petits jeux à jouer à plusieurs, côte à côte, chacun sur son téléphone. Une manche dure une minute environ. De 1 à 6 joueurs, et des robots pour compléter.
+270 petits jeux à jouer à plusieurs, côte à côte, chacun sur son téléphone. Une manche dure une minute environ. De 1 à 6 joueurs, et des robots pour compléter.
 
 ![Le salon, Serpents, Territoire et Trou noir](docs/apercu.png)
 
@@ -25,7 +25,7 @@ Apple n'ouvre pas le Bluetooth aux jeux du web : un iPhone passe donc toujours p
 ## Les jeux
 
 <details>
-<summary><b>Arènes</b>, 41 jeux. Tout le monde sur le même terrain.</summary>
+<summary><b>Arènes</b>, 42 jeux. Tout le monde sur le même terrain.</summary>
 
 | Jeu | Règle |
 | --- | --- |
@@ -34,6 +34,7 @@ Apple n'ouvre pas le Bluetooth aux jeux du web : un iPhone passe donc toujours p
 | Trou noir | Tu es un trou : avale la ville pour grandir, puis avale les trous plus petits que toi. Aussi : Dernier debout, Turbo. |
 | Toupies | Pousse les autres dehors. Les billes te font grossir, l'éclair te lance. Aussi : Dernier debout, Turbo. |
 | Boule de neige | Fais grossir ta boule, puis envoie les autres dans le vide. Aussi : Dernier debout, Turbo. |
+| Les fantômes | Mange les pastilles, fuis les fantômes, et croque-les après la grosse pastille. Aussi : Dernier debout, Turbo. |
 | Le convoi | Avale les cubes qui ne dépassent pas ta tête. Deux pareils en font un double. |
 | Couronne | Garde la couronne sur ta tête. Un choc, et elle change de porteur. |
 | L'île | Cours, ramasse une arme, reste dans le cercle. Ça tire tout seul. Le dernier en vie gagne. |
@@ -274,12 +275,13 @@ Apple n'ouvre pas le Bluetooth aux jeux du web : un iPhone passe donc toujours p
 </details>
 
 <details>
-<summary><b>Entre nous</b>, 26 jeux. On se devine, on se trahit, et on choisit tous en secret.</summary>
+<summary><b>Entre nous</b>, 27 jeux. On se devine, on se trahit, et on choisit tous en secret.</summary>
 
 | Jeu | Règle |
 | --- | --- |
 | Le carillon | Un air pour tous les téléphones. Fais sonner tes cloches au bon moment. |
 | L'équipage | Crie ton ordre : la commande est sur le téléphone d'un autre. |
+| Le déminage | Ta bombe est ici, son manuel est sur le téléphone d'un autre. Parlez-vous. |
 | Sur le front | Pose le téléphone sur ton front. Un autre te fait deviner le mot affiché. |
 | Deux vérités, un mensonge | Raconte trois choses à voix haute, dont une fausse. Aux autres de trouver laquelle. |
 | Le loup | Tonds les moutons dans le noir. L'un de vous les croque : au matin, trouvez qui. |
@@ -308,7 +310,7 @@ Apple n'ouvre pas le Bluetooth aux jeux du web : un iPhone passe donc toujours p
 </details>
 
 <details>
-<summary><b>Culture</b>, 19 jeux. Des choses à savoir, et à dire avant les autres.</summary>
+<summary><b>Culture</b>, 21 jeux. Des choses à savoir, et à dire avant les autres.</summary>
 
 | Jeu | Règle |
 | --- | --- |
@@ -320,6 +322,8 @@ Apple n'ouvre pas le Bluetooth aux jeux du web : un iPhone passe donc toujours p
 | Quel air ? | Le piano joue un air connu. Touche son titre avant les autres. |
 | Quel bruit ? | Écoute bien, et touche ce que tu entends avant les autres. |
 | Sur la carte | Une ville, une carte muette. Plante ton épingle au plus près. Aussi : L'Europe, Le monde. |
+| Le grand tour | Passe par toutes les villes et reviens au départ, par le chemin le plus court. |
+| La boussole | Une question de géographie, quatre réponses : la première juste marque. |
 | À peu près | Personne ne sait vraiment. Tape un nombre : le plus proche marque. |
 | Les familles | Seize mots, quatre familles. Touche les quatre mots qui vont ensemble. |
 | Le mot mystère | Six essais pour trouver le mot. Rouge : bien placée. Rond jaune : ailleurs dans le mot. |
@@ -335,7 +339,7 @@ Apple n'ouvre pas le Bluetooth aux jeux du web : un iPhone passe donc toujours p
 </details>
 
 <details>
-<summary><b>Méninges</b>, 26 jeux. De la mémoire, de la logique et de la patience.</summary>
+<summary><b>Méninges</b>, 28 jeux. De la mémoire, de la logique et de la patience.</summary>
 
 | Jeu | Règle |
 | --- | --- |
@@ -346,6 +350,8 @@ Apple n'ouvre pas le Bluetooth aux jeux du web : un iPhone passe donc toujours p
 | Qui manque ? | Regarde bien. Ils reviennent mélangés, et l'un a disparu. |
 | En voiture | Fais monter les voyageurs dans le bus de leur couleur. |
 | Le rayon | Tourne les miroirs pour que le rayon allume toutes les lampes. |
+| Les reines | Une couronne par couleur, par ligne et par colonne, et jamais deux côte à côte. |
+| Soleil et lune | Autant de soleils que de lunes par ligne et par colonne, jamais trois pareils à la suite. |
 | Parking | Touche une voiture : elle sort tout droit, si rien ne la bloque. |
 | Les goupilles | Tire les goupilles dans le bon ordre : toutes les billes dans le seau. |
 | Les flèches | Touche une flèche : elle file tout droit, si rien ne lui barre la route. |
