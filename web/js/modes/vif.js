@@ -13,7 +13,7 @@ export const vif = G => ({
   id: G.id, name: G.name, rule: G.rule, how: G.how, art: G.art, demo: G.demo, cat: G.cat ?? 'oeil', trio: G.trio, secs: G.secs ?? 75, referee: true,
   server: buzzer(G.make, G.good, { gap: G.gap ?? 1.5, max: G.max ?? 22 }), client: g => new Vif(g, G), bot: buzzBot(G.make, G.solve, G.slow, G.fast, { hard: G.hard, hold: G.hold }),
 });
-class Vif extends Buzz {
+export class Vif extends Buzz {
   constructor(g, G) { super(g, G.make, G.good, { stun: 1600 }); this.G = G; this.pick = []; }
   get age() { return (performance.now() - this.t) / 1000; }
   fresh() { this.pick = []; this.no = null; this.st = {}; }

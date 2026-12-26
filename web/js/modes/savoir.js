@@ -13,7 +13,7 @@ function lines(c, s, w, h, max) {
   c.restore(); out ??= { z: 6, l: [s] }; memo.set(id, out); return out;
 }
 const say = (c, s, w, h, max, ink, y = 0) => { const { z, l } = lines(c, s, w, h, max); l.forEach((e, i) => text(c, e, 0, y + (i - (l.length - 1) / 2) * z * 1.16 + 1, z, ink, { w: 700 })); };
-const lab = (c, q, i, s, ink, b) => say(c, q.o[i], b.w - 24, b.h - 16, Math.min(24, b.h * .4), ink);
+export const lab = (c, q, i, s, ink, b) => say(c, q.o[i], b.w - 24, b.h - 16, Math.min(24, b.h * .4), ink);
 /** Une bonne réponse, trois fausses. */
 const quiz = m => vif({ cat: 'culture', flat: true, wide: true, gap: 1.6, n: q => q.o.length, good: (q, a) => a === q.k, solve: q => q.k, slow: 6.5, fast: 2.1, lab, play() { }, ...m });
 const pack = (r, v, l) => { const o = r.shuffle([v, ...l]); return { o, k: o.indexOf(v) }; };

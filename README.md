@@ -1,6 +1,6 @@
 # Blocaille
 
-240 petits jeux à jouer à plusieurs, côte à côte, chacun sur son téléphone. Une manche dure une minute environ. De 1 à 6 joueurs, et des robots pour compléter.
+241 petits jeux à jouer à plusieurs, côte à côte, chacun sur son téléphone. Une manche dure une minute environ. De 1 à 6 joueurs, et des robots pour compléter.
 
 ![Le salon, Serpents, Territoire et Trou noir](docs/apercu.png)
 
@@ -291,12 +291,13 @@ Apple n'ouvre pas le Bluetooth aux jeux du web : un iPhone passe donc toujours p
 </details>
 
 <details>
-<summary><b>Culture</b>, 14 jeux. Des choses à savoir, et à dire avant les autres.</summary>
+<summary><b>Culture</b>, 15 jeux. Des choses à savoir, et à dire avant les autres.</summary>
 
 | Jeu | Règle |
 | --- | --- |
 | Drapeaux | Un pays, quatre drapeaux. Touche le bon avant les autres. |
 | Capitales | La capitale du pays, parmi quatre villes. Le premier qui sait marque. |
+| Quel air ? | Le piano joue un air connu. Touche son titre avant les autres. |
 | Sur la carte | Une ville, une carte muette. Plante ton épingle au plus près. |
 | À peu près | Personne ne sait vraiment. Tape un nombre : le plus proche marque. |
 | Les familles | Seize mots, quatre familles. Touche les quatre mots qui vont ensemble. |
