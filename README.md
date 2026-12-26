@@ -1,6 +1,6 @@
 # Blocaille
 
-207 petits jeux à jouer à plusieurs, côte à côte, chacun sur son téléphone. Une manche dure une minute environ. De 1 à 6 joueurs, et des robots pour compléter.
+208 petits jeux à jouer à plusieurs, côte à côte, chacun sur son téléphone. Une manche dure une minute environ. De 1 à 6 joueurs, et des robots pour compléter.
 
 ![Le salon, Serpents, Territoire et Trou noir](docs/apercu.png)
 
@@ -124,7 +124,7 @@ Apple n'ouvre pas le Bluetooth aux jeux du web : un iPhone passe donc toujours p
 </details>
 
 <details>
-<summary><b>Blocs</b>, 12 jeux. Des pièces à poser, à glisser, à casser. Chacun voit la grille des autres.</summary>
+<summary><b>Blocs</b>, 13 jeux. Des pièces à poser, à glisser, à casser. Chacun voit la grille des autres.</summary>
 
 | Jeu | Règle |
 | --- | --- |
@@ -135,6 +135,7 @@ Apple n'ouvre pas le Bluetooth aux jeux du web : un iPhone passe donc toujours p
 | Colonnes | Aligne trois blocs de la même couleur, dans n'importe quel sens. |
 | Casse-briques | Renvoie la balle. Neuf briques cassées poussent une rangée chez un autre. |
 | Billes | Lâche des billes. Deux pareilles qui se touchent en font une plus grosse. |
+| Les piles | Pose les piles côte à côte. Les couleurs pareilles se rejoignent, et dix d'un coup s'envolent. |
 | Blocs | Mêmes pièces pour tous. Le plus de points gagne. Aussi : Attaque, Bombes, Dans le noir. |
 | Blocs partagés | Une seule grille pour tous. Tu vois les pièces des autres arriver : double-les. Aussi : Pioche, Passe-passe. |
 | Fusion | Glisse : deux blocs pareils n'en font qu'un. À 64, une pierre chez un autre. Aussi : Sprint, Sursis. |
