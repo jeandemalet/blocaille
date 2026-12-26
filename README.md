@@ -1,6 +1,6 @@
 # Blocaille
 
-247 petits jeux à jouer à plusieurs, côte à côte, chacun sur son téléphone. Une manche dure une minute environ. De 1 à 6 joueurs, et des robots pour compléter.
+248 petits jeux à jouer à plusieurs, côte à côte, chacun sur son téléphone. Une manche dure une minute environ. De 1 à 6 joueurs, et des robots pour compléter.
 
 ![Le salon, Serpents, Territoire et Trou noir](docs/apercu.png)
 
@@ -99,11 +99,12 @@ Apple n'ouvre pas le Bluetooth aux jeux du web : un iPhone passe donc toujours p
 </details>
 
 <details>
-<summary><b>Courses</b>, 24 jeux. On avance, on évite, et ça va de plus en plus vite.</summary>
+<summary><b>Courses</b>, 25 jeux. On avance, on évite, et ça va de plus en plus vite.</summary>
 
 | Jeu | Règle |
 | --- | --- |
 | La gelée | Glisse le doigt vers le haut pour t'étirer, vers le bas pour t'étaler, et passe les murs. |
+| Métamorphose | Change de forme à chaque terrain. Le premier au bout gagne. |
 | Casse-cou | Reste appuyé pour courir, lâche pour t'arrêter. Passe entre les marteaux et arrive le premier. |
 | Surf | Glisse : change de voie, saute, roule. Le temps tenu et les pièces font le score. |
 | Toboggan | Glisse jusqu'en bas le premier. Saute par-dessus le bord pour couper au plus court. |
