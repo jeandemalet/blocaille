@@ -1,6 +1,6 @@
 # Blocaille
 
-206 petits jeux à jouer à plusieurs, côte à côte, chacun sur son téléphone. Une manche dure une minute environ. De 1 à 6 joueurs, et des robots pour compléter.
+207 petits jeux à jouer à plusieurs, côte à côte, chacun sur son téléphone. Une manche dure une minute environ. De 1 à 6 joueurs, et des robots pour compléter.
 
 ![Le salon, Serpents, Territoire et Trou noir](docs/apercu.png)
 
@@ -39,7 +39,7 @@ Apple n'ouvre pas le Bluetooth aux jeux du web : un iPhone passe donc toujours p
 | Moisson | Fauche le blé, puis ramasse les bottes avant les autres. |
 | Cache-cache | Le chat ne voit que ce que sa lampe éclaire. Cache-toi derrière les murs. |
 | Contagion | Un malade touche, et tu l'es aussi. Reste sain le plus longtemps possible. |
-| Incognito | Personne ne sait qui tu es. Fais sonner les cloches, démasque les autres. Aussi : Le contrat, Le bal, Le gardien, La place se vide, La course. |
+| Incognito | Personne ne sait qui tu es. Fais sonner les cloches, démasque les autres. Aussi : Le contrat, Le bal, Le gardien, Les pickpockets, La place se vide, La course. |
 | Le musée | Déguisé en objet, vole les joyaux dans le noir. Dans la lumière, ne bouge plus. |
 | Ballon | Pousse le ballon dans le but d'un autre. Garde le tien. |
 | Chars | Conduis d'un pouce, tire de l'autre. Les obus rebondissent une fois. Aussi : Dernier debout, Turbo. |
@@ -283,7 +283,7 @@ Apple n'ouvre pas le Bluetooth aux jeux du web : un iPhone passe donc toujours p
 </details>
 
 <details>
-<summary><b>Méninges</b>, 20 jeux. De la mémoire, de la logique et de la patience.</summary>
+<summary><b>Méninges</b>, 21 jeux. De la mémoire, de la logique et de la patience.</summary>
 
 | Jeu | Règle |
 | --- | --- |
@@ -292,6 +292,7 @@ Apple n'ouvre pas le Bluetooth aux jeux du web : un iPhone passe donc toujours p
 | Où était-il ? | Des blocs apparaissent puis s'effacent. Remets celui qu'on te donne à sa place. |
 | Qui manque ? | Regarde bien. Ils reviennent mélangés, et l'un a disparu. |
 | Parking | Touche une voiture : elle sort tout droit, si rien ne la bloque. |
+| Les flèches | Touche une flèche : elle file tout droit, si rien ne lui barre la route. |
 | Le rouleau | Lance la bille de mur en mur jusqu'à peindre toutes les cases. |
 | Trois pareilles | Prends les tuiles du dessus. Trois pareilles dans la main, et elles partent. |
 | Dévisse | Touche les vis pour remplir les caisses de leur couleur. Fais tomber toutes les plaques. |
