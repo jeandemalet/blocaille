@@ -1,6 +1,6 @@
 # Blocaille
 
-223 petits jeux à jouer à plusieurs, côte à côte, chacun sur son téléphone. Une manche dure une minute environ. De 1 à 6 joueurs, et des robots pour compléter.
+224 petits jeux à jouer à plusieurs, côte à côte, chacun sur son téléphone. Une manche dure une minute environ. De 1 à 6 joueurs, et des robots pour compléter.
 
 ![Le salon, Serpents, Territoire et Trou noir](docs/apercu.png)
 
@@ -298,11 +298,12 @@ Apple n'ouvre pas le Bluetooth aux jeux du web : un iPhone passe donc toujours p
 </details>
 
 <details>
-<summary><b>Méninges</b>, 22 jeux. De la mémoire, de la logique et de la patience.</summary>
+<summary><b>Méninges</b>, 23 jeux. De la mémoire, de la logique et de la patience.</summary>
 
 | Jeu | Règle |
 | --- | --- |
 | Écho | Écoute, regarde, puis refais la mélodie. Elle s'allonge à chaque tour. |
+| Les paires cachées | Retourne deux cartes. Pareilles, elles sont à toi. Regarde aussi celles des autres. |
 | Le schéma | Regarde le trait, puis refais-le de mémoire. |
 | Où était-il ? | Des blocs apparaissent puis s'effacent. Remets celui qu'on te donne à sa place. |
 | Qui manque ? | Regarde bien. Ils reviennent mélangés, et l'un a disparu. |
