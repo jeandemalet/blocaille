@@ -1,0 +1,76 @@
+// Le carillon : un air connu partagé entre les téléphones. Chacun a ses cloches, et la mélodie sort de tous les appareils à la fois.
+import { T, COL, SLOT, shade, rrect, text } from '../core/theme.js';
+import { clamp, lerp, ease, rng } from '../core/util.js';
+import { cloche, chord } from '../core/audio.js';
+import { box, dot, line } from '../core/mini.js';
+import { p as P, o as O } from '../core/art.js';
+import { AIRS } from './airs.js';
+
+const LEAD = 3.6, FALL = 1.75, WIN = .29, W = [0, .4, .75, 1], TEMPO = [1.12, 1.05, 1, .93], GAP = [.3, .26, .24, .21];
+/** Les airs de chaque manche, du plus simple au plus vif. */
+const SETS = [[2, 3, 4, 6, 15, 50, 1], [7, 11, 30, 43, 45, 53, 23, 51], [5, 48, 46, 49, 54, 10, 21, 9, 13], [47, 14, 10, 18, 24, 46, 42, 48]];
+/** La partition d'une manche : chaque note avec sa cloche et son sonneur. À partir de quatre, les notes sont doublées une octave plus bas. */
+function deal(r, a, ids, seed) {
+  const A = AIRS[a], R = rng(seed), gap = Math.min(...A.n.slice(1).map((e, i) => e.at - A.n[i].at)), k = Math.max(TEMPO[r], GAP[r] / gap), once = A.len * k, reps = once < 9 ? 2 : 1, n = [];
+  for (let j = 0; j < reps; j++) for (const e of A.n) { const at = (e.at * k) + j * (once + .35); n.push({ at, d: e.d * k, k: e.k, v: 0 }); if (ids.length > 3 && e.d * k > .29) n.push({ at, d: e.d * k, k: e.k - 12, v: 1 }); }
+  const by = new Map(); for (const e of n) by.has(e.k) ? by.get(e.k).push(e) : by.set(e.k, [e]); let B = [...by.values()]; while (B.length < ids.length * 2) { B.sort((x, y) => y.length - x.length); const b = B[0]; if (b.length < 2) break; B.splice(0, 1, b.filter((_, i) => i % 2 === 0), b.filter((_, i) => i % 2)); }
+  const load = new Map(R.shuffle([...ids]).map(i => [i, { c: 0, b: [] }])); for (const b of B.sort((x, y) => y.length - x.length)) { const [id, l] = [...load].sort((x, y) => (x[1].c + x[1].b.length * 1.5) - (y[1].c + y[1].b.length * 1.5))[0]; l.c += b.length; l.b.push(b); for (const e of b) e.o = id; }
+  for (const l of load.values()) l.b.sort((x, y) => x[0].k - y[0].k).forEach((b, i) => { for (const e of b) e.b = i; }); return { n, len: reps * once + (reps - 1) * .35, load, name: A.name, lo: Math.min(...n.map(e => e.k)), hi: Math.max(...n.map(e => e.k)) };
+}
+export const carillon = {
+  id: 'carillon', name: 'Le carillon', cat: 'nous', secs: 0, referee: true, rounds: true, trio: true, min: 2, wide: true, rule: 'Un air pour tous les téléphones. Fais sonner tes cloches au bon moment.',
+  how: 'Un air connu est partagé entre vous : chacun a ses cloches, et personne n\'a tout. Fais sonner la tienne quand la pastille arrive dans le cercle. La mélodie sort de tous les téléphones à la fois, alors montez le son. Plus tu es précis, plus tu marques ; une cloche sonnée pour rien te coûte deux points. Quatre airs, de plus en plus vifs, et leur nom à la fin.',
+  art: P('M10.300 4.600C10.300 2.300 13.700 2.300 13.700 4.600C18.300 6 17.300 13.200 20.400 16.400H3.600C6.700 13.200 5.700 6 10.300 4.600Z', 'Y') + '<rect x="2.400" y="15.600" width="19.200" height="3.200" rx="1.600" fill="#DE7B34"/>' + O(12, 20.200, 1.900, 'K'),
+  server(s) {
+    let r = -1, D = null, at = 0, got = {}, pts = {}; const used = new Set(), set = id => s.set(id, Math.max(0, Math.round(pts[id])));
+    const next = () => { if (++r >= 4 || s.alive().length < 1) return; const l = s.alive(), a = s.rng.pick(SETS[r].filter(i => !used.has(i))), k = s.rng.int(1e9); used.add(a); D = deal(r, a, l, k); got = {}; at = Math.max(s.now(), s.at) + LEAD * 1000; s.all({ r, a, l, k, at }); s.after(LEAD + D.len + .9, () => { const m = D.n.reduce((v, e, i) => v + W[got[i] ?? 0], 0) / D.n.length; s.all({ fini: r, m: Math.round(m * 100) }); r === 3 ? s.end(3.6) : s.after(3.4, next); }); };
+    return {
+      init: () => s.after(0, next),
+      on(id, d) { if (!D) return; pts[id] ??= 0; if (d.f) { pts[id] = Math.max(0, pts[id] - 2); return set(id); } const e = D.n[d.i]; if (!e || e.o !== id || got[d.i] !== undefined || ![1, 2, 3].includes(d.q)) return; const t = Number.isFinite(d.at) ? d.at : s.now(); if (Math.abs((t - at) / 1000 - e.at) > 1.5) return; got[d.i] = d.q; pts[id] += W[d.q] * 100 / D.load.get(id).c; set(id); s.all({ h: [d.i, d.q, Math.round(t), d.z ? 1 : 0] }); },
+    };
+  },
+  client: g => new Belfry(g),
+  bot(b) { let L = []; return { on(f, d) { if (f !== -1 || d.a === undefined) return; const D = deal(d.r, d.a, d.l, d.k); L = []; D.n.forEach((e, i) => { if (e.o !== b.id || b.rng() < lerp(.2, .015, b.level)) return; const u = b.rng(), good = lerp(.3, .88, b.level), q = u < good ? 3 : u < good + (1 - good) * .7 ? 2 : 1, off = (b.rng() < .5 ? -1 : 1) * [0, .19, .1, .02][q] * (.7 + b.rng() * .5); L.push({ i, q, at: d.at + (e.at + off) * 1000 }); }); L.sort((x, y) => x.at - y.at); }, tick() { while (L.length && b.now() > L[0].at - 140) { const e = L.shift(); b.send({ i: e.i, q: e.q, at: e.at, z: 1 }); } } }; },
+};
+/** Une cloche pendue par son anse, au point (x, y), qui se balance. */
+export function bell(c, x, y, s, ang, col, { clap = ang } = {}) {
+  c.save(); c.translate(x, y); c.rotate(ang); const lo = shade(col, -.22); c.strokeStyle = lo; c.lineWidth = s * .07; c.beginPath(); c.arc(0, s * .07, s * .075, 0, 7); c.stroke(); dot(c, Math.sin(-clap * 1.5) * s * .2, s * .98, s * .1, T.dark ? '#8A919E' : '#16181D'); c.beginPath(); c.moveTo(-s * .13, s * .14); c.quadraticCurveTo(0, s * .08, s * .13, s * .14); c.bezierCurveTo(s * .36, s * .22, s * .26, s * .62, s * .47, s * .84); c.lineTo(-s * .47, s * .84); c.bezierCurveTo(-s * .26, s * .62, -s * .36, s * .22, -s * .13, s * .14); c.fillStyle = col; c.fill(); c.save(); c.clip(); c.fillStyle = shade(col, .3); c.beginPath(); c.ellipse(-s * .15, s * .46, s * .055, s * .24, .12, 0, 7); c.fill(); c.fillStyle = lo; c.fillRect(-s * .5, s * .62, s, s * .045); c.restore(); box(c, -s * .5, s * .8, s, s * .12, s * .06, lo); c.restore();
+}
+class Belfry {
+  constructor(g) { this.g = g; this.R = null; this.press = []; this.wrong = []; this.ring = []; this.free = 0; }
+  layout() { const A = this.g.area, land = A.w > A.h * 1.1, w = Math.min(A.w - 16, land ? 900 : 520), x = A.x + (A.w - w) / 2, h = clamp(A.h * .2, 64, 130); this.S = { x, y: A.y + 4, w, h }; this.L = { x, y: A.y + h + 12, w, h: A.h - h - 18 }; this.place(); }
+  place() { const R = this.R, L = this.L; if (!R || !L) return; const n = Math.max(1, R.mine.length); this.w = Math.min(L.w / n, 150); this.x0 = L.x + (L.w - this.w * n) / 2; this.s = Math.min(this.w * .84, L.h * .3, 116); this.yb = L.y + L.h - this.s * 1.16; this.yt = this.yb - Math.min(this.w * .36, L.h * .1, 40); }
+  on(f, d) {
+    if (f !== -1) return; const g = this.g, now = performance.now();
+    if (d.a !== undefined) { const D = deal(d.r, d.a, d.l, d.k); this.R = { ...D, r: d.r, at: d.at, q: {}, t: {}, miss: {}, mine: (D.load.get(g.id)?.b ?? []).map(b => ({ k: b[0].k, v: b[0].v, l: b })), born: now, beat: 3 }; D.n.forEach((e, i) => { e.i = i; }); this.press = []; this.wrong = []; this.ring = []; this.card = null; g.side = `Air ${d.r + 1} sur 4`; this.place(); if (d.r) g.sfx('flag', { vol: .4 }); }
+    if (d.h && this.R) { const [i, q, at, bot] = d.h, R = this.R, e = R.n[i]; if (R.q[i] === undefined || e.o !== g.id) { R.q[i] = q; R.t[i] = now + Math.max(0, at - g.now()); } if (bot && g.id === Math.min(...g.ids) && Math.abs(at - g.now()) < 400) cloche(e.k, .55, Math.max(0, at - g.now()) / 1000); }
+    if (d.fini !== undefined) { this.card = { t: now, m: d.m }; const k = d.m > 84 ? 5 : d.m > 60 ? 4 : 3; setTimeout(() => this.g.over || chord(3, k, .6), 250); if (d.m > 84) g.buzz('heavy'); }
+  }
+  /** Où en est l'air, en secondes ; avant zéro, les pastilles descendent déjà. */
+  get u() { return this.R ? (this.g.now() - this.R.at) / 1000 : -9; }
+  down(p) { const L = this.L, R = this.R; if (!R || !L || p.y < L.y) return; const j = Math.floor((p.x - this.x0) / this.w); if (j >= 0 && j < R.mine.length) this.strike(j); }
+  key(e) { const j = '1234567'.indexOf(e.key); if (j >= 0 && !e.repeat && this.R && j < this.R.mine.length) this.strike(j); }
+  strike(j) {
+    const g = this.g, R = this.R, b = R.mine[j], now = performance.now(), u = this.u, X = this.x0 + (j + .5) * this.w; if (!g.plays) return; let e = null; for (const o of b.l) if (R.q[o.i] === undefined && !R.miss[o.i] && Math.abs(o.at - u) <= WIN && (!e || Math.abs(o.at - u) < Math.abs(e.at - u))) e = o;
+    const last = this.press[j]; this.press[j] = now; if (e) { const off = u - e.at, a = Math.abs(off), q = a < .075 ? 3 : a < .155 ? 2 : 1; R.q[e.i] = q; R.t[e.i] = now; cloche(b.k, .6 + q * .13); g.send({ i: e.i, q }); this.ring.push({ j, t: now, q }); g.buzz(q === 3 ? 'click' : 'tick'); if (q === 3) { g.fx.burst(X, this.yt, 3, 8, 210, 8); g.fx.ring(X, this.yt, this.w * .55, 3); } else if (q === 1) g.fx.text(X, this.yt - 34, off < 0 ? 'Tôt' : 'Tard', { size: 18, color: T.sub, dur: .6 }); return; }
+    if (now - last < 170) return; cloche(b.k, .4); this.ring.push({ j, t: now, q: 0 }); const busy = u > -.3 && u < R.len && !this.card; if (busy) { this.wrong[j] = now; g.sfx('bad', { vol: .3 }); g.buzz('fall'); g.fx.text(X, this.yt - 34, '−2', { size: 20, color: COL[1], dur: .7 }); g.send({ f: 1 }); }
+  }
+  draw(c, dt, t) {
+    const g = this.g, R = this.R, now = performance.now(); if (!this.S) this.layout(); if (!R) return; const u = this.u; if (this.pilot && g.live()) for (const [j, b] of R.mine.entries()) for (const e of b.l) if (R.q[e.i] === undefined && !R.miss[e.i] && u >= e.at - .012 && u < e.at + .2) this.strike(j); // le pilote des essais
+    while (R.beat > 0 && u >= -R.beat * .6) { if (u < 0) g.sfx('count', { vol: .4, rate: R.beat === 1 ? 1.26 : 1 }); R.beat--; } for (const e of R.n) if (e.o === g.id && R.q[e.i] === undefined && !R.miss[e.i] && u > e.at + WIN) R.miss[e.i] = now;
+    this.score(c, u, now); const n = R.mine.length, w = this.w, L = this.L, s = this.s; if (!g.plays) return;
+    R.mine.forEach((b, j) => {
+      const k = ease.back(clamp((now - R.born - 150 - j * 110) / 330, 0, 1)); if (k < .02) return; const X = this.x0 + (j + .5) * w, col = b.v ? COL[7] : COL[3], P_ = clamp(1 - (now - (this.press[j] ?? -1e4)) / 180, 0, 1), bad = clamp(1 - (now - (this.wrong[j] ?? -1e4)) / 380, 0, 1), rad = Math.min(w * .3, 32); box(c, X - w / 2 + 3, L.y, w - 6, L.h, 16, T.cell); if (P_ || bad) { c.globalAlpha = Math.max(P_ * .25, bad * .5); box(c, X - w / 2 + 3, L.y, w - 6, L.h, 16, bad ? COL[1] : T.ink); c.globalAlpha = 1; }
+      line(c, T.line, 3, [X, L.y + 10], [X, this.yt - rad - 8]); c.strokeStyle = T.line; c.lineWidth = 4; c.beginPath(); c.arc(X, this.yt, rad + 4, 0, 7); c.stroke();
+      const A = this.ring.filter(o => o.j === j).at(-1), a = A ? (now - A.t) / 1000 : 9, swing = a < 2.4 ? Math.sin(a * 13) * .3 * Math.exp(-a * 2) * (A.q ? 1 : .5) : 0, big = lerp(1, .82, n > 1 ? j / (n - 1) : 0) * s * k; if (A?.q && a < .55) { c.strokeStyle = col; c.lineWidth = 4; c.globalAlpha = 1 - a / .55; for (const m of [-1, 1]) for (const z of [0, 1]) { c.beginPath(); const o = m < 0 ? Math.PI : 0; c.arc(X, this.yb + big * .55, big * (.62 + z * .16 + a * .25), o - .42, o + .42); c.stroke(); } c.globalAlpha = 1; } bell(c, X, this.yb + (s - big) * .5, big, swing, col, { clap: a < 2.4 ? Math.sin(a * 13 - .9) * .55 * Math.exp(-a * 2) : 0 });
+      const top = L.y + rad + 4; for (const e of b.l) { const d = e.at - u; if (d > FALL || d < -.5) continue; const q = R.q[e.i], y = this.yt - d / FALL * (this.yt - top); if (q !== undefined) { const z = (now - R.t[e.i]) / 200; if (z < 1) { c.globalAlpha = 1 - z; dot(c, X, lerp(this.yt, this.yb + big * .4, z), rad * (1 - z * .6), g.color(g.id)); c.globalAlpha = 1; } continue; } const lost = R.miss[e.i] ? clamp((now - R.miss[e.i]) / 250, 0, 1) : 0, z = ease.out(clamp((FALL - d) / .2, 0, 1)); if (lost >= 1) continue; c.globalAlpha = 1 - lost; const col2 = lost ? COL[8] : g.color(g.id); dot(c, X, Math.min(y, this.yt + 22), rad * z, shade(col2, -.18)); dot(c, X, Math.min(y, this.yt + 22), rad * z * .74, col2); c.globalAlpha = 1; }
+    });
+    const hint = R.r === 0 && u < -1.7 ? 'Tes cloches' : ''; if (hint) text(c, hint, L.x + L.w / 2, L.y + L.h * .24, 26, T.ink, { w: 800 }); const C = this.card; if (C) { const k = ease.back(clamp((now - C.t) / 300, 0, 1)), W_ = Math.min(420, L.w - 12), H = 132; c.save(); c.translate(L.x + L.w / 2, L.y + L.h * .4); c.scale(k, k); box(c, -W_ / 2, -H / 2, W_, H, 22, T.ink); text(c, 'C\'était', 0, -36, 17, T.bg, { w: 600 }); const [a, b] = R.name.split(/, (?!maman)/); text(c, a[0].toUpperCase() + a.slice(1), 0, -6, 26, T.bg, { w: 800, max: W_ - 30 }); if (b) text(c, b, 0, 19, 16, T.bg, { w: 600, max: W_ - 30 }); const y = b ? 45 : 36, m = C.m / 100 * ease.out(clamp((now - C.t - 250) / 700, 0, 1)); c.globalAlpha = .22; box(c, -W_ / 2 + 24, y - 5, W_ - 118, 10, 5, T.bg); c.globalAlpha = 1; if (m > .03) box(c, -W_ / 2 + 24, y - 5, (W_ - 118) * m, 10, 5, COL[3]); text(c, Math.round(m * 100) + ' %', W_ / 2 - 24, y + 1, 21, T.bg, { w: 800, al: 'right' }); c.restore(); } void t;
+  }
+  /** La partition de tout le monde, chaque note à la couleur de son sonneur. */
+  score(c, u, now) { const g = this.g, R = this.R, S = this.S, z = S.w / 6, x0 = S.x + S.w * .22, h = clamp((S.h - 24) / (R.hi - R.lo + 1) * 1.5, 5, 13); c.save(); rrect(c, S.x, S.y, S.w, S.h, 16); c.fillStyle = T.cell; c.fill(); c.clip(); line(c, T.line, 3, [x0, S.y + 6], [x0, S.y + S.h - 6]); for (const e of R.n) { const x = x0 + (e.at - u) * z, w = Math.max(9, Math.min(e.d, 1.6) * z - 4); if (x > S.x + S.w || x + w < S.x) continue; const y = S.y + 12 + (1 - (e.k - R.lo) / Math.max(1, R.hi - R.lo)) * (S.h - 24), q = R.q[e.i], a = q !== undefined ? clamp(1 - (now - R.t[e.i]) / 260, 0, 1) * (now >= R.t[e.i] ? 1 : 0) : 0, gone = q === undefined && u > e.at + WIN; c.globalAlpha = gone ? .22 : 1; const H = h * (1 + a * .9); box(c, x, y - H / 2, w, H, Math.min(H / 2, 5), gone ? COL[8] : a > .5 ? T.ink : g.color(e.o)); if (e.o === g.id && !gone) { c.strokeStyle = T.ink; c.lineWidth = 2; rrect(c, x, y - H / 2, w, H, Math.min(H / 2, 5)); c.stroke(); } c.globalAlpha = 1; } c.restore(); }
+}
+carillon.demo = [6, (c, t) => {
+  const H = [[.8, 0], [1.6, 1], [2.4, 0], [3.2, 1], [4, 0], [4.6, 1]]; box(c, 3, 4, 94, 18, 5, T.cell); line(c, T.line, 1.4, [24, 6], [24, 20]); for (let i = 0; i < 12; i++) { const at = .4 + i * .4, x = 24 + (at - t) * 24, mine = i % 2; if (x < 4 || x > 91) continue; const b = Math.abs(at - t) < .1; box(c, x, 8 + (i * 5 % 9) - (b ? .8 : 0), 7, b ? 4.6 : 3, 1.5, mine ? COL[1] : COL[2]); }
+  for (const j of [0, 1]) { const X = 27 + j * 46, l = H.filter(e => e[1] === j), a = t - (l.filter(e => e[0] <= t).at(-1)?.[0] ?? -9), sw = a < 2 ? Math.sin(a * 13) * .32 * Math.exp(-a * 2.2) : 0; box(c, X - 21, 26, 42, 72, 5, T.cell); line(c, T.line, 1, [X, 29], [X, 50]); c.strokeStyle = T.line; c.lineWidth = 1.5; c.beginPath(); c.arc(X, 57, 6.6, 0, 7); c.stroke(); bell(c, X, 67, 25, sw, j ? COL[7] : COL[3]); for (const [at] of l) { const d = at - t; if (d > 1.2 || d < 0) continue; dot(c, X, 57 - d * 22, 5.4 * clamp((1.2 - d) / .15, 0, 1), COL[1]); } if (a < .45) { c.globalAlpha = 1 - a / .45; c.strokeStyle = COL[3]; c.lineWidth = 1.6; for (const o of [0, Math.PI]) { c.beginPath(); c.arc(X, 80, 15 + a * 8, o - .4, o + .4); c.stroke(); } c.globalAlpha = 1; } }
+}];
