@@ -9,7 +9,7 @@ export class Clavier {
   constructor(go = 'Valider') { this.go = go; this.hits = new Map(); this.keys = []; }
   /** Sa taille dans la zone de jeu : en bas, ou à droite quand l'écran est couché. */
   place(A, land, tall = .36) {
-    const w = land ? Math.min(A.w * .5, 460) : Math.min(A.w - 8, 480), h = land ? Math.min(A.h - 12, 216) : clamp(A.h * tall, 158, 216), x = land ? A.x + A.w - w - 4 : A.x + (A.w - w) / 2, y = land ? A.y + A.h - h - Math.max(4, (A.h - h) * .3) : A.y + A.h - h - 2, z = w / 10, H = h / 3; this.box = { x, y, w, h }; this.keys = [];
+    const w = land ? Math.min(A.w * .5, 460) : Math.min(A.w - 8, 480), h = land ? Math.min(A.h - 12, 216) : clamp(A.h * tall, 158, 216), x = land ? A.x + A.w - w - 12 : A.x + (A.w - w) / 2, y = land ? A.y + A.h - h - Math.max(4, (A.h - h) * .3) : A.y + A.h - h - 2, z = w / 10, H = h / 3; this.box = { x, y, w, h }; this.keys = [];
     ROWS.forEach((l, j) => { const x0 = x + (j === 2 ? z * 1.5 : 0); [...l].forEach((k, i) => this.keys.push({ k, x: x0 + i * z + 2, y: y + j * H + 2.5, w: z - 4, h: H - 5 })); }); this.keys.push({ k: '<', x: x + 2, y: y + 2 * H + 2.5, w: z * 1.5 - 4, h: H - 5 }, { k: '>', x: x + z * 7.5 + 2, y: y + 2 * H + 2.5, w: z * 2.5 - 4, h: H - 5 }); return this.box;
   }
   hit(p) { const b = this.keys.find(b => inRect(p, b, 2)); return b ? this.mark(b.k) : ''; }
