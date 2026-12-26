@@ -306,7 +306,7 @@ Apple n'ouvre pas le Bluetooth aux jeux du web : un iPhone passe donc toujours p
 | Le mot le plus long | Neuf lettres pour tout le monde. Trouve le mot le plus long. |
 | Grille de mots | Glisse de lettre en lettre pour écrire un mot. Le premier qui le trouve prend les lettres. |
 | Quel air ? | Le piano joue un air connu. Touche son titre avant les autres. |
-| Sur la carte | Une ville, une carte muette. Plante ton épingle au plus près. |
+| Sur la carte | Une ville, une carte muette. Plante ton épingle au plus près. Aussi : L'Europe, Le monde. |
 | À peu près | Personne ne sait vraiment. Tape un nombre : le plus proche marque. |
 | Les familles | Seize mots, quatre familles. Touche les quatre mots qui vont ensemble. |
 | Le mot mystère | Six essais pour trouver le mot. Rouge : bien placée. Rond jaune : ailleurs dans le mot. |

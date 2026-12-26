@@ -1,4 +1,4 @@
-import { Emitter, rng, mix, newSeed } from '../core/util.js';
+import { Emitter, rng, mix, newSeed, nextSeed } from '../core/util.js';
 import { GAMES, MODES, byId } from '../modes/index.js';
 import { papers, brief, grade, means } from '../modes/examen.js';
 import { PROTO } from '../version.js';
@@ -134,7 +134,7 @@ export class Host extends Emitter {
 /** Une manche côté hôte : relais des messages, scores, éliminations, fin. */
 class Round {
   constructor(host, mode, who, n, secs) {
-    this.h = host; this.mode = mode; this.n = n; this.seed = newSeed(); this.at = host.now() + LEAD + (host.prev === mode.id ? 0 : 1600); host.prev = mode.id; // un jeu nouveau : le temps de lire la règle
+    this.h = host; this.mode = mode; this.n = n; this.seed = nextSeed(mode.id); this.at = host.now() + LEAD + (host.prev === mode.id ? 0 : 1600); host.prev = mode.id; // un jeu nouveau : le temps de lire la règle
     this.secs = secs || (mode.fit?.(who.length) ?? mode.secs ?? 0); this.ids = who.map(p => p.id);
     this.score = {}; this.outs = []; this.fin = new Set(); this.jobs = []; this.gone = new Set(); this.k = 0; this.log = []; for (const i of this.ids) this.score[i] = 0;
     this.start = { t: 'start', n, mode: mode.id, seed: this.seed, at: this.at, secs: this.secs, who: this.ids };

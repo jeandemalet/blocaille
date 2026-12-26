@@ -2,3 +2,7 @@ lexique.bin : liste de mots tirée du dictionnaire orthographique français « M
 par Olivier R. et les contributeurs de Dicollecte (http://www.dicollecte.org/).
 Licences au choix : MPL 1.1 ou supérieure, GPL 2.0 ou supérieure, LGPL 2.1 ou supérieure.
 Le fichier se refait avec tools/lexique.py à partir de fr_FR.dic et fr_FR.aff.
+
+Lieux de « Sur la carte » : coordonnées des communes françaises tirées de l'API Découpage administratif
+(geo.api.gouv.fr, Licence Ouverte 2.0) ; villes du reste du monde tirées de GeoNames (geonames.org, CC BY 4.0),
+par l'intermédiaire d'Open-Meteo ; coordonnées arrondies.
