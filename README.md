@@ -1,6 +1,6 @@
 # Blocaille
 
-239 petits jeux à jouer à plusieurs, côte à côte, chacun sur son téléphone. Une manche dure une minute environ. De 1 à 6 joueurs, et des robots pour compléter.
+240 petits jeux à jouer à plusieurs, côte à côte, chacun sur son téléphone. Une manche dure une minute environ. De 1 à 6 joueurs, et des robots pour compléter.
 
 ![Le salon, Serpents, Territoire et Trou noir](docs/apercu.png)
 
@@ -131,7 +131,7 @@ Apple n'ouvre pas le Bluetooth aux jeux du web : un iPhone passe donc toujours p
 </details>
 
 <details>
-<summary><b>Blocs</b>, 14 jeux. Des pièces à poser, à glisser, à casser. Chacun voit la grille des autres.</summary>
+<summary><b>Blocs</b>, 15 jeux. Des pièces à poser, à glisser, à casser. Chacun voit la grille des autres.</summary>
 
 | Jeu | Règle |
 | --- | --- |
@@ -148,6 +148,7 @@ Apple n'ouvre pas le Bluetooth aux jeux du web : un iPhone passe donc toujours p
 | Blocs partagés | Une seule grille pour tous. Tu vois les pièces des autres arriver : double-les. Aussi : Pioche, Passe-passe. |
 | Fusion | Glisse : deux blocs pareils n'en font qu'un. À 64, une pierre chez un autre. Aussi : Sprint, Sursis. |
 | Cascade | Échange deux formes voisines pour en aligner trois. Quatre ou plus : une arme. |
+| Lance-cubes | Glisse pour viser, lâche pour lancer. Deux cubes pareils n'en font qu'un, qui vaut le double. |
 | Silhouette | Remplis la forme avec toutes les pièces. Le plus rapide prend le plus. |
 
 </details>
