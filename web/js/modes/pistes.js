@@ -1,7 +1,7 @@
 // Mini-golf et quilles : une bille qu'on lance, et des rebonds.
 import { Play, Stand, stand, booth, clamp, lerp, T, COL, SLOT, box, dot } from '../core/stand.js';
 import { shade } from '../core/theme.js';
-import { ease } from '../core/util.js';
+import { ease, sac } from '../core/util.js';
 import { line } from '../core/mini.js';
 import { q as Q, o as O, p as P, l as L } from '../core/art.js';
 
@@ -83,10 +83,12 @@ const LX = 12, RX = 88, PR = 3.9, FR = 7, BY = 134, RACKS = [
   () => [[50, 52], [41, 42], [59, 42], [32, 32], [50, 32], [68, 32], [41, 22], [59, 22], [50, 12], [50, 42]],
   () => [[30, 48], [38, 40], [46, 32], [54, 24], [62, 16], [70, 48], [62, 40], [54, 40], [38, 24], [30, 16]],
   () => [0, 1, 2, 3, 4].flatMap(i => [[28 + i * 11, 40 + (i % 2) * 5], [28 + i * 11, 20 + (i % 2) * 5]]),
+  () => [[38, 20], [50, 20], [62, 20], [38, 32], [50, 32], [62, 32], [38, 44], [50, 44], [62, 44], [50, 9]], () => [0, 1, 2, 3, 4].flatMap(i => [[36, 11 + i * 10], [64, 11 + i * 10]]), () => [[30, 12], [40, 22], [60, 22], [70, 12], [50, 32], [40, 42], [60, 42], [30, 52], [70, 52], [50, 12]],
+  () => [[50, 13], [42.5, 26], [57.5, 26], [35, 39], [50, 39], [65, 39], [27.5, 52], [42.5, 52], [57.5, 52], [72.5, 52]], () => [[28, 16], [36, 16], [32, 25], [64, 16], [72, 16], [68, 25], [46, 40], [54, 40], [50, 49], [50, 12]], () => [[28, 50], [36, 44], [44, 38], [52, 32], [60, 26], [68, 20], [28, 20], [36, 14], [60, 48], [68, 42]],
 ];
 class Quilles extends Play {
-  constructor(seed) { super(seed, 7302); this.H = H; this.n = -1; this.wait = 1; this.bx = 50; this.stones = 0; this.rack(0); }
-  rack(t) { this.n++; const l = RACKS[this.n < 2 ? 0 : this.r.int(RACKS.length)](); this.p = l.map(([x, y]) => ({ x: 50 + (x - 50) * 1.28, y: y * 1.12 + 3, vx: 0, vy: 0, d: 0, a: 0 })); this.turn = 0; this.at = t; this.b = null; this.block = this.stones > 0; if (this.block) this.stones--; }
+  constructor(seed) { super(seed, 7302); this.H = H; this.plan = sac(seed, RACKS, 10, 5); this.n = -1; this.wait = 1; this.bx = 50; this.stones = 0; this.rack(0); }
+  rack(t) { this.n++; const l = this.plan[this.n % 10](); this.p = l.map(([x, y]) => ({ x: 50 + (x - 50) * 1.28, y: y * 1.12 + 3, vx: 0, vy: 0, d: 0, a: 0 })); this.turn = 0; this.at = t; this.b = null; this.block = this.stones > 0; if (this.block) this.stones--; }
   get ready() { return !this.b && !this.end && this.t > this.at + .35; }
   stone(t) { return 50 + Math.sin(t * 1.7) * 25; }
   recv() { this.stones++; }

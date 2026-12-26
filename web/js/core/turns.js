@@ -1,6 +1,6 @@
 // Coups d'œil : la même question à tous, chacun répond de son côté, puis toutes les réponses sont montrées côte à côte.
 import { T, COL, SLOT, block, text } from './theme.js';
-import { rng, mix, clamp, lerp, ease, inRect } from './util.js';
+import { rng, clamp, lerp, ease, inRect, draw } from './util.js';
 import { box, key } from './kit.js';
 
 const SALT = 7000, SHOW = 4.2;
@@ -20,13 +20,13 @@ export const turns = G => ({
   secs: 0, referee: true, rounds: true, id: G.id, name: G.name, rule: G.rule, how: G.how, art: G.art, demo: G.demo, cat: G.cat ?? 'oeil', client: g => new Turns(g, G),
   server(s) {
     const n = G.n ?? 5; let k = -1, q, got = {}, open = false, until = 0;
-    const ask = () => { if (++k >= n) return s.end(.5); q = G.make(rng(mix(s.seed, SALT + k)), k); got = {}; open = true; until = s.t() + (G.time ?? 12) + (G.wait?.(q) ?? 0) + .8; s.all({ k }); };
+    const ask = () => { if (++k >= n) return s.end(.5); q = G.make(draw(s.seed, SALT, k), k); got = {}; open = true; until = s.t() + (G.time ?? 12) + (G.wait?.(q) ?? 0) + .8; s.all({ k }); };
     const show = () => { open = false; const p = {}; for (const i of s.ids) { p[i] = pts(G, q, got[i]); s.add(i, p[i]); } s.all({ k, r: got, p }); s.after(G.show ?? SHOW, ask); };
     return { tick(t) { if (k < 0) ask(); else if (open && (t > until || s.alive().every(i => got[i] !== undefined))) show(); }, on(id, d) { if (open && d.k === k && d.a !== undefined && got[id] === undefined) { got[id] = d.a; s.all({ k, h: id }); } } };
   },
   bot(b) {
     let k = -1, a, when = 1e9; const err = lerp(2.3, .7, b.level);
-    return { on(f, d) { if (f !== -1 || d.k === undefined || d.h !== undefined || d.r) return; k = d.k; const q = G.make(rng(mix(b.seed, SALT + k)), k); a = G.guess(q, err * slip(b.rng), b.rng, err); when = Math.max(0, b.t()) + (G.think?.(q, a, b.rng) ?? 2 + b.rng() * 4); }, tick(t) { if (t > when) { when = 1e9; b.send({ k, a }); } } };
+    return { on(f, d) { if (f !== -1 || d.k === undefined || d.h !== undefined || d.r) return; k = d.k; const q = G.make(draw(b.seed, SALT, k), k); a = G.guess(q, err * slip(b.rng), b.rng, err); when = Math.max(0, b.t()) + (G.think?.(q, a, b.rng) ?? 2 + b.rng() * 4); }, tick(t) { if (t > when) { when = 1e9; b.send({ k, a }); } } };
   },
 });
 
@@ -38,7 +38,7 @@ export class Turns {
     const g = this.g, n = performance.now(); if (f !== -1 || d.k === undefined) return;
     if (d.h !== undefined) { if (d.k === this.k) { this.hop[d.h] = n; if (d.h !== g.id) g.sfx('pick', { vol: .35 }); } return; }
     if (d.r) { this.phase = 'show'; this.r = d.r; this.p = d.p; this.ts = n; this.rang = 0; this.rank = [...g.ids].sort((a, b) => d.p[b] - d.p[a]); g.sfx('swish'); if (g.area) this.layout(); return; }
-    this.k = d.k; this.q = this.G.make(rng(mix(g.seed, SALT + d.k)), d.k); this.t = n; this.phase = 'play'; this.hop = {}; this.st = {}; this.a = this.G.start?.(this.q); g.side = `${d.k + 1} sur ${this.G.n ?? 5}`; g.sfx('swish', { vol: .4 }); if (g.area) this.layout();
+    this.k = d.k; this.q = this.G.make(draw(g.seed, SALT, d.k), d.k); this.t = n; this.phase = 'play'; this.hop = {}; this.st = {}; this.a = this.G.start?.(this.q); g.side = `${d.k + 1} sur ${this.G.n ?? 5}`; g.sfx('swish', { vol: .4 }); if (g.area) this.layout();
   }
   layout() {
     const A = this.g.area, lie = A.w > A.h * 1.15, top = 46; let R = { x: A.x + 14, y: A.y + top + 14, w: A.w - 28, h: A.h - top - 14 - 34 }; this.R = { ...R, h: R.h + 34 }; this.okB = null;

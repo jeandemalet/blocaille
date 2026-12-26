@@ -17,11 +17,11 @@ function drive(s, want, rush, k, R, dt) { const r = size(s.m); if (want !== null
 const base = {
   id: 'serpents', name: 'Serpents', arena: true, referee: true,
   server(s, k) {
-    const R0 = field(s.ids.length), food = new Map(), S = {}, want = Math.round(R0 * R0 * .38); let fid = 1, sent = 0, dirty = false, fresh = [];
+    const R0 = field(s.ids.length), food = new Map(), S = {}, spot = s.rng.shuffle([...s.ids]), want = Math.round(R0 * R0 * .38); let fid = 1, sent = 0, dirty = false, fresh = [];
     for (const i of s.ids) S[i] = { on: false, m: START, path: [], rush: false, lost: 0 };
     const R = () => radius(k, R0, s.t()), put = (x, z, v, c) => { const f = [fid++, +x.toFixed(2), +z.toFixed(2), v, c]; food.set(f[0], f); fresh.push(f); }, wild = () => { const a = s.rng() * TAU, d = Math.sqrt(s.rng()) * (R() - .8); put(Math.cos(a) * d, Math.sin(a) * d, s.rng() < .12 ? 3 : 1, 1 + s.rng.int(7)); };
     const birth = (id, first) => {
-      let [x, z, a] = seat(s.ids.length, s.ids.indexOf(id), R0 * .62); if (!first) { let top = -1; for (let i = 0; i < 24; i++) { const b = s.rng() * TAU, d = Math.sqrt(s.rng()) * R() * .8, X = Math.cos(b) * d, Z = Math.sin(b) * d; let q = 99; for (const o of s.ids) if (S[o].on) for (let j = 0; j < S[o].path.length; j += 4) q = Math.min(q, Math.hypot(S[o].path[j][0] - X, S[o].path[j][1] - Z)); if (q > top) { top = q; x = X; z = Z; } } a = Math.atan2(-z, -x); }
+      let [x, z, a] = seat(s.ids.length, spot.indexOf(id), R0 * .62); if (!first) { let top = -1; for (let i = 0; i < 24; i++) { const b = s.rng() * TAU, d = Math.sqrt(s.rng()) * R() * .8, X = Math.cos(b) * d, Z = Math.sin(b) * d; let q = 99; for (const o of s.ids) if (S[o].on) for (let j = 0; j < S[o].path.length; j += 4) q = Math.min(q, Math.hypot(S[o].path[j][0] - X, S[o].path[j][1] - Z)); if (q > top) { top = q; x = X; z = Z; } } a = Math.atan2(-z, -x); }
       Object.assign(S[id], { on: true, m: START, path: [[x, z, 0]], rush: false }); s.all({ b: [id, +x.toFixed(2), +z.toFixed(2), +a.toFixed(2)], t: first ? s.at : s.now() });
     };
     const die = (id, by) => {

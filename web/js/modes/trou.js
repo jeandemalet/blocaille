@@ -46,9 +46,9 @@ const fits = (o, r, x, z) => o.need <= r && Math.hypot(o.x - x, o.z - z) < r - o
 const base = {
   id: 'trou', name: 'Trou noir', arena: true, referee: true,
   server(s, k) {
-    const R0 = field(s.ids.length), L = city(s.seed, R0), gone = new Map(), S = {}; let grow = 0, edge = 0; for (const i of s.ids) S[i] = { on: false, m: 0, x: 0, z: 0, safe: 0 };
+    const R0 = field(s.ids.length), L = city(s.seed, R0), gone = new Map(), S = {}, spot = s.rng.shuffle([...s.ids]); let grow = 0, edge = 0; for (const i of s.ids) S[i] = { on: false, m: 0, x: 0, z: 0, safe: 0 };
     const birth = (id, first) => {
-      let [x, z] = seat(s.ids.length, s.ids.indexOf(id), R0 * .62); x = Math.round(x / 8) * 8; z = Math.round(z / 8) * 8;
+      let [x, z] = seat(s.ids.length, spot.indexOf(id), R0 * .62); x = Math.round(x / 8) * 8; z = Math.round(z / 8) * 8;
       if (!first) { let top = -1; for (let i = 0; i < 24; i++) { const b = s.rng() * TAU, d = Math.sqrt(s.rng()) * (radius(k, R0, s.t()) - 2), X = Math.cos(b) * d, Z = Math.sin(b) * d, q = Math.min(99, ...s.ids.filter(o => S[o].on).map(o => Math.hypot(S[o].x - X, S[o].z - Z) - wide(S[o].m))); if (q > top) { top = q; x = X; z = Z; } } }
       Object.assign(S[id], { on: true, x, z, safe: (first ? s.at : s.now()) + SAFE }); s.all({ b: [id, +x.toFixed(2), +z.toFixed(2), S[id].m], t: first ? s.at : s.now() });
     };

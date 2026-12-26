@@ -1,5 +1,5 @@
 import { T, SLOT, text, rrect } from './theme.js';
-import { rng, mix, clamp, lerp, ease } from './util.js';
+import { rng, clamp, lerp, ease, draw } from './util.js';
 import { Quiz, paced, key, press } from './kit.js';
 import { tip } from './mini.js';
 
@@ -21,7 +21,7 @@ const clock = {
   pop(ts, d = .22) { return ease.back(this.k(ts, d)); },
 };
 /** Les grilles déjà tirées : celles du joueur, des robots et des aperçus sont les mêmes. */
-const bank = new Map(), ask = (G, seed, i) => { const k = `${G.id} ${seed} ${i}`; if (!bank.has(k)) { if (bank.size > 80) bank.clear(); bank.set(k, G.make(rng(mix(seed, 9000 + i)), i)); } return bank.get(k); };
+const bank = new Map(), ask = (G, seed, i) => { const k = `${G.id} ${seed} ${i}`; if (!bank.has(k)) { if (bank.size > 80) bank.clear(); bank.set(k, G.make(draw(seed, 9000, i), i)); } return bank.get(k); };
 class Casse extends Quiz {
   constructor(g, G) { super(g, G.make, { goal: G.goal ?? 8, wait: 720, stun: 1100 }); this.G = G; this.make = i => ask(G, g.seed, i); this.col = SLOT[g.id] ?? 1; this.fresh(); }
   get T() { return performance.now() / 1000; }

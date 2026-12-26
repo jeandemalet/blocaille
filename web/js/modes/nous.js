@@ -1,9 +1,10 @@
 // Entre nous : on choisit en secret, tout se découvre d'un coup. Des jeux où l'on se devine plus qu'on ne joue vite.
 import { T, COL, SLOT, onColor, block, rrect, text } from '../core/theme.js';
-import { rng, mix, clamp, lerp, ease, inRect } from '../core/util.js';
+import { rng, mix, clamp, lerp, ease, inRect, deck } from '../core/util.js';
 import { chord } from '../core/audio.js';
 import { q as Q, o as O, p as P, l as L } from '../core/art.js';
-import { QUI, PAREIL } from './questions.js';
+import * as Q0 from './questions.js';
+import * as Q1 from '../core/paroles.js';
 
 /** Les manches, chez l'hôte. deal : la donne ; fits : ce choix est-il permis ; judge : les points de chacun. */
 const table = ({ n, secs, wait = 3.4, deal, fits, judge }) => s => {
@@ -67,7 +68,7 @@ class Qui extends Table {
 const crown = (c, x, y, r, col) => { c.fillStyle = col; c.beginPath(); c.moveTo(x - r, y + r * .62); c.lineTo(x - r * 1.08, y - r * .5); c.lineTo(x - r * .5, y); c.lineTo(x, y - r * .8); c.lineTo(x + r * .5, y); c.lineTo(x + r * 1.08, y - r * .5); c.lineTo(x + r, y + r * .62); c.closePath(); c.fill(); };
 /** Un point par autre joueur qui a répondu comme nous. */
 const same = (s, q, pick) => Object.fromEntries(Object.keys(pick).map(i => [i, Object.keys(pick).filter(j => j !== i && pick[j] === pick[i]).length]));
-const drawn = (s, st, l) => { st.l ??= s.rng.shuffle(l.map((_, i) => i)); return st.l.pop(); };
+const QUI = [...Q0.QUI, ...Q1.QUI], PAREIL = [...Q0.PAREIL, ...Q1.PAREIL], drawn = (s, st, l) => (st.l ??= deck(s.seed, l.length, 9)).pop();
 export const qui = mode({
   id: 'qui', min: 3, name: 'Qui de nous', rule: 'Vote pour la personne que les autres vont choisir.', how: 'Une question, et chacun désigne quelqu\'un, soi-même compris. On marque un point par joueur qui a voté comme nous. La couronne va à l\'élu.',
   art: Q(2, 11, 9, 'B', 1.6) + Q(13, 11, 9, 'R', 1.6) + P('M13.500 8.500L13 2.500L15.500 5L17.500 1.500L19.500 5L22 2.500L21.500 8.500Z', 'Y'), demo: [4, (c, t) => { [[1, 8, 34], [2, 54, 34]].forEach(([k, x, y]) => { rrect(c, x, y, 38, 50, 6); c.fillStyle = k === 1 && t > 2 ? COL[1] : T.cell; c.fill(); if (k === 1 && t > 2) crown(c, x + 19, y + 17, 9, COL[3]); else block(c, x + 9, y + 7, 20, k); }); text(c, 'Qui de nous ?', 50, 17, 12, T.ink, { w: 700 }); [[3, 14], [5, 28], [4, 42]].forEach(([k, x], i) => { const f = ease.io(clamp((t - .9 - i * .12) / .5, 0, 1)), to = i < 2 ? 16 + i * 14 : 68; block(c, lerp(x + 16, to, f), lerp(88, 66, f), 10, k); }); }],
@@ -122,7 +123,7 @@ const mask = (c, x, y, r, col, eye) => { c.fillStyle = col; c.beginPath(); c.mov
 export const voleurs = mode({
   id: 'voleurs', name: 'Partager ou voler', rule: 'Partager le trésor, ou tout voler ? Un seul voleur prend tout, deux perdent tout.', how: 'Si tout le monde partage, chacun a sa part. S\'il y a un voleur, il emporte tout. S\'il y en a plusieurs, le trésor est perdu. Le trésor grossit à chaque manche, et les points rouges rappellent qui a déjà volé.',
   art: O(12, 12, 10, 'Y') + L('M12 2V22', 'K', 2.4) + P('M14.500 9.500H20.500V12.500Q17.500 14.500 14.500 12.500Z', 'R'), demo: [4, (c, t) => { [0, 1].forEach(i => { const x = i ? 52 : 6, on = i && t > 2; rrect(c, x, 34, 42, 58, 6); c.fillStyle = on ? T.ink : T.cell; c.fill(); (i ? mask : half)(c, x + 21, 51, i ? 9 : 9, on ? T.bg : T.ink, on ? T.ink : T.cell); }); [-1, 0, 1].forEach(i => coin(c, 50 + i * 13, 20, 6)); coin(c, 43, 13, 6); coin(c, 57, 13, 6); [[1, 14], [3, 28], [2, 68]].forEach(([k, X], i) => { const f = ease.io(clamp((t - .9 - i * .12) / .5, 0, 1)); block(c, lerp(30 + i * 15, X, f), lerp(104, 73, f), 11, k); }); }],
-  t: { n: 8, secs: 9, wait: 4, deal: (s, r) => s.ids.length * (r === 7 ? 8 : 2 + Math.floor(r * .6) + s.rng.int(2)), fits: p => p === 0 || p === 1, judge(s, q, pick) { const l = s.alive(), th = l.filter(i => pick[i] === 1); return Object.fromEntries(l.map(i => [i, !th.length ? Math.round(q / s.ids.length) : th.length === 1 && th[0] === i ? q : 0])); } }, think: (b, q, r) => b.rng() < (r === 7 ? .5 : .28) ? 1 : 0,
+  t: { n: 8, secs: 9, wait: 4, deal: (s, r) => s.ids.length * (r === 7 ? 8 : 2 + Math.floor(r * .5) + s.rng.int(4)), fits: p => p === 0 || p === 1, judge(s, q, pick) { const l = s.alive(), th = l.filter(i => pick[i] === 1); return Object.fromEntries(l.map(i => [i, !th.length ? Math.round(q / s.ids.length) : th.length === 1 && th[0] === i ? q : 0])); } }, think: (b, q, r) => b.rng() < (r === 7 ? .5 : .28) ? 1 : 0,
 }, Partage);
 
 /* ---------- Enchères ---------- */

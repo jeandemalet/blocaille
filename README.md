@@ -39,7 +39,7 @@ Apple n'ouvre pas le Bluetooth aux jeux du web : un iPhone passe donc toujours p
 | L'île | Cours, ramasse une arme, reste dans le cercle. Ça tire tout seul. Le dernier en vie gagne. |
 | La pince | Place ta pince, lâche-la, puis rapporte le jouet dans ton trou. |
 | Butin | Ramasse des pièces et rapporte-les chez toi. Bouscule ceux qui en portent trop. |
-| Moisson | Fauche le blé, puis ramasse les bottes avant les autres. |
+| Moisson | Fauche le champ, puis ramasse les bottes avant les autres. |
 | Cache-cache | Le chat ne voit que ce que sa lampe éclaire. Cache-toi derrière les murs. |
 | Contagion | Un malade touche, et tu l'es aussi. Reste sain le plus longtemps possible. |
 | Incognito | Personne ne sait qui tu es. Fais sonner les cloches, démasque les autres. Aussi : Le contrat, Le bal, Le gardien, Le sniper, Les pickpockets, La bombe, Le roi caché, Le rendez-vous, L'empoisonneur, La place se vide, La course. |
@@ -312,10 +312,10 @@ Apple n'ouvre pas le Bluetooth aux jeux du web : un iPhone passe donc toujours p
 | Le mot mystère | Six essais pour trouver le mot. Rouge : bien placée. Rond jaune : ailleurs dans le mot. |
 | Avant, après | Deux événements. Touche celui qui est arrivé en premier. |
 | Plus ou moins | Le plus haut, le plus lourd, le plus peuplé : touche le bon des deux. |
-| Proverbes | Le début du proverbe s'affiche. Trouve la fin avant les autres. |
+| Proverbes | Le début d'un proverbe ou d'une expression. Trouve la fin avant les autres. |
 | Orthographe | Trois façons de l'écrire, une seule est juste. |
 | Contraires | Un mot s'affiche. Trouve son contraire parmi les quatre. |
-| Animaux | Le petit de la laie, le cri du cerf : trouve le mot juste. |
+| Animaux | Le petit de la laie, le cri du cerf, la femelle du lièvre : trouve le mot juste. |
 | Lettres en vrac | Remets les lettres dans l'ordre. La première est déjà posée. |
 | Le mot caché | Un mot est caché dans la grille. Trouve-le et raye-le du doigt. |
 

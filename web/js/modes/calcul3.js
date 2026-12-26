@@ -1,5 +1,5 @@
 import { T, COL, SLOT, block, text } from '../core/theme.js';
-import { rng, mix, clamp, lerp, ease } from '../core/util.js';
+import { rng, mix, sac, clamp, lerp, ease } from '../core/util.js';
 import { chord } from '../core/audio.js';
 import { q as Q, o as O, l as L } from '../core/art.js';
 import { k01, pop, tip } from '../core/mini.js';
@@ -92,7 +92,7 @@ class Sudoku extends Fill {
 /* ---------- Multiples ----------
  * Des bulles montent sur tous les écrans à la fois : touche celles qui suivent la règle, avant les autres. */
 const RULES = [['Les pairs', v => v % 2 === 0], ['Les multiples de 3', v => v % 3 === 0], ['Les impairs', v => v % 2 === 1], ['Les multiples de 5', v => v % 5 === 0], ['Plus que 50', v => v > 50], ['Les multiples de 4', v => v % 4 === 0], ['Ceux qui ont un 7', v => String(v).includes('7')], ['Les multiples de 7', v => v % 7 === 0], ['Deux chiffres pareils', v => v % 11 === 0 && v > 9], ['Moins que 30', v => v < 30], ['Les multiples de 9', v => v % 9 === 0]];
-const TOUR = 12, field = (seed, n) => { const r = rng(mix(seed, 3300)), first = [0, ...r.shuffle([1, 2, 3, 4, 5, 6, 7, 8, 9, 10])].slice(0, 7), l = []; let t = .2; for (let i = 0; t < 7 * TOUR - 3; i++) { const k = Math.min(6, t / TOUR | 0), f = RULES[first[k]][1]; let v; const want = r() < .46; do v = 1 + r.int(99); while (f(v) !== want); l.push({ i, k, v, ok: want, t, x: .1 + r() * .8, d: 5.6 - t * .02 + r() * 1.2, s: r() * 6 }); t += (.62 - t * .0022) * (n > 3 ? .8 : 1) * (.6 + r() * .8); if ((t / TOUR | 0) > k) t = (k + 1) * TOUR + .9; } return { l, first }; };
+const TOUR = 12, field = (seed, n) => { const r = rng(mix(seed, 3300)), easy = sac(seed, [0, 2, 4, 9, 1, 3], 1)[0], first = [easy, ...r.shuffle(RULES.map((_, i) => i).filter(i => i !== easy))].slice(0, 7), l = []; let t = .2; for (let i = 0; t < 7 * TOUR - 3; i++) { const k = Math.min(6, t / TOUR | 0), f = RULES[first[k]][1]; let v; const want = r() < .46; do v = 1 + r.int(99); while (f(v) !== want); l.push({ i, k, v, ok: want, t, x: .1 + r() * .8, d: 5.6 - t * .02 + r() * 1.2, s: r() * 6 }); t += (.62 - t * .0022) * (n > 3 ? .8 : 1) * (.6 + r() * .8); if ((t / TOUR | 0) > k) t = (k + 1) * TOUR + .9; } return { l, first }; };
 export const multiples = {
   id: 'multiples', name: 'Multiples', cat: 'calcul', rule: 'Une règle, des bulles qui montent. Touche les bonnes avant les autres.', secs: 82, referee: true, trio: true,
   how: 'Les mêmes bulles montent sur tous les écrans. Les pairs, les multiples de trois, ceux qui ont un sept : la règle change toutes les douze secondes. Une bonne bulle est à celui qui la touche le premier, une mauvaise coûte un point.',

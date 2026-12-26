@@ -65,12 +65,12 @@ Amazing Grace|m|100|C F:2 A:.5 F:.5 A:2 G F:2 D C:2 C F:2 A:.5 F:.5 A:2 G C':4
 Hava Nagila|m|130|E E:1.5 G#:.5 F:.5 E:.5 G# G#:1.5 B:.5 A:.5 G#:.5 A A:1.5 C':.5 B:.5 A:.5 G#:.5 F:.5 E:3
 Le carillon de Big Ben|m|75|E C D G,:3 G, D E C:3`.split('\n').map(s => {
   const [name, fam, bpm, l] = s.split('|'), S = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 }; let at = 0; const n = []; for (const w of l.split(' ')) { const [, a, x, o, d] = /^([A-Gr])([#b]?)([',]*)(?::([\d.]+))?$/.exec(w), len = +(d ?? 1); if (a !== 'r') n.push({ k: S[a] + (x === '#' ? 1 : x ? -1 : 0) + [...o].reduce((v, c) => v + (c === ',' ? -12 : 12), 0), at: at * 60 / bpm, d: len * 60 / bpm }); at += len; }
-  const lo = Math.min(...n.map(e => e.k)); if (lo < -5) for (const e of n) e.k += 12; return { name, fam, n, len: at * 60 / bpm };
+  const lo = Math.min(...n.map(e => e.k)); if (lo < -5) for (const e of n) e.k += 12; return { name, fam, bpm: +bpm, n, len: at * 60 / bpm };
 });
 const LOW = -5, HIGH = 24, FX = ['Quel est cet air ?', 'En accéléré !', 'À l\'envers !'], BLACK = new Set([1, 3, 6, 8, 10]), mod = k => (k % 12 + 12) % 12, WHITES = []; for (let k = LOW; k <= HIGH; k++) if (!BLACK.has(mod(k))) WHITES.push(k);
 /** Les notes telles qu'on va les entendre. */
 const score = q => { const a = AIRS[q.i]; if (q.fx === 1) return { len: a.len / 2.1, n: a.n.map(e => ({ k: e.k, at: e.at / 2.1, d: e.d / 2.1 })) }; if (q.fx === 2) return { len: a.len, n: a.n.map(e => ({ k: e.k, at: a.len - e.at - e.d, d: e.d })).reverse() }; return a; };
-const make = (r, k) => { const i = r.int(AIRS.length), a = AIRS[i], same = r.shuffle(AIRS.filter(e => e !== a && e.fam === a.fam)), more = r.shuffle(AIRS.filter(e => e.fam !== a.fam)), l = [...same.slice(0, a.fam === 'k' ? 3 : 2), ...more].slice(0, 3), o = r.shuffle([a, ...l]).map(e => e.name); return { i, o, k: o.indexOf(a.name), fx: k > 2 && r() < .3 ? 1 + r.int(2) : 0 }; };
+const make = (r, k) => { const i = r.sac([...AIRS.keys()], 0, 13), a = AIRS[i], same = r.shuffle(AIRS.filter(e => e !== a && e.fam === a.fam)), more = r.shuffle(AIRS.filter(e => e.fam !== a.fam)), l = [...same.slice(0, a.fam === 'k' ? 3 : 2), ...more].slice(0, 3), o = r.shuffle([a, ...l]).map(e => e.name); return { i, o, k: o.indexOf(a.name), fx: k > 2 && r() < .3 ? 1 + r.int(2) : 0 }; };
 const X = k => { const w = 100 / WHITES.length, i = WHITES.findIndex(e => e >= k); return BLACK.has(mod(k)) ? [i * w - w * .3, w * .6] : [i * w, w]; };
 /** Le clavier, ses touches enfoncées, et les notes jouées qui montent. */
 function board(c, s, t, h, col, loop) {

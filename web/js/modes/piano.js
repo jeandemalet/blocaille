@@ -1,6 +1,7 @@
 import { T, COL, SLOT, block, heart, rrect, text, shade, onColor } from '../core/theme.js';
-import { clamp, lerp, mix, rng } from '../core/util.js';
+import { clamp, lerp, mix, rng, deck } from '../core/util.js';
 import { piano } from '../core/audio.js';
+import { AIRS as MORE } from './airs.js';
 
 /* ---------- Piano ----------
  * Les mêmes touches pour tous, au même instant, de plus en plus vite. Côte à côte, les téléphones jouent le même air ensemble.
@@ -17,15 +18,18 @@ const O = 12, AIRS = [
   ['Marche turque', '11 9 8 9 12:2 14 12 11 12 16:2 17 16 15 16 23 21 20 21 23 21 20 21 24:3 21:1 24:1 23 21 19 21 23 21 19 21 23 21 19 18 16:3'],
   ['Guillaume Tell', '7:.5 7:.5 7 7:.5 7:.5 7 7:.5 7:.5 12 14 16 7:.5 7:.5 7 7:.5 7:.5 12 16:.5 16:.5 14 11 7 7:.5 7:.5 7 7:.5 7:.5 7 7:.5 7:.5 12 14 16 12:.5 16:.5 19:2 17:.5 16:.5 14:.5 12 16 12:2'],
 ].map(([name, s]) => ({ name, l: s.split(' ').map(e => { const [n, d] = e.split(':'); return { n: +n, d: +(d ?? 1) }; }) }));
+/** Les airs de Quel air ?, quand leurs notes se rangent bien par temps : des groupes de trois temps au plus. */
+const HAVE = /joie|Vive le vent|roi de la montagne|cancan|Frère|Élise|Marche turque|Guillaume/, groups = l => { const G = []; let d = 0, k = 0; for (const e of l) { d += e.d; k++; if (Math.abs(d - Math.round(d)) < .01) { G.push([Math.round(d), k]); d = k = 0; } } if (k) G.push([9, k]); return G; };
+for (const a of MORE) { if (HAVE.test(a.name)) continue; const l = a.n.map((e, i) => ({ n: e.k, d: Math.round(((a.n[i + 1]?.at ?? a.len) - e.at) * a.bpm / 60 * 12) / 12 })), G = groups(l); if (l.length > 13 && G.every(([d, k]) => d < (k > 1 ? 4 : 6) && k < 7)) AIRS.push({ name: a.name.split(', ')[0], l }); }
 
 /** La partition, écrite au fur et à mesure : même graine, mêmes touches. Une touche : rangée r, longueur d, couloir, notes [demi-ton, retard]. */
 export class Sheet {
-  constructor(seed) { this.r = rng(mix(seed, 210)); this.l = []; this.end = 0; this.lane = -1; this.k = 0; this.bag = []; this.calm = 9; }
+  constructor(seed) { this.r = rng(mix(seed, 210)); this.l = []; this.end = 0; this.lane = -1; this.k = 0; this.bag = deck(seed, AIRS.length, 5); this.calm = 9; }
   at(i) { while (this.l.length <= i + 12) this.more(); return this.l[i]; }
   put(o) { const e = { i: this.l.length, r: this.end, d: 1, kind: TAP, ...o }; this.l.push(e); return e; }
   more() {
     if (!this.bag.length) this.bag = this.r.shuffle(AIRS.map((_, i) => i)); const a = AIRS[this.bag.pop()], up = this.k++ ? this.r.int(5) - 2 : 0, G = []; let g = null;
-    for (const e of a.l) { g ??= { d: 0, notes: [] }; g.notes.push([e.n + up, g.d]); g.d += e.d; if (g.d % 1 === 0) { G.push(g); g = null; } }
+    for (const e of a.l) { g ??= { d: 0, notes: [] }; g.notes.push([e.n + up, g.d]); g.d += e.d; if (Math.abs(g.d - Math.round(g.d)) < .01) { g.d = Math.round(g.d); G.push(g); g = null; } }
     let old = null; for (let i = 0; i < G.length; i++) {
       const { d, notes } = G[i], n = notes[0][0], air = i ? null : a.name;
       // Glissière : trois ou quatre touches courtes de suite, dans des couloirs voisins

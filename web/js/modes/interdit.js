@@ -1,9 +1,10 @@
 // Mot interdit : faire deviner un mot à voix haute sans dire les quatre qui viennent tout de suite à l'esprit. Un joueur surveille.
 import { T, COL, SLOT, onColor, block, rrect, text } from '../core/theme.js';
-import { clamp, ease, inRect } from '../core/util.js';
+import { clamp, ease, inRect, deck } from '../core/util.js';
 import { chord } from '../core/audio.js';
 import { p as P, l as L } from '../core/art.js';
 import { Table } from './nous.js';
+import { INTERDITS } from '../core/paroles.js';
 
 const MOTS = `Plage:sable,mer,été,serviette|Boulanger:pain,baguette,four,croissant|Parapluie:pluie,ouvrir,mouillé,manche|Girafe:cou,long,savane,taches|Dentiste:dent,bouche,mal,fraise|Pompier:feu,camion,rouge,échelle|Chocolat:cacao,noir,tablette,Pâques|Réveil:matin,sonner,lit,heure|Pirate:bateau,trésor,mer,perroquet
 Escalier:marche,monter,étage,descendre|Vampire:sang,dents,nuit,ail|Moustique:piquer,bouton,été,insecte|Fromage:lait,vache,camembert,raclette|Aspirateur:poussière,sol,ménage,tuyau|Lunettes:yeux,voir,nez,verres|Mariage:robe,alliance,église,amour|Camping:tente,dormir,duvet,nature|Coiffeur:cheveux,couper,ciseaux,salon
@@ -17,7 +18,7 @@ Anniversaire:gâteau,bougies,cadeau,âge|Miroir:reflet,voir,salle de bain,glace|
 Trésor:or,coffre,pirate,carte|Allumette:feu,boîte,bois,frotter|Marathon:courir,long,kilomètres,Paris|Tortue:lente,carapace,lièvre,salade|Facteur:lettre,courrier,vélo,boîte|Couette:lit,chaud,dormir,plumes|Jongleur:balles,cirque,lancer,attraper|Bricolage:marteau,outil,réparer,perceuse|Pâques:œuf,chocolat,lapin,cloches
 Sous-marin:eau,bateau,profond,périscope|Moutarde:jaune,pot,piquant,Dijon|Dragon:feu,ailes,légende,chevalier|Trombone:papier,bureau,musique,attacher|Ampoule:lumière,lampe,pied,changer|Bouchon:bouteille,vin,liège,voiture|Fourmi:petite,insecte,travailler,cigale|Yoga:position,souffle,tapis,souple|Radis:rose,beurre,légume,croquer
 Chauve-souris:nuit,voler,grotte,Batman|Cicatrice:peau,blessure,couper,marque|Éponge:vaisselle,laver,eau,absorber|Mammouth:poils,préhistoire,éléphant,froid|Notaire:maison,signer,papiers,héritage|Spaghetti:pâtes,long,Italie,sauce|Surf:vague,planche,mer,debout|Château:roi,tour,princesse,sable|Perroquet:parler,oiseau,répéter,couleurs
-Kangourou:poche,sauter,Australie,boxe|Chatouilles:rire,pieds,doigts,toucher|Tondeuse:herbe,jardin,couper,bruit|Sauna:chaud,transpirer,vapeur,bois|Pique-nique:nappe,manger,herbe,panier|Bouledogue:chien,race,visage,anglais|Déménagement:cartons,maison,camion,partir|Météo:temps,soleil,pluie,télé|Hibou:nuit,oiseau,yeux,chouette`.split(/[|\n]/).map(l => { const [m, f] = l.split(':'); return [m, f.split(',')]; });
+Kangourou:poche,sauter,Australie,boxe|Chatouilles:rire,pieds,doigts,toucher|Tondeuse:herbe,jardin,couper,bruit|Sauna:chaud,transpirer,vapeur,bois|Pique-nique:nappe,manger,herbe,panier|Bouledogue:chien,race,visage,anglais|Déménagement:cartons,maison,camion,partir|Météo:temps,soleil,pluie,télé|Hibou:nuit,oiseau,yeux,chouette`.split(/[|\n]/).map(l => { const [m, f] = l.split(':'); return [m, f.split(',')]; }).concat(INTERDITS);
 const READY = 3.4;
 
 export const interdit = {
@@ -26,7 +27,7 @@ export const interdit = {
   art: P('M3 4Q3 2 5 2H19Q21 2 21 4V13Q21 15 19 15H12L7 20V15H5Q3 15 3 13Z', 'B') + L('M8 5L16 12M16 5L8 12', 'W', 2.4),
   demo: [6, (c, t) => { const u = t < 3 ? 0 : 1, [m, f] = MOTS[u ? 6 : 0], s = t % 3; rrect(c, 14, 6, 72, 66, 8); c.fillStyle = T.cell; c.fill(); text(c, m, 50, 18, 14, T.ink, { w: 800 }); f.forEach((w, i) => { text(c, w, 50, 33 + i * 9.500, 8.5, COL[1], { w: 700 }); }); [2, 1, 3].forEach((k, i) => { const on = s > 1.8 && i === (u ? 2 : 0), z = on ? 16 : 12; block(c, 26 + i * 24 - z / 2, 85 - z / 2, z, k); if (on) text(c, '+1', 26 + i * 24, 73 - Math.min(4, (s - 1.8) * 9), 10, T.ink, { w: 800 }); }); }],
   server(s) {
-    const D = s.rng.shuffle(MOTS.map((_, i) => i)), bots = new Set(); let order = [], N = 0, r = -1, who = 0, eye = null, w = 0, sec = 45, go = 0, end = 0, open = false, last = 0; const live = i => s.alive().includes(i), people = () => { const l = s.alive().filter(i => !bots.has(i)); return l.length ? l : s.alive(); };
+    const D = deck(s.seed, MOTS.length, 34), bots = new Set(); let order = [], N = 0, r = -1, who = 0, eye = null, w = 0, sec = 45, go = 0, end = 0, open = false, last = 0; const live = i => s.alive().includes(i), people = () => { const l = s.alive().filter(i => !bots.has(i)); return l.length ? l : s.alive(); };
     const card = () => { if (!D.length) D.push(...s.rng.shuffle(MOTS.map((_, i) => i))); w = D.pop(); last = s.now(); for (const i of [who, eye]) if (i !== null) s.to(i, { w }); };
     const begin = () => { if (r < 0) { const l = s.rng.shuffle([...people()]); order = l.length < 4 ? [...l, ...l] : l; N = order.length; sec = N > 4 ? 30 : 45; } do r++; while (r < N && !live(order[r])); if (r >= N || s.alive().length < 2) return s.end(.2); who = order[r]; const l = people().filter(i => i !== who), k = order.slice(r + 1).concat(order).find(i => l.includes(i)); eye = l.length > 1 ? k ?? null : null; go = Math.max(s.now(), s.at) + READY * 1000; end = go + sec * 1000; open = true; s.all({ r, q: who, eye, go, end, sec, of: N, by: l.length ? l.filter(i => i !== eye) : s.alive().filter(i => i !== who) }); card(); }, stop = () => { if (!open) return; open = false; s.all({ stop: w }); s.after(3.2, begin); };
     return { init: () => s.after(.1, begin), lost(i) { if (open && i === who) stop(); }, on(i, d) { if (d.b) { bots.add(i); return; } const now = s.now(); if (!open || now < go || now > end + 200 || d.w !== w) return; if (i === who && d.k !== undefined && d.k !== who && live(d.k)) { s.add(who, 1); s.add(d.k, 1); s.all({ ok: [w, d.k] }); card(); } else if (i === who && d.p && now > last + 700) { s.all({ skip: w }); card(); } else if (i === eye && d.x) { s.add(eye, 1); s.add(who, -1); s.all({ no: w }); card(); } }, tick() { if (open && s.now() > end) stop(); } };

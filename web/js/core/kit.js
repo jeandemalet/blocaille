@@ -1,6 +1,6 @@
 // Ce que partagent les petits jeux : boutons, pistes, questions à son rythme ou au plus vite, fantômes, éliminations.
 import { T, COL, SLOT, block, text, shade } from './theme.js';
-import { rng, mix, clamp, lerp, ease, inRect } from './util.js';
+import { rng, clamp, lerp, ease, inRect, draw } from './util.js';
 import { box, dot, line } from './mini.js';
 export { box, dot, line, inRect };
 
@@ -41,7 +41,7 @@ export class Lanes {
 
 /** Questions à la suite, les mêmes pour tous, chacun à son rythme. make(r, i) fait la i-ième question. */
 export class Quiz {
-  constructor(g, make, { goal = 20, wait = 260, stun = 1000 } = {}) { this.g = g; this.make = i => make(rng(mix(g.seed, 9000 + i)), i); this.lanes = new Lanes(g, goal); this.wait = wait; this.stun = stun; this.i = -1; this.n = 0; this.combo = 0; this.stop = 0; this.next(); }
+  constructor(g, make, { goal = 20, wait = 260, stun = 1000 } = {}) { this.g = g; this.make = i => make(draw(g.seed, 9000, i), i); this.lanes = new Lanes(g, goal); this.wait = wait; this.stun = stun; this.i = -1; this.n = 0; this.combo = 0; this.stop = 0; this.next(); }
   next() { this.i++; this.q = this.make(this.i); this.t = performance.now(); this.won = 0; this.fresh?.(); if (this.box) this.place?.(); }
   layout() { this.box = this.lanes.layout(); this.place?.(); }
   get busy() { return !!this.won || performance.now() < this.stop; }
@@ -90,7 +90,7 @@ export class Fill extends Quiz {
 }
 /** L'aperçu d'un jeu à cases : celles qui sont données, celles que l'autre a remplies, jamais leurs chiffres. */
 export const filled = make => {
-  const bank = new Map(), ask = (seed, i) => { const k = seed + ' ' + i; if (!bank.has(k)) { if (bank.size > 40) bank.clear(); bank.set(k, make(rng(mix(seed, 9000 + i)), i)); } return bank.get(k); };
+  const bank = new Map(), ask = (seed, i) => { const k = seed + ' ' + i; if (!bank.has(k)) { if (bank.size > 40) bank.clear(); bank.set(k, make(draw(seed, 9000, i), i)); } return bank.get(k); };
   return {
     mini: [1, 1], show: (b, i, f) => { const l = ask(b.seed, i).l, h = l.map((e, j) => e.hid ? j : -1).filter(j => j >= 0); return [i, ...h.slice(0, Math.floor(f * h.length))]; },
     peek(c, m, x, y, s, g, id) { const { l, nx, ny } = ask(g.seed, m?.[0] ?? 0), q = s / Math.max(nx, ny), on = new Set(m?.slice(1)); l.forEach((e, j) => box(c, x + (s - nx * q) / 2 + e.x * q + q * .06, y + (s - ny * q) / 2 + e.y * q + q * .06, q * .88, q * .88, q * .18, on.has(j) ? COL[SLOT[id]] : e.hid ? T.cell : T.sub)); },
@@ -101,11 +101,11 @@ export const paced = (first, slow, fast, { miss = .16, stun = 1, v = 1, show } =
 
 /** Une question pour tous : le premier qui trouve marque, et la suivante arrive. */
 export const buzzer = (make, good, { gap = 1, max = 20, pts = () => 1, seed = 8000 } = {}) => s => {
-  let k = -1, q = null, open = false, until = 0; const ask = () => { q = make(rng(mix(s.seed, seed + ++k)), k); open = true; until = s.t() + max; s.all({ k }); };
+  let k = -1, q = null, open = false, until = 0; const ask = () => { q = make(draw(s.seed, seed, ++k), k); open = true; until = s.t() + max; s.all({ k }); };
   return { tick(t) { if (k < 0) ask(); else if (open && t > until) { open = false; s.all({ e: k }); s.after(gap + .8, ask); } }, on(id, d) { if (!open || d.k !== k || !good(q, d.a)) return; open = false; const v = pts(q, d.a, until - max, s.t()); s.add(id, v); s.all({ w: id, e: k, a: d.a, v }); s.after(gap, ask); } };
 };
 export class Buzz {
-  constructor(g, make, good, { stun = 1500, seed = 8000 } = {}) { this.g = g; this.make = k => make(rng(mix(g.seed, seed + k)), k); this.good = good; this.stun = stun; this.k = -1; this.q = null; this.stop = 0; this.end = null; }
+  constructor(g, make, good, { stun = 1500, seed = 8000 } = {}) { this.g = g; this.make = k => make(draw(g.seed, seed, k), k); this.good = good; this.stun = stun; this.k = -1; this.q = null; this.stop = 0; this.end = null; }
   on(f, d) {
     const g = this.g; if (d.e !== undefined) { this.end = { by: d.w ?? null, a: d.a, t: performance.now() }; if (d.w === undefined) g.sfx('pass', { vol: .6 }); else { const p = this.spot?.(d.a) ?? { x: g.W / 2, y: g.area.y + 60 }, mine = d.w === g.id; g.fx.ring(p.x, p.y, 90, SLOT[d.w]); g.fx.text(p.x, p.y - 26, mine ? '+' + d.v : g.name(d.w), { size: mine ? 40 : 26, color: g.color(d.w) }); if (mine) { g.note(4); g.note(7, { when: .07 }); g.buzz('heavy'); } else g.sfx('steal', { vol: .5 }); } return; }
     if (d.k !== undefined && d.a === undefined) { this.k = d.k; this.q = this.make(d.k); this.t = performance.now(); this.end = null; this.sent = false; this.stop = 0; g.sfx('swish', { vol: .4 }); this.fresh?.(); if (g.area) this.place?.(); }
@@ -117,7 +117,7 @@ export class Buzz {
   draw(c, dt, t) { if (!this.q) return; const n = performance.now(); this.paint(c, this.box, dt, n, ease.out(clamp((n - this.t) / 240, 0, 1)), t); if (n < this.stop) { const w = Math.min(220, this.g.W * .5) * (this.stop - n) / this.stun; box(c, this.g.W / 2 - w / 2, this.box.y + this.box.h - 8, w, 6, 3, COL[1]); } }
 }
 /** Robot d'une question commune. solve(q) donne la réponse ; slow et fast, le temps qu'il lui faut. */
-export const buzzBot = (make, solve, slow, fast, { seed = 8000, hard, hold } = {}) => b => { let k = -1, a = null, when = 1e9; return { on(_, d) { if (d.e !== undefined) { when = 1e9; return; } if (d.k === undefined) return; k = d.k; const q = make(rng(mix(b.seed, seed + k)), k); a = solve(q, b.rng); when = Math.max(0, b.t()) + (hold?.(q) ?? 0) + lerp(slow, fast, b.level) * (hard?.(q) ?? 1) * (.55 + b.rng() * .9); }, tick(t) { if (t > when && b.live()) { when = 1e9; b.send({ k, a }); } } }; };
+export const buzzBot = (make, solve, slow, fast, { seed = 8000, hard, hold } = {}) => b => { let k = -1, a = null, when = 1e9; return { on(_, d) { if (d.e !== undefined) { when = 1e9; return; } if (d.k === undefined) return; k = d.k; const q = make(draw(b.seed, seed, k), k); a = solve(q, b.rng); when = Math.max(0, b.t()) + (hold?.(q) ?? 0) + lerp(slow, fast, b.level) * (hard?.(q) ?? 1) * (.55 + b.rng() * .9); }, tick(t) { if (t > when && b.live()) { when = 1e9; b.send({ k, a }); } } }; };
 
 /** Les autres sur le même parcours : états datés [t, …], relus un peu en retard, valeurs interpolées. */
 export class Ghosts {

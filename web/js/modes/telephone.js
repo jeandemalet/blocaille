@@ -1,13 +1,14 @@
 // Le téléphone dessiné : une phrase, on la dessine, le suivant écrit ce qu'il voit, le suivant dessine ce qui est écrit. Puis on relit tout.
 import { T, COL, SLOT, onColor, block, rrect, text } from '../core/theme.js';
-import { clamp, lerp, ease, inRect } from '../core/util.js';
+import { clamp, lerp, ease, inRect, deck } from '../core/util.js';
 import { chord } from '../core/audio.js';
 import { q as Q, l as L, p as P } from '../core/art.js';
 import { box, dot, line } from '../core/mini.js';
 import { PLAN, trace, show } from './croquis.js';
+import { PHRASES as MORE } from '../core/paroles.js';
 
 const CHOOSE = 15, DRAW = 48, WRITE = 28, LIKE = 7, MAXL = 34, MAXP = 1400, INKS = [0, 1, 7, 3, 5, 2, 6], ROWS = ['AZERTYUIOP', 'QSDFGHJKLM', 'WXCVBN\''];
-const PHRASES = [
+const PHRASES = [...MORE,
   'Un chat dans une fusée', 'Un escargot qui fait du vélo', 'Un fantôme qui mange une pizza', 'Un poisson avec un parapluie', 'Un cactus amoureux', 'Un serpent qui porte des lunettes', 'Une pomme qui conduit une voiture', 'Un chat bloqué dans un arbre', 'Un bonhomme de neige à la plage', 'Un champignon qui fait peur',
   'Une montgolfière percée par un oiseau', 'Un escargot plus rapide que tout le monde', 'Une maison qui s\'envole', 'Un papillon très musclé', 'Un poisson coincé dans une ampoule', 'La lune qui dort', 'Le soleil avec un coup de soleil', 'Un nuage qui pleure sur une fleur', 'Un chat qui repeint une maison', 'Une étoile tombée dans la soupe',
   'Un fantôme devant la télévision', 'Un igloo en plein désert', 'Un serpent dans une chaussette', 'Un cadeau qui explose', 'Une voiture sur la lune', 'Un bateau dans une baignoire', 'Une horloge en retard', 'Un sapin qui fait de la gymnastique', 'Une échelle jusqu\'à la lune', 'Un chat qui vole une glace',
@@ -35,7 +36,7 @@ export const telephone = {
   how: 'Chacun choisit une phrase, et les carnets tournent. Tu ne vois que la page d\'avant : une phrase à dessiner, ou un dessin à décrire. À la fin, les carnets s\'ouvrent page par page. Touche la page qui te fait le plus rire : elle rapporte un point à son auteur.',
   art: Q(1.500, 2, 12, 'W', 2) + L('M4 11C5 5 8 5 8 8S10.500 10 11 5.500', 'R', 2) + Q(10.500, 10, 12, 'B', 2) + L('M13.500 14H19.500M13.500 18H17.500', 'W', 1.9) + L('M17.500 2.500H20.500V6.500M18.500 5L20.500 7L22.500 5', 'K', 1.6),
   server(s) {
-    const n = s.ids.length, K = Math.min(n - 1, 4), seat = s.rng.shuffle([...s.ids]), books = seat.map(() => []), bots = new Set(), pool = s.rng.shuffle(PHRASES.map((_, i) => i)); let k = -1, ph = '', end = 0, give = {}, done = new Set(), work = {}, b = -1, order = [], likes = {}, busy = false; const till = v => end = Math.max(s.now(), s.at) + v * 1000, here = i => s.alive().includes(i), holder = j => seat[(j + k) % n], mine = id => (seat.indexOf(id) - k + n * 9) % n;
+    const n = s.ids.length, K = Math.min(n - 1, 4), seat = s.rng.shuffle([...s.ids]), books = seat.map(() => []), bots = new Set(), pool = deck(s.seed, PHRASES.length, 18).reverse(); let k = -1, ph = '', end = 0, give = {}, done = new Set(), work = {}, b = -1, order = [], likes = {}, busy = false; const till = v => end = Math.max(s.now(), s.at) + v * 1000, here = i => s.alive().includes(i), holder = j => seat[(j + k) % n], mine = id => (seat.indexOf(id) - k + n * 9) % n;
     const start = () => { k = 0; ph = 'choix'; till(CHOOSE + 1); seat.forEach((id, j) => { give[id] = pool.splice(0, 3); if (here(id)) s.to(id, { c: give[id], end }); }); s.all({ k, of: K, end }); };
     const last = (j, f) => { for (let i = books[j].length - 1; i >= 0; i--) if (books[j][i][f]?.length) return books[j][i][f]; return f === 't' ? 'Un chat' : []; };
     const step = () => {
