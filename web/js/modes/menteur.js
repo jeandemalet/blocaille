@@ -6,7 +6,7 @@ import { q as Q, o as O } from '../core/art.js';
 import { Table } from './nous.js';
 
 const DICE = 4, TURN = 15, PIPS = { 1: [[0, 0]], 2: [[-1, -1], [1, 1]], 3: [[-1, -1], [0, 0], [1, 1]], 4: [[-1, -1], [1, -1], [-1, 1], [1, 1]], 5: [[-1, -1], [1, -1], [0, 0], [-1, 1], [1, 1]], 6: [[-1, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [1, 1]] };
-const die = (c, x, y, z, f, bg = T.panel, ink = T.ink) => { c.fillStyle = bg; rrect(c, x - z / 2, y - z / 2, z, z, z * .22); c.fill(); c.fillStyle = ink; for (const [a, b] of PIPS[f] ?? []) { c.beginPath(); c.arc(x + a * z * .26, y + b * z * .26, z * .095, 0, 7); c.fill(); } };
+export const die = (c, x, y, z, f, bg = T.panel, ink = T.ink) => { c.fillStyle = bg; rrect(c, x - z / 2, y - z / 2, z, z, z * .22); c.fill(); c.fillStyle = ink; for (const [a, b] of PIPS[f] ?? []) { c.beginPath(); c.arc(x + a * z * .26, y + b * z * .26, z * .095, 0, 7); c.fill(); } };
 /** Une annonce en dépasse une autre si elle compte plus de dés, ou autant d'une face plus forte. */
 const over = (n, f, b) => !b || n > b[1] || n === b[1] && f > b[2], next = b => !b ? [1, 2] : b[2] < 6 ? [b[1], b[2] + 1] : [b[1] + 1, 1];
 /** Chance qu'il y ait au moins k faces voulues parmi n dés inconnus. */
