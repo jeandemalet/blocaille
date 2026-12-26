@@ -1,6 +1,6 @@
 # Blocaille
 
-210 petits jeux à jouer à plusieurs, côte à côte, chacun sur son téléphone. Une manche dure une minute environ. De 1 à 6 joueurs, et des robots pour compléter.
+211 petits jeux à jouer à plusieurs, côte à côte, chacun sur son téléphone. Une manche dure une minute environ. De 1 à 6 joueurs, et des robots pour compléter.
 
 ![Le salon, Serpents, Territoire et Trou noir](docs/apercu.png)
 
@@ -243,7 +243,7 @@ Apple n'ouvre pas le Bluetooth aux jeux du web : un iPhone passe donc toujours p
 </details>
 
 <details>
-<summary><b>Entre nous</b>, 17 jeux. On se devine, on se trahit, et on choisit tous en secret.</summary>
+<summary><b>Entre nous</b>, 18 jeux. On se devine, on se trahit, et on choisit tous en secret.</summary>
 
 | Jeu | Règle |
 | --- | --- |
@@ -256,6 +256,7 @@ Apple n'ouvre pas le Bluetooth aux jeux du web : un iPhone passe donc toujours p
 | Dernière carte | Même couleur ou même signe. Vide ta main avant les autres. |
 | Menteur | Annonce combien de dés montrent un chiffre, sur toute la table. Ou crie au menteur. |
 | Les escargots | Mise sur le gagnant. Plus tu mises tôt, plus ça rapporte. |
+| Petit bac | Une lettre, trois thèmes. Trouve un mot pour chacun, puis contestez ceux des autres. |
 | La sixième | Chacun pose une carte en secret. Celui qui pose la sixième d'une rangée la ramasse. |
 | Sans un mot | Posez toutes vos cartes de la plus petite à la plus grande, sans rien vous dire. |
 | Télépathie | Réponds comme les autres, sans vous parler. |
