@@ -3,17 +3,18 @@ import { T, COL, text } from '../core/theme.js';
 import { vif } from './vif.js';
 import { k01, tip } from '../core/mini.js';
 import { box } from '../core/kit.js';
-import { DATES, THEMES, PROV, EXPR, ORTHO, OPP, NEAR, BABY, FEMALE, CRIES, HOME, TWINS } from '../core/savoirs.js';
+import { DATES } from '../core/dates.js';
+import { THEMES, PROV, EXPR, ORTHO, OPP, NEAR, BABY, FEMALE, CRIES, HOME, TWINS } from '../core/savoirs.js';
 import { q as Q, o as O, p as P, l as L } from '../core/art.js';
 
 /** Un texte sur autant de lignes qu'il faut, centré en (0, y), aussi gros que possible. */
 const memo = new Map(), FONT = (w, s) => `${w} ${s}px Lexend, sans-serif`;
-function lines(c, s, w, h, max) {
+export function lines(c, s, w, h, max) {
   const id = s + '|' + Math.round(w) + '|' + Math.round(h) + '|' + max; if (memo.has(id)) return memo.get(id); if (memo.size > 400) memo.clear(); const W = s.split(' '); let out = null; c.save();
   for (let z = max; z >= 6; z--) { c.font = FONT(700, z); const l = []; let a = ''; for (const m of W) { const b = a ? a + ' ' + m : m; if (a && c.measureText(b).width > w) { l.push(a); a = m; } else a = b; } l.push(a); if (l.length * z * 1.16 <= h && l.every(e => c.measureText(e).width <= w)) { if (l.length > 1) { const all = c.measureText(s).width / l.length; let k = [], b = ''; for (const m of W) { const d = b ? b + ' ' + m : m; if (b && k.length < l.length - 1 && c.measureText(d).width > Math.min(w, all * 1.12)) { k.push(b); b = m; } else b = d; } k.push(b); if (k.length === l.length && k.every(e => c.measureText(e).width <= w)) { out = { z, l: k }; break; } } out = { z, l }; break; } }
   c.restore(); out ??= { z: 6, l: [s] }; memo.set(id, out); return out;
 }
-const say = (c, s, w, h, max, ink, y = 0) => { const { z, l } = lines(c, s, w, h, max); l.forEach((e, i) => text(c, e, 0, y + (i - (l.length - 1) / 2) * z * 1.16 + 1, z, ink, { w: 700 })); };
+export const say = (c, s, w, h, max, ink, y = 0) => { const { z, l } = lines(c, s, w, h, max); l.forEach((e, i) => text(c, e, 0, y + (i - (l.length - 1) / 2) * z * 1.16 + 1, z, ink, { w: 700 })); };
 export const lab = (c, q, i, s, ink, b) => say(c, q.o[i], b.w - 24, b.h - 16, Math.min(24, b.h * .4), ink);
 /** Une bonne réponse, trois fausses. */
 const quiz = m => vif({ cat: 'culture', flat: true, wide: true, gap: 1.6, n: q => q.o.length, good: (q, a) => a === q.k, solve: q => q.k, slow: 6.5, fast: 2.1, lab, play() { }, ...m });

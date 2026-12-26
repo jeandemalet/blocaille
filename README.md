@@ -1,6 +1,6 @@
 # Blocaille
 
-270 petits jeux à jouer à plusieurs, côte à côte, chacun sur son téléphone. Une manche dure une minute environ. De 1 à 6 joueurs, et des robots pour compléter.
+276 petits jeux à jouer à plusieurs, côte à côte, chacun sur son téléphone. Une manche dure une minute environ. De 1 à 6 joueurs, et des robots pour compléter.
 
 ![Le salon, Serpents, Territoire et Trou noir](docs/apercu.png)
 
@@ -159,7 +159,7 @@ Apple n'ouvre pas le Bluetooth aux jeux du web : un iPhone passe donc toujours p
 </details>
 
 <details>
-<summary><b>Calcul</b>, 36 jeux. Du calcul tout simple, mais il faut aller vite.</summary>
+<summary><b>Calcul</b>, 37 jeux. Du calcul tout simple, mais il faut aller vite.</summary>
 
 | Jeu | Règle |
 | --- | --- |
@@ -172,6 +172,7 @@ Apple n'ouvre pas le Bluetooth aux jeux du web : un iPhone passe donc toujours p
 | Dix au vol | Relie d'un trait des chiffres en l'air qui font dix. |
 | Dix ou le vide | Cours sur le chiffre qui complète à dix. Le reste tombe. |
 | Les portes | Glisse ta troupe vers la porte qui te laisse le plus de monde. |
+| Le lasso | Entoure d'un trait les moutons qui font le compte, et seulement eux. |
 | Fléchettes | Chaque fléchette retire ses points. Tombe sur zéro pile. |
 | Loto | Calcule, puis coche le résultat s'il est sur ton carton. |
 | Le manège de dix | Glisse ta bille entre deux autres. Deux voisines qui font dix disparaissent. |
@@ -203,7 +204,7 @@ Apple n'ouvre pas le Bluetooth aux jeux du web : un iPhone passe donc toujours p
 </details>
 
 <details>
-<summary><b>Adresse</b>, 41 jeux. Du rythme, des réflexes et un pouce qui ne tremble pas.</summary>
+<summary><b>Adresse</b>, 44 jeux. Du rythme, des réflexes et un pouce qui ne tremble pas.</summary>
 
 | Jeu | Règle |
 | --- | --- |
@@ -220,6 +221,9 @@ Apple n'ouvre pas le Bluetooth aux jeux du web : un iPhone passe donc toujours p
 | Alunissage | Pose ta capsule sur une piste, sans la casser. Appuie pour freiner, glisse pour pencher. |
 | Le tremplin | Touche au bout du tremplin pour bondir, puis garde l'équilibre en l'air. |
 | Perceur de coffre | Tourne la molette et sens le bon cran. Arrête-toi dessus, trois fois par coffre. |
+| L'ascenseur | Touche un étage pour y envoyer la cabine. Dépose chacun à l'étage de sa couleur. |
+| Les météores | Touche le ciel : la fusée y explose. Une explosion en allume une autre. |
+| Les doigts croisés | Pose un doigt sur chaque rond et suis-le partout. Ne lâche rien. |
 | Tranche | Tranche les fruits en l'air d'un coup de doigt. Jamais les bombes. |
 | Recul | Touche à gauche ou à droite pour tirer de ce côté. Fais tomber les autres du toit. |
 | Couteaux | Touche pour planter un couteau dans la bûche. Jamais sur un autre couteau. |
@@ -310,7 +314,7 @@ Apple n'ouvre pas le Bluetooth aux jeux du web : un iPhone passe donc toujours p
 </details>
 
 <details>
-<summary><b>Culture</b>, 21 jeux. Des choses à savoir, et à dire avant les autres.</summary>
+<summary><b>Culture</b>, 23 jeux. Des choses à savoir, et à dire avant les autres.</summary>
 
 | Jeu | Règle |
 | --- | --- |
@@ -324,6 +328,8 @@ Apple n'ouvre pas le Bluetooth aux jeux du web : un iPhone passe donc toujours p
 | Sur la carte | Une ville, une carte muette. Plante ton épingle au plus près. Aussi : L'Europe, Le monde. |
 | Le grand tour | Passe par toutes les villes et reviens au départ, par le chemin le plus court. |
 | La boussole | Une question de géographie, quatre réponses : la première juste marque. |
+| La frise | Un événement, une ligne du temps. Pose ton jeton à la bonne année. Aussi : Depuis 1850. |
+| Qui suis-je ? | Quatre indices, du plus vague au plus clair. Réponds tôt pour gagner plus. |
 | À peu près | Personne ne sait vraiment. Tape un nombre : le plus proche marque. |
 | Les familles | Seize mots, quatre familles. Touche les quatre mots qui vont ensemble. |
 | Le mot mystère | Six essais pour trouver le mot. Rouge : bien placée. Rond jaune : ailleurs dans le mot. |
