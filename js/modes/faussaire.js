@@ -1,10 +1,10 @@
 // Le faussaire : un seul dessin pour tous, un trait chacun son tour. L'un des peintres ne sait pas ce qu'on dessine.
 import { T, COL, SLOT, onColor, block, rrect, text } from '../core/theme.js';
-import { clamp, ease, inRect } from '../core/util.js';
+import { clamp, ease, inRect, deck } from '../core/util.js';
 import { chord } from '../core/audio.js';
 import { q as Q, l as L, p as P } from '../core/art.js';
 import { Table } from './nous.js';
-import { ALL, WORDS, HOME, AT, PLAN, trace, show } from './croquis.js';
+import { take, ALL, WORDS, HOME, AT, PLAN, trace, show } from './croquis.js';
 
 const THEME = ['Un animal', 'Ça se mange', 'Dans la maison', 'Un objet', 'Dans la nature', 'Un transport', 'Un personnage', 'Le corps', 'Un lieu'], SEE = 9, TURN = 14, VOTE = 24, GUESS = 14, INK = 330;
 const long = p => { let d = 0; for (let i = 1; i < p.length; i++) d += Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]); return d; };
@@ -15,9 +15,9 @@ export const faussaire = {
   art: Q(2, 2, 20, 'W', 2) + L('M6 16C8 8 11 8 12 12', 'B', 2.4) + L('M12 12C13 16 16 16 18 8', 'R', 2.4) + P('M15 17.500H20.500V20H15Z', 'K'),
   demo: [6, (c, t) => { rrect(c, 14, 6, 72, 72, 8); c.fillStyle = T.panel; c.fill(); const S = DEMO, m = new Map(), k = Math.min(S.length, t / .8); S.forEach((e, i) => { const u = clamp(k - i, 0, 1), n = Math.ceil(e.p.length * u); if (n) m.set(i, { col: [1, 2, 3][i % 3], p: e.p.slice(0, n) }); }); show(c, m, 20, 10, 62, .035); [2, 1, 3].forEach((s, i) => { const on = k < S.length && (k | 0) % 3 === [1, 0, 2][i], bad = t > 5 && i === 2; block(c, 27 + i * 17 - (on ? 1.5 : 0), 84 - (on ? 4 : 0), on ? 13 : 10, s, 1, t > 5 && !bad ? .35 : 1); }); }],
   server(s) {
-    const N = s.ids.length > 4 ? 2 : 3, bots = new Set(), used = new Set(); let r = -1, ph = '', end = 0, seen = new Set(), order = [], k = 0, pick = {}, imp = 0, word = 0, still = [], opts = [], moved = false; const live = i => s.alive().includes(i), till = sec => end = Math.max(s.now(), s.at) + sec * 1000;
+    const N = s.ids.length > 4 ? 2 : 3, bots = new Set(), used = new Set(), bag = deck(s.seed, ALL.length, 5); let r = -1, ph = '', end = 0, seen = new Set(), order = [], k = 0, pick = {}, imp = 0, word = 0, still = [], opts = [], moved = false; const live = i => s.alive().includes(i), till = sec => end = Math.max(s.now(), s.at) + sec * 1000;
     const begin = () => {
-      if (++r >= N || s.alive().length < 2) return s.end(.2); const l = s.alive(); if (!still.length) still = s.rng.shuffle([...s.ids]); imp = still.pop(); if (!live(imp)) imp = s.rng.pick(l); const pool = (bots.size ? Object.keys(PLAN).map(w => AT.get(w)) : ALL.map((_, i) => i)).filter(i => !used.has(i)); word = s.rng.pick(pool); used.add(word); seen = new Set(); pick = {}; const o = s.rng.shuffle([...l]); order = Array.from({ length: l.length < 4 ? 3 : 2 }, () => o).flat(); k = -1; ph = 'mot';
+      if (++r >= N || s.alive().length < 2) return s.end(.2); const l = s.alive(); if (!still.length) still = s.rng.shuffle([...s.ids]); imp = still.pop(); if (!live(imp)) imp = s.rng.pick(l); const pool = (bots.size ? Object.keys(PLAN).map(w => AT.get(w)) : ALL.map((_, i) => i)).filter(i => !used.has(i)); word = take(bag, pool); used.add(word); seen = new Set(); pick = {}; const o = s.rng.shuffle([...l]); order = Array.from({ length: l.length < 4 ? 3 : 2 }, () => o).flat(); k = -1; ph = 'mot';
       s.all({ r, q: HOME[word], end: till(SEE + (r ? 0 : 2)), order, of: N }); for (const i of l) s.to(i, { w: i === imp ? -1 : word });
     };
     const next = () => { ph = 'trait'; moved = false; do k++; while (k < order.length && !live(order[k])); if (k >= order.length) { ph = 'vote'; s.all({ vote: 1, end: till(VOTE) }); } else s.all({ turn: k, end: till(TURN) }); };

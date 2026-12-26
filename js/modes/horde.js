@@ -3,20 +3,22 @@ import { chord } from '../core/audio.js';
 import { q as Q, o as O, l as L } from '../core/art.js';
 import { World, Ring, judge, pilot, reel, hero, dist, seat, tint, TAU, T, COL, clamp, lerp, text } from '../core/ring.js';
 import { rgb } from '../core/gl.js';
-import { solo, fence, stone } from './cogne.js';
+import { ground, floor, FLAT } from '../core/sol.js';
+import { solo, fence, stone, seatsOf, blocksOf, drawWall } from './cogne.js';
 
 /** Les bestioles : la petite, la rapide, la grosse, l'énorme. r rayon, hp coups, v vitesse, g pépites. */
 const KIND = [{ r: .42, hp: 1, v: 2.3, g: 1 }, { r: .36, hp: 1, v: 3.7, g: 1 }, { r: .78, hp: 5, v: 1.8, g: 4 }, { r: 1.5, hp: 34, v: 1.5, g: 18 }];
 const POW = ['Tir double', 'Cadence', 'Lame', 'Onde', 'Vitesse', 'Aimant'], CAP = [4, 3, 4, 3, 2, 2], HUE = [1, 3, 5, 6, 7, 2], STEPS = [8, 20, 36, 56, 80, 108, 140, 176, 216, 260], HP = 3, SHOT = 17, SIGHT = 7.6, OLD = 16, r2 = v => Math.round(v * 100) / 100, WHITE = [1, 1, 1], INK = [.09, .095, .115], STEEL = rgb('#C7CEDA');
 class Yard extends World { pace(b) { return this.v * (1 + .13 * (b.leg ?? 0)); } }
-const yard = n => new Yard({ R: 14 + n * 1.3, v: 5.7, bump: .7, dash: 8, cool: 2.6 });
+/** Le terrain : des rochers, et ce que le sol réserve. */
+const yard = (n, seed) => { const R = 14 + n * 1.3, seats = seatsOf(n, R * .45), sol = ground(seed, R, seats, FLAT), all = [...sol.walls, ...sol.pads], rocks = blocksOf(seed, R, 4 + n, seats, { min: 1.7, max: 3.4, pillar: 1, far: 2.4 }).filter(w => all.every(p => Math.hypot(p.x - w.x, p.z - w.z) > p.r + w.r + .9)); return new Yard({ R, v: 5.7, bump: .7, dash: 8, cool: 2.6, sol, walls: rocks }); };
 const blade = (b, i, n, now) => { const a = now / 1000 * 3.3 + i * TAU / n; return [b.x + Math.cos(a) * 2.15, b.z + Math.sin(a) * 2.15, a]; };
 /** Toutes les bestioles : le même calcul chez l'hôte, sur les téléphones et pour les robots. */
 class Swarm {
   constructor(W) { this.W = W; this.m = new Map(); }
   add(i, x, z, k) { const m = { i, x, z, k, vx: 0, vz: 0, r: KIND[k].r, hp: KIND[k].hp, dir: 0 }; this.m.set(i, m); return m; }
   step(dt, t) {
-    const l = this.W.l, M = [...this.m.values()], up = 1 + clamp(t, 0, 90) / 210, k = Math.min(1, dt * 5); for (const m of M) { let top = 1e9, o = null; for (const b of l) { const d = Math.hypot(b.x - m.x, b.z - m.z); if (d < top) { top = d; o = b; } } const v = KIND[m.k].v * up, a = m.dir = o ? Math.atan2(o.z - m.z, o.x - m.x) : Math.atan2(-m.z, -m.x); m.vx += (Math.cos(a) * v - m.vx) * k; m.vz += (Math.sin(a) * v - m.vz) * k; m.x += m.vx * dt; m.z += m.vz * dt; }
+    const l = this.W.l, M = [...this.m.values()], up = 1 + clamp(t, 0, 90) / 210, k = Math.min(1, dt * 5); for (const m of M) { let top = 1e9, o = null; for (const b of l) { const d = Math.hypot(b.x - m.x, b.z - m.z); if (d < top) { top = d; o = b; } } const v = KIND[m.k].v * up, a = m.dir = o ? Math.atan2(o.z - m.z, o.x - m.x) : Math.atan2(-m.z, -m.x); m.vx += (Math.cos(a) * v - m.vx) * k; m.vz += (Math.sin(a) * v - m.vz) * k; m.x += m.vx * dt; m.z += m.vz * dt; for (const w of this.W.walls) this.W.wall(m, w); }
     for (let i = 0; i < M.length; i++) for (let j = i + 1; j < M.length; j++) { const a = M[i], b = M[j], dx = b.x - a.x, q = a.r + b.r; if (dx > q || dx < -q) continue; const dz = b.z - a.z, d = Math.hypot(dx, dz) || .01; if (d >= q) continue; const A = a.r * a.r, B = b.r * b.r, e = (q - d) / d * .5 / (A + B); a.x -= dx * e * B; a.z -= dz * e * B; b.x += dx * e * A; b.z += dz * e * A; }
   }
   /** Recalage : des positions vraies, quelques bestioles à la fois. */
@@ -24,16 +26,16 @@ class Swarm {
 }
 export const horde = solo({
   id: 'horde', name: 'La horde', secs: 90, rule: 'Esquive les bestioles, tu tires tout seul. Ramasse leurs pépites avant les autres.',
-  how: 'Ton bloc vise la bestiole la plus proche, à toi de bouger. Assez de pépites, et deux pouvoirs tombent près de toi : marche sur celui que tu veux. Trois morsures et tu perds une partie de ta récolte. L\'éclair te lance, et celui que tu percutes lâche des pépites.',
+  how: 'Ton bloc vise la bestiole la plus proche, à toi de bouger. Assez de pépites, et deux pouvoirs tombent près de toi : marche sur celui que tu veux. Trois morsures et tu perds une partie de ta récolte. L\'éclair te lance, et celui que tu percutes lâche des pépites. Le terrain change à chaque partie.',
   art: Q(8.5, 8.5, 7, 'R', 1.8) + O(4, 5, 2.6, 'G') + O(20, 6, 2.6, 'G') + O(4.5, 19, 2.6, 'G') + O(20, 18.500, 3.2, 'G') + L('M16.500 9.500L18 8M7.500 7.500L6.500 6.500', 'Y', 1.8), demo: reel(() => horde, { n: 4, span: 12, seed: 8, from: 2, secs: 9 }),
   server(s, k) {
-    const n = s.ids.length, W = yard(n), S = new Swarm(W), G = new Map(), shots = []; let no = 0, gn = 0, next = .2, big = [30, 62], beat = 0, turn = 0;
+    const n = s.ids.length, W = yard(n, s.seed), S = new Swarm(W), G = new Map(), shots = []; let no = 0, gn = 0, next = .2, big = [30, 62], beat = 0, turn = 0;
     const gem = (x, z, v, t) => { const d = Math.hypot(x, z), m = W.R - .8; if (d > m) { x *= m / d; z *= m / d; } G.set(++gn, { x, z, v, t: t + OLD, on: t + .25 }); return [gn, r2(x), r2(z), v]; };
     const spill = (b, v, by) => { v = Math.min(v, s.score[b.id]); if (v < 1) return; s.add(b.id, -v); const l = [], c = Math.min(8, v); for (let i = 0; i < c; i++) { const a = s.rng() * TAU, e = 1.6 + s.rng() * 1.6; l.push(gem(b.x + Math.cos(a) * e, b.z + Math.sin(a) * e, Math.floor(v / c) + (i < v % c ? 1 : 0), s.t() + .3)); } s.all({ g: l, o: b.id, by, v }); };
     const harm = (m, v, by) => { if (!S.m.has(m.i)) return; m.hp -= v; if (m.hp > 0) { s.all({ h: m.i }); return; } S.m.delete(m.i); const l = [], v0 = KIND[m.k].g, c = m.k === 3 ? 9 : m.k === 2 ? 2 : 1; for (let i = 0; i < c; i++) { const a = s.rng() * TAU, e = c > 1 ? m.r * (.5 + s.rng()) : 0; l.push(gem(m.x + Math.cos(a) * e, m.z + Math.sin(a) * e, v0 / c, s.t())); } s.all({ z: m.i, by, g: l }); };
-    const offer = b => { const l = POW.map((_, i) => i).filter(i => b.p[i] < CAP[i]); if (b.pads || l.length < 2) return; b.due--; s.rng.shuffle(l); const a = s.rng() * Math.PI, o = b.pads = []; for (const [i, d] of [[0, 1], [1, -1]]) { let x = b.x + Math.cos(a) * 2.7 * d, z = b.z + Math.sin(a) * 2.7 * d; const q = Math.hypot(x, z), m = W.R - 1.2; if (q > m) { x *= m / q; z *= m / q; } o.push({ k: l[i], x, z, on: s.t() + .45 }); } s.all({ t: b.id, l: o.map(e => [e.k, r2(e.x), r2(e.z)]) }); };
+    const offer = b => { const l = POW.map((_, i) => i).filter(i => b.p[i] < CAP[i]); if (b.pads || l.length < 2) return; b.due--; s.rng.shuffle(l); const a = s.rng() * Math.PI, o = b.pads = []; for (const [i, d] of [[0, 1], [1, -1]]) { let x = b.x + Math.cos(a) * 2.7 * d, z = b.z + Math.sin(a) * 2.7 * d; for (let e = 0; e < 8 && !W.open(x, z, .7); e++) { x = b.x + Math.cos(a + e * .4) * 2.7 * d; z = b.z + Math.sin(a + e * .4) * 2.7 * d; } const q = Math.hypot(x, z), m = W.R - 1.2; if (q > m) { x *= m / q; z *= m / q; } o.push({ k: l[i], x, z, on: s.t() + .45 }); } s.all({ t: b.id, l: o.map(e => [e.k, r2(e.x), r2(e.z)]) }); };
     const J = judge(s, k, W, {
-      seat: (_, i) => seat(n, i, W.R * .45), body: () => ({ r: .62, p: [0, 0, 0, 0, 0, 0], xp: 0, lv: 0, due: 0, fire: 0, wave: 0 }), fresh: () => ({ hp: HP, pads: null }), init() { const l = []; for (let i = 0; i < 6 + n * 2; i++) { const a = i / (6 + n * 2) * TAU + s.rng() * .3, R = W.R * (.8 + s.rng() * .15); S.add(++no, Math.cos(a) * R, Math.sin(a) * R, 0); l.push([no, r2(Math.cos(a) * R), r2(Math.sin(a) * R), 0]); } s.all({ n: l }); }, more: b => [b.hp, b.p[2], b.p[4], b.lv], dead(id, by, b) { b.pads = null; spill(b, Math.ceil(s.score[id] * .2), null); },
+      seat: (_, j, i) => seat(n, i, W.R * .45), body: () => ({ r: .62, p: [0, 0, 0, 0, 0, 0], xp: 0, lv: 0, due: 0, fire: 0, wave: 0 }), fresh: () => ({ hp: HP, pads: null }), init() { const l = []; for (let i = 0; i < 6 + n * 2; i++) { const a = i / (6 + n * 2) * TAU + s.rng() * .3, R = W.R * (.8 + s.rng() * .15); S.add(++no, Math.cos(a) * R, Math.sin(a) * R, 0); l.push([no, r2(Math.cos(a) * R), r2(Math.sin(a) * R), 0]); } s.all({ n: l }); }, more: b => [b.hp, b.p[2], b.p[4], b.lv], dead(id, by, b) { b.pads = null; spill(b, Math.ceil(s.score[id] * .2), null); },
       hit(a, b) { for (const [x, y] of [[a, b], [b, a]]) if (y.hot > 0 && !(x.shy > W.t)) { x.shy = W.t + 1.2; spill(x, 3, y.id); } },
       tick(t, dt) {
         S.step(dt, t); const want = Math.min(58, 10 + n * 4 + t * .5); if (t > next && S.m.size < want) { next = t + .3; const a = s.rng() * TAU, l = []; for (let i = 0, c = 1 + s.rng.int(3); i < c; i++) { const q = s.rng(), kd = t > 24 && q < .1 ? 2 : t > 14 && q < .36 ? 1 : 0, u = a + (i - 1) * .16, R = W.R + 1.4 + s.rng(); S.add(++no, Math.cos(u) * R, Math.sin(u) * R, kd); l.push([no, r2(Math.cos(u) * R), r2(Math.sin(u) * R), kd]); } s.all({ n: l }); }
@@ -53,14 +55,14 @@ export const horde = solo({
   },
   client: (g, k) => new Pack(g, k),
   bot(b, k) {
-    const W = yard(b.ids.length), S = new Swarm(W), G = new Map(); let pads = null, was = 0, wait = 0; return pilot(b, k, W, (me, l, t) => {
+    const W = yard(b.ids.length, b.seed), S = new Swarm(W), G = new Map(); let pads = null, was = 0, wait = 0; return pilot(b, k, W, (me, l, t) => {
       S.step(Math.min(.3, t - was), t); was = t; const near = [...S.m.values()].filter(m => dist(m, me) < 6), gems = [...G.values()].filter(o => dist(o, me) < 11); let go = 0, top = -1e9; for (let i = 0; i < 16; i++) { const a = i / 16 * TAU, x = me.x + Math.cos(a) * 1.9, z = me.z + Math.sin(a) * 1.9; let v = -Math.max(0, Math.hypot(x, z) - W.R + 2.4) * 3 - Math.hypot(x, z) * .05; for (const o of l) v -= Math.max(0, 4.5 - Math.hypot(o.x - x, o.z - z)) * .55; for (const m of near) { const d = Math.hypot(m.x + m.vx * .25 - x, m.z + m.vz * .25 - z) - m.r - .6; if (d < 2.1) v -= (2.1 - d) ** 2 * lerp(1.1, 2.6, b.level); } let best = 0; for (const o of gems) best = Math.max(best, (2 + Math.min(4, o.v)) / (1.4 + Math.hypot(o.x - x, o.z - z))); v += best * 3; if (pads) { const o = pads[b.id % 2]; v += 6 / (1 + Math.hypot(o.x - x, o.z - z)); } if (v > top) { top = v; go = a; } }
       const close = near.filter(m => dist(m, me) < 1.9).length, f = close > 2 && t > wait && b.rng() < b.level * .5; if (f) wait = t + 3; return [go, f];
     }, { more(o, [hp, , leg]) { o.leg = leg; }, on(d) { if (Array.isArray(d.n)) for (const e of d.n) S.add(...e); if (d.z) S.m.delete(d.z); if (d.q) S.fix(d.q); if (d.g) for (const [i, x, z, v] of d.g) G.set(i, { x, z, v }); if (d.p) G.delete(d.p); if (d.t === b.id) pads = d.l.map(([k, x, z]) => ({ k, x, z })); if (d.k === b.id || d.x === b.id) pads = null; } });
   },
 });
 class Pack extends Ring {
-  constructor(g, k) { super(g, k, yard(g.ids.length), true); this.S = new Swarm(this.W); this.G = new Map(); this.shots = []; this.waves = []; this.th.icon = 'bolt'; this.pads = null; this.row = 0; this.xp = 0; }
+  constructor(g, k) { super(g, k, yard(g.ids.length, g.seed), true); this.S = new Swarm(this.W); this.G = new Map(); this.shots = []; this.waves = []; this.th.icon = 'bolt'; this.pads = null; this.row = 0; this.xp = 0; }
   body() { return { r: .62, hp: HP, bl: 0, leg: 0, lv: 0 }; } born(b) { b.hp = HP; } more(b, [hp, bl, leg, lv]) { b.hp = hp; b.bl = bl; b.leg = leg; b.lv = lv; }
   quiet(key, ms) { const n = performance.now(); if (n - (this[key] ?? 0) < ms) return false; this[key] = n; return true; }
   hear(d, now) {
@@ -81,7 +83,7 @@ class Pack extends Ring {
     for (const d of [-.44, .44]) { const x = m.x + (ca * .86 - sa * d) * r * u, z = m.z + (sa * .86 + ca * d) * r * u; sc.put('ball', x, up + s * .4, z, r * .62, r * .66, r * .62, WHITE, { b: 0 }); sc.put('ball', x + ca * r * .22, up + s * .46, z + sa * r * .22, r * .3, r * .36, r * .3, INK, { b: 0 }); if (m.k > 1) sc.put('cone', m.x - sa * d * r * 1.5, up + s * .8, m.z + ca * d * r * 1.5, r * .5, r * .75, r * .5, WHITE, { b: .02 }); }
   }
   draw(c, dt, t) {
-    this.run(dt, t); const w = this.view, { sc, W, S, g } = this, now = performance.now(), m = this.me, D = T.dark; if (t > 0 && !g.over) S.step(Math.min(.05, dt), t); this.shoot(w.x, w.z, 14, dt); fence(sc, this.R, (a, i) => [i % 2 ? stone() : tint(stone(), .25)]);
+    this.run(dt, t); const w = this.view, { sc, W, S, g } = this, now = performance.now(), m = this.me, D = T.dark; if (t > 0 && !g.over) S.step(Math.min(.05, dt), t); this.shoot(w.x, w.z, 14, dt); fence(sc, this.R, (a, i) => [i % 2 ? stone() : tint(stone(), .25)]); floor(sc, W, (x, z, r) => this.seen(x, z, r)); for (const e of W.walls) if (!e.k && this.seen(e.x, e.z, e.s + 1)) drawWall(sc, e);
     for (const o of S.m.values()) if (this.seen(o.x, o.z, o.r)) this.beast(o, now);
     for (const [i, o] of this.G) { if (!this.seen(o.x, o.z)) continue; const u = clamp((now - o.t) / 320, 0, 1), x = o.from ? lerp(o.from.x, o.x, u) : o.x, z = o.from ? lerp(o.from.z, o.z, u) : o.z, s = (o.v > 1 ? .5 : .34) * (now - o.t > (OLD - 3) * 1000 && now % 240 < 90 ? .5 : 1); sc.put('box', x, .16 + Math.sin(u * Math.PI) * 1.2 + Math.sin(now / 260 + i) * .06, z, s, s, s, rgb(COL[o.v > 1 ? 1 : 3]), { b: s * .18, yaw: now / 500 + i, pat: 5 }); }
     this.shots = this.shots.filter(e => { const b = W.b.get(e.by), o = S.m.get(e.i); if (!b || !o) return false; const T0 = Math.max(.05, dist(b, o) / SHOT) * 1000, u = (now - e.t) / T0; if (u >= 1) return false; const x = lerp(b.x, o.x, u), z = lerp(b.z, o.z, u); sc.put('ball', x, .5, z, .3, .3, .3, tint(this.col(e.by), .25), { b: 0, pat: 5 }); return true; });

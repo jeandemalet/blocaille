@@ -1,12 +1,13 @@
 // L'imposteur : tous le même mot, sauf un, qui ne sait pas que c'est lui. On parle à voix haute, puis on vote.
 import { T, COL, SLOT, onColor, block, rrect, text } from '../core/theme.js';
-import { clamp, ease, inRect } from '../core/util.js';
+import { clamp, ease, inRect, deck } from '../core/util.js';
 import { chord } from '../core/audio.js';
 import { q as Q, l as L, p as P } from '../core/art.js';
 import { Table } from './nous.js';
+import { PAIRS as MORE } from '../core/paroles.js';
 
 /** Deux mots voisins, ce qu'un robot peut dire des deux, puis de l'un, puis de l'autre. */
-const PAIRS = [
+const PAIRS = [...MORE,
   ['Chat', 'Chien', ['Croquettes', 'Poils', 'Caresse'], 'Griffes', 'Laisse'], ['Café', 'Thé', ['Tasse', 'Matin', 'Chaud'], 'Serré', 'Sachet'], ['Plage', 'Piscine', ['Maillot', 'Serviette', 'Été'], 'Sable', 'Chlore'], ['Train', 'Avion', ['Billet', 'Voyage', 'Hublot'], 'Rails', 'Ailes'],
   ['Guitare', 'Violon', ['Cordes', 'Bois', 'Concert'], 'Feu de camp', 'Archet'], ['Lune', 'Soleil', ['Ciel', 'Rond', 'Éclipse'], 'Nuit', 'Lunettes'], ['Pizza', 'Quiche', ['Four', 'Part', 'Pâte'], 'Napoli', 'Lardons'], ['Neige', 'Pluie', ['Météo', 'Bottes', 'Tomber'], 'Ski', 'Parapluie'],
   ['Médecin', 'Vétérinaire', ['Ordonnance', 'Salle d\'attente', 'Piqûre'], 'Toux', 'Lapin'], ['Vélo', 'Moto', ['Deux roues', 'Casque', 'Guidon'], 'Pédales', 'Moteur'], ['Mariage', 'Anniversaire', ['Gâteau', 'Invités', 'Photos'], 'Alliance', 'Bougies'], ['Fourchette', 'Cuillère', ['Table', 'Couverts', 'Main'], 'Piquer', 'Soupe'],
@@ -26,9 +27,9 @@ export const imposteur = {
   art: Q(1.5, 8, 6.4, 'B', 1.2) + Q(8.8, 8, 6.4, 'R', 1.2) + Q(16.1, 8, 6.4, 'B', 1.2) + L('M9.800 18.500H14.200', 'K', 2) + P('M9 4.500H15L14 2H10Z', 'K') + L('M7.500 5H16.500', 'K', 1.6),
   demo: [5, (c, t) => { const l = ['Chat', 'Chat', 'Chien'], u = clamp((t - .5) / 1.2, 0, 1); l.forEach((s, i) => { const x = 5 + i * 31, f = clamp(u * 3 - i * .8, 0, 1), k = Math.abs(1 - f * 2), up = f > .5, bad = i === 2 && t > 3.2; c.save(); c.translate(x + 14, 42); c.scale(Math.max(.04, k), 1); rrect(c, -14, -19, 28, 38, 5); c.fillStyle = bad ? COL[1] : up ? T.cell : T.ink; c.fill(); text(c, up ? s : '?', 0, 1, up ? 9.5 : 18, bad ? '#fff' : up ? T.ink : T.bg, { w: 800 }); c.restore(); block(c, x + 8, 68, 12, [2, 1, 3][i]); }); if (t > 3.2) text(c, 'Trouvé !', 50, 12, 11, COL[1], { w: 800 }); }],
   server(s) {
-    const N = s.ids.length > 4 ? 2 : 3, deck = s.rng.shuffle(PAIRS.map((_, i) => i)); let r = -1, ph = '', end = 0, seen, order = [], k = 0, pick = {}, imp = 0, pair = 0, side = 0, still = [];
+    const N = s.ids.length > 4 ? 2 : 3, bag = deck(s.seed, PAIRS.length, N); let r = -1, ph = '', end = 0, seen, order = [], k = 0, pick = {}, imp = 0, pair = 0, side = 0, still = [];
     const live = i => s.alive().includes(i), till = sec => { end = Math.max(s.now(), s.at) + sec * 1000; return end; };
-    const begin = () => { if (++r >= N || s.alive().length < 2) return s.end(.2); const l = s.alive(); if (!still.length) still = s.rng.shuffle([...s.ids]); imp = still.pop(); if (!live(imp)) imp = s.rng.pick(l); pair = deck.pop(); side = s.rng.int(2); seen = new Set(); pick = {}; const o = s.rng.shuffle([...l]); order = o.length < 5 ? [...o, ...o] : o; k = -1; ph = 'mot'; s.all({ r, q: 0, end: till(SEE + (r ? 0 : 2)), order, of: N }); for (const i of l) s.to(i, { w: [pair, i === imp ? 1 - side : side] }); };
+    const begin = () => { if (++r >= N || s.alive().length < 2) return s.end(.2); const l = s.alive(); if (!still.length) still = s.rng.shuffle([...s.ids]); imp = still.pop(); if (!live(imp)) imp = s.rng.pick(l); pair = bag.pop(); side = s.rng.int(2); seen = new Set(); pick = {}; const o = s.rng.shuffle([...l]); order = o.length < 5 ? [...o, ...o] : o; k = -1; ph = 'mot'; s.all({ r, q: 0, end: till(SEE + (r ? 0 : 2)), order, of: N }); for (const i of l) s.to(i, { w: [pair, i === imp ? 1 - side : side] }); };
     const next = () => { ph = 'parle'; do k++; while (k < order.length && !live(order[k])); if (k >= order.length) { ph = 'vote'; s.all({ vote: 1, end: till(VOTE) }); } else s.all({ turn: k, end: till(TURN) }); };
     const show = () => { if (ph !== 'vote') return; ph = 'fin'; const l = s.alive(), n = i => l.filter(j => pick[j] === i).length, top = Math.max(0, ...l.map(n)), out = top > 0 && n(imp) === top && l.filter(i => n(i) === top).length === 1, pts = {}; for (const i of l) pts[i] = (pick[i] === imp ? 2 : 0) + (i === imp && !out ? 3 : 0); s.all({ rev: pick, pts, imp, out, words: [pair, side] }); s.after(2.2, () => { for (const i of s.alive()) if (pts[i]) s.add(i, pts[i]); }); s.after(7, begin); };
     const all = () => ph === 'vote' && s.alive().every(i => pick[i] !== undefined) && s.after(.4, show);

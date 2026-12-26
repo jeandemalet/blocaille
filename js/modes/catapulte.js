@@ -13,7 +13,7 @@ class Siege extends Play {
   put(k, x, y, o) { const [w, h, d] = MAT[k]; return this.W.add(new Corps([[0, 0, w, h]], { x, y: y + h, d, fr: .7, id: this.id++, k, ...o })); }
   /** Un nouveau château, plus grand que le précédent. */
   build() {
-    const { r, n } = this, W = this.W = new Monde(-G, 12); this.id = 1; W.add(new Corps([[0, 0, 40, 1]], { fixed: true, id: 0, y: -1, x: 10, base: true, fr: .9 })); const m = n ? n < 4 ? 2 : 3 : 1, X = [[9.6], [7.8, 11.6], [6.6, 9.5, 12.4]][m - 1]; let g = 0; const guard = (x, y) => { this.put('guard', x, y, { c: g++, blink: r() * 4 }); };
+    const { r, n } = this, W = this.W = new Monde(-G, 12); this.id = 1; W.add(new Corps([[0, 0, 40, 1]], { fixed: true, id: 0, y: -1, x: 10, base: true, fr: .9 })); const m = n ? n < 4 ? 2 : 3 : 1 + r.int(2), X = [[r.range(7.4, 11.8)], [7.8, 11.6], [6.6, 9.5, 12.4]][m - 1].map(x => x + r.range(-.4, .4)); let g = 0; const guard = (x, y) => { this.put('guard', x, y, { c: g++, blink: r() * 4 }); };
     for (const x of X) { const f = 1 + r.int(Math.min(3, 1 + (n + 1) / 2 | 0)); let y = 0; for (let i = 0; i < f; i++) { if (r() < .5 || !n) guard(x, y); else if (n > 3 && r() < .3) this.put('rock', x, y); for (const s of [-.98, .98]) this.put('post', x + s, y); this.put('beam', x, y + 1.5); y += 1.84; } if (g < 7) guard(x + r.range(-.4, .4), y); if (n > 2 && r() < .35 && f < 3) this.put('rock', x + (r() < .5 ? -.85 : .85), y); }
     if (!n || g < 3) guard(X.at(-1) + 1.8, 0); this.left = this.max = n > 4 ? 4 : 3; this.born = this.t; this.ready = this.t + .55; this.end = 0; this.quiet = 0; this.hit = 0; const k = this.walls; this.walls = 0; if (k) this.recv(k); this.n++;
   }

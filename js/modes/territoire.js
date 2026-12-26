@@ -1,5 +1,6 @@
 import { T, SLOT } from '../core/theme.js';
-import { clamp, lerp, ease } from '../core/util.js';
+import { clamp, lerp, ease, rng, mix, sac } from '../core/util.js';
+import { rgb } from '../core/gl.js';
 import { chord } from '../core/audio.js';
 import { Arena, Ghost, kinds, radius, seat, turn, TAU, PAL, tint } from './arena.js';
 
@@ -8,8 +9,11 @@ import { Arena, Ghost, kinds, radius, seat, turn, TAU, PAL, tint } from './arena
 const CELL = .4, SPEED = 5.5, TOP = .74, REST = 212, BASE = 1.75, SAFE = 1600, VOID = 255, field = n => 12 + n * 1.9;
 /** Voisinage en disque, trois cases de rayon. */
 const NEAR = []; for (let w = -3; w < 4; w++) for (let u = -3; u < 4; u++) if ((u || w) && u * u + w * w < 10.5) NEAR.push([u, w]);
+/** Les rochers du terrain, loin des départs : rien, un gros au centre, une couronne, une allée. Chaque partie a les siens. */
+const REEFS = [[], [[0, 0, .16]], [[0, .44, .085, 3]], [[0, .46, .07, 5]], [[0, 0, .1], [0, .46, .07, 4]], [[0, .3, .08, 2], [1.57, .5, .1, 2]], [[0, .24, .08, 3], [.5, .8, .07, 3]], [[0, .78, .1, 4]]];
+const reefs = (seed, n) => { const R = field(n), l = [], turn0 = rng(mix(seed, 5100))() * TAU, homes = Array.from({ length: n }, (_, i) => seat(n, i, R * .6)); for (const [a, d, q, m = 1] of sac(seed, REEFS, 1)[0]) for (let i = 0; i < m; i++) { const w = turn0 + a + i / m * TAU, e = { x: Math.cos(w) * d * R, z: Math.sin(w) * d * R, r: q * R }; if (homes.every(([x, z]) => Math.hypot(x - e.x, z - e.z) > e.r + BASE + .8)) l.push(e); } return l; };
 export class Land {
-  constructor(R) { this.n = Math.ceil(R / CELL) * 2 + 6; this.a = new Uint8Array(this.n ** 2); this.R = 1e9; this.clip(R); this.total = this.a.reduce((k, v) => k + (v !== VOID), 0); }
+  constructor(R, rocks = []) { this.rocks = rocks; this.n = Math.ceil(R / CELL) * 2 + 6; this.a = new Uint8Array(this.n ** 2); this.R = 1e9; this.clip(R); for (let i = 0; i < this.a.length; i++) if (rocks.some(e => Math.hypot(this.x(i) - e.x, this.z(i) - e.z) < e.r)) this.a[i] = VOID; this.total = this.a.reduce((k, v) => k + (v !== VOID), 0); }
   at(x, z) { const n = this.n, i = Math.floor(x / CELL + n / 2), j = Math.floor(z / CELL + n / 2); return i < 0 || j < 0 || i >= n || j >= n ? 0 : j * n + i; }
   who(x, z) { return this.a[this.at(x, z)]; }
   x(i) { return (i % this.n - this.n / 2 + .5) * CELL; }
@@ -50,19 +54,20 @@ const unpack = (o, f) => { let p = 0; for (let i = 0; i < o.length; i += 2) for 
 const gap = (px, pz, ax, az, bx, bz) => { const dx = bx - ax, dz = bz - az, k = clamp(((px - ax) * dx + (pz - az) * dz) / (dx * dx + dz * dz || 1), 0, 1); return Math.hypot(ax + dx * k - px, az + dz * k - pz); };
 const side = (p, q, r) => Math.sign((q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]));
 const cross = (a, b, c, d) => side(a, b, c) !== side(a, b, d) && side(c, d, a) !== side(c, d, b);
-function step(o, want, k, R, dt) {
+function step(o, want, k, R, dt, rocks) {
   if (want !== null) { const d = turn(o.a, want); o.a += Math.sign(d) * Math.min(Math.abs(d), dt * 6.4 * k.fast); }
   const v = SPEED * k.fast * dt; o.x += Math.cos(o.a) * v; o.z += Math.sin(o.a) * v; const d = Math.hypot(o.x, o.z), m = R - .55; if (d > m) { o.x *= m / d; o.z *= m / d; }
+  for (const e of rocks) { const dx = o.x - e.x, dz = o.z - e.z, q = Math.hypot(dx, dz) || .01, w = e.r + .5; if (q < w) { const s = Math.sign(Math.cos(o.a) * -dz + Math.sin(o.a) * dx) || 1, X = dx / q, Z = dz / q; o.x = e.x + X * w - Z * s * v * .7; o.z = e.z + Z * w + X * s * v * .7; } }
 }
 
 const base = {
   id: 'territoire', name: 'Territoire', arena: true, referee: true, unit: '%',
   server(s, k) {
-    const R0 = field(s.ids.length), L = new Land(R0), S = {}; let full = 0, dirty = true; for (const i of s.ids) S[i] = { on: false, trail: [], x: 0, z: 0, safe: 0 };
+    const R0 = field(s.ids.length), L = new Land(R0, reefs(s.seed, s.ids.length)), S = {}, spot = s.rng.shuffle([...s.ids]); let full = 0, dirty = true; for (const i of s.ids) S[i] = { on: false, trail: [], x: 0, z: 0, safe: 0 };
     const rank = () => { dirty = false; const n = L.count(); for (const i of s.ids) if (S[i].on || !k.one) s.set(i, Math.round((n[i] ?? 0) / L.total * 1000) / 10); return n; };
     const birth = (id, first) => {
-      const R = radius(k, R0, s.t()); let [x, z, a] = seat(s.ids.length, s.ids.indexOf(id), R0 * .6);
-      if (!first) { let top = -1e9; for (let i = 0; i < 40; i++) { const b = s.rng() * TAU, d = Math.sqrt(s.rng()) * (R - 3), X = Math.cos(b) * d, Z = Math.sin(b) * d, q = (L.who(X, Z) ? -6 : 0) + Math.min(9, ...s.ids.filter(o => S[o].on).map(o => Math.hypot(S[o].x - X, S[o].z - Z))); if (q > top) { top = q; x = X; z = Z; } } a = Math.atan2(-z, -x); }
+      const R = radius(k, R0, s.t()); let [x, z, a] = seat(s.ids.length, spot.indexOf(id), R0 * .6);
+      if (!first) { let top = -1e9; for (let i = 0; i < 40; i++) { const b = s.rng() * TAU, d = Math.sqrt(s.rng()) * (R - 3), X = Math.cos(b) * d, Z = Math.sin(b) * d, q = (L.rocks.some(e => Math.hypot(e.x - X, e.z - Z) < e.r + BASE) ? -99 : 0) + (L.who(X, Z) ? -6 : 0) + Math.min(9, ...s.ids.filter(o => S[o].on).map(o => Math.hypot(S[o].x - X, S[o].z - Z))); if (q > top) { top = q; x = X; z = Z; } } a = Math.atan2(-z, -x); }
       Object.assign(S[id], { on: true, x, z, trail: [], safe: (first ? s.at : s.now()) + SAFE }); const l = L.disc(x, z, BASE, id + 1); s.all({ b: [id, +x.toFixed(2), +z.toFixed(2), +a.toFixed(2)], r: runs(l), t: first ? s.at : s.now() }); dirty = true;
     };
     const die = (id, by) => {
@@ -86,10 +91,10 @@ const base = {
   },
   client: (g, k) => new Paper(g, k),
   bot(b, k) {
-    const R0 = field(b.ids.length), L = new Land(R0), O = {}, my = b.id + 1; for (const i of b.ids) O[i] = { on: false, x: 0, z: 0, a: 0, trail: [] };
+    const R0 = field(b.ids.length), L = new Land(R0, reefs(b.seed, b.ids.length)), O = {}, my = b.id + 1; for (const i of b.ids) O[i] = { on: false, x: 0, z: 0, a: 0, trail: [] };
     const me = O[b.id], far = (o, x, z) => Math.hypot(o.x - x, o.z - z); let old = 0, think = 0, said = 0, want = null, plan = [], wait = 0;
     const loop = (R, foe) => { // une sortie : un point dehors, puis un virage avant de rentrer
-      let best = null, v = -1e9; for (let i = 0; i < 18; i++) { const a = b.rng() * TAU, d = 2.5 + b.rng() * (3.5 + b.level * 4), x = me.x + Math.cos(a) * d, z = me.z + Math.sin(a) * d; if (Math.hypot(x, z) > R - 1) continue; const o = L.who(x, z), w = (o === my ? -8 : o ? 3 : 1) - d * .12 + Math.min(5, ...foe.map(f => far(f, x, z))) * .5 + b.rng() * 2; if (w > v) { v = w; best = [x, z, a]; } }
+      let best = null, v = -1e9; for (let i = 0; i < 18; i++) { const a = b.rng() * TAU, d = 2.5 + b.rng() * (3.5 + b.level * 4), x = me.x + Math.cos(a) * d, z = me.z + Math.sin(a) * d; if (Math.hypot(x, z) > R - 1) continue; const o = L.who(x, z), w = (o === VOID ? -30 : o === my ? -8 : o ? 3 : 1) - d * .12 + Math.min(5, ...foe.map(f => far(f, x, z))) * .5 + b.rng() * 2; if (w > v) { v = w; best = [x, z, a]; } }
       if (!best) return []; const d = 2.4 + b.rng() * (2 + b.level * 3), a = best[2] + (b.rng() < .5 ? 1 : -1) * 1.75; return [[best[0], best[1]], [best[0] + Math.cos(a) * d, best[1] + Math.sin(a) * d]].filter(q => Math.hypot(...q) < R - .7);
     };
     return {
@@ -110,7 +115,7 @@ const base = {
           else if (hunt && (home || top < (back?.[2] ?? 9) + 2)) go(...hunt);
           else { while (plan.length && far(me, ...plan[0]) < .9) plan.shift(); if (!plan.length && home) plan = loop(R, foe); if (plan.length) go(...plan[0]); else if (back) go(back[0], back[1]); }
         }
-        step(me, want, k, R, dt); if (now - said > 75) { said = now; if (L.who(me.x, me.z) === my) me.trail = []; else me.trail.push([me.x, me.z]); b.send({ p: [Math.round(now), +me.x.toFixed(2), +me.z.toFixed(2), +me.a.toFixed(2)] }); }
+        step(me, want, k, R, dt, L.rocks); if (now - said > 75) { said = now; if (L.who(me.x, me.z) === my) me.trail = []; else me.trail.push([me.x, me.z]); b.send({ p: [Math.round(now), +me.x.toFixed(2), +me.z.toFixed(2), +me.a.toFixed(2)] }); }
       },
     };
   },
@@ -119,7 +124,7 @@ export const territoire = kinds(base, ['Sors, fais une boucle, rentre : elle est
 
 class Paper extends Arena {
   constructor(g, k) {
-    super(g, k, field(g.ids.length)); this.L = new Land(this.R0); const n = this.L.a.length; this.px = new Uint8Array(n * 2); this.pop = new Float64Array(n); this.low = new Uint8Array(n); this.hot = new Set(); this.dirty = true;
+    super(g, k, field(g.ids.length)); this.L = new Land(this.R0, reefs(g.seed, g.ids.length)); const n = this.L.a.length; this.px = new Uint8Array(n * 2); this.pop = new Float64Array(n); this.low = new Uint8Array(n); this.hot = new Set(); this.dirty = true;
     this.S = Object.fromEntries(g.ids.map(i => [i, { on: false, trail: [], gh: new Ghost(), x: 0, z: 0, a: 0, y: 0, safe: 0 }])); Object.assign(this.sc.ground, { mode: 2, top: TOP, cell: CELL, pal: PAL.slice(0, 8) });
   }
   /** Une case change de main : elle monte, ou s'enfonce si elle n'est plus à personne. */
@@ -157,11 +162,12 @@ class Paper extends Arena {
     const g = this.g, me = this.S[g.id], now = performance.now(), gn = g.now(), k = this.k, L = this.L; this.R = radius(k, this.R0, t);
     for (const id of g.ids) { const o = this.S[id]; if (id === g.id || !o.on) continue; const p = o.gh.read(gn); if (p) { o.x = p[1]; o.z = p[2]; o.a = p[3]; } }
     if (me?.on && g.live()) {
-      step(me, this.th.a, k, this.R, dt); const l = me.trail, q = l.at(-1);
+      step(me, this.th.a, k, this.R, dt, L.rocks); const l = me.trail, q = l.at(-1);
       if (L.who(me.x, me.z) === g.id + 1) { me.in ??= now; if (l.length && me.in < now - 260) me.trail = []; } else { me.in = null; if (!q) g.sfx('swish', { vol: .22, rate: 1.5 }); if (!q || Math.hypot(q[0] - me.x, q[1] - me.z) > .3) l.push([me.x, me.z, 0]); }
       this.tell(() => g.send({ p: [Math.round(gn), +me.x.toFixed(2), +me.z.toFixed(2), +me.a.toFixed(2)] }));
     }
     this.rise(); const w = me && !g.outs.includes(g.id) ? me : g.ids.map(i => this.S[i]).find(o => o.on) ?? this.S[g.ids[0]]; this.shoot(w.x, w.z, 13 + Math.sqrt(g.scores[g.id] ?? 0) * .75, dt, 1); const s = this.sc; if (this.dirty) { this.dirty = false; s.land(L.n, this.px); }
+    for (const e of L.rocks) if (Math.hypot(e.x, e.z) < this.R + e.r && this.seen(e.x, e.z, e.r + 2)) { const q = rgb(T.dark ? '#565E6B' : '#A3ABB7'); s.put('cyl', e.x, 0, e.z, e.r * 2, 1.05, e.r * 2, q, { b: .16 }); s.put('cyl', e.x + e.r * .08, .9, e.z - e.r * .06, e.r * 1.5, .5, e.r * 1.5, tint(q, .16), { b: .16 }); }
     // Quelqu'un approche de ma traînée : elle clignote
     const risk = me?.on && me.trail.length && g.others.some(i => { const o = this.S[i]; return o.on && me.trail.some(q => Math.hypot(q[0] - o.x, q[1] - o.z) < 2.6); }); if (risk && now - (this.rang ?? 0) > 420) { this.rang = now; g.sfx('warn', { vol: .35 }); g.buzz('click'); }
     const dots = []; for (const id of g.ids) {
@@ -179,6 +185,6 @@ class Paper extends Arena {
   chart(c, x, y, r) {
     const n = this.L.n, now = performance.now(); if (!this.mc) { this.mc = document.createElement('canvas'); this.mc.width = this.mc.height = n; }
     if (now - (this.mt ?? 0) > 260) { this.mt = now; const q = this.mc.getContext('2d'), im = q.createImageData(n, n), d = im.data; for (let i = 0; i < n * n; i++) { const v = this.L.a[i]; if (!v || v === VOID) continue; const p = PAL[SLOT[v - 1]]; d[i * 4] = p[0] * 255; d[i * 4 + 1] = p[1] * 255; d[i * 4 + 2] = p[2] * 255; d[i * 4 + 3] = 255; } q.putImageData(im, 0, 0); }
-    const s = r * n * CELL / this.R0; c.drawImage(this.mc, x - s / 2, y - s / 2, s, s);
+    const s = r * n * CELL / this.R0; c.drawImage(this.mc, x - s / 2, y - s / 2, s, s); c.fillStyle = T.sub; for (const e of this.L.rocks) { c.beginPath(); c.arc(x + e.x * r / this.R0, y + e.z * r / this.R0, e.r * r / this.R0, 0, 7); c.fill(); }
   }
 }

@@ -1,6 +1,6 @@
 // Le carillon : un air connu partagé entre les téléphones. Chacun a ses cloches, et la mélodie sort de tous les appareils à la fois.
 import { T, COL, SLOT, shade, rrect, text } from '../core/theme.js';
-import { clamp, lerp, ease, rng } from '../core/util.js';
+import { clamp, lerp, ease, rng, sac } from '../core/util.js';
 import { cloche, chord } from '../core/audio.js';
 import { box, dot, line } from '../core/mini.js';
 import { p as P, o as O } from '../core/art.js';
@@ -23,7 +23,7 @@ export const carillon = {
   art: P('M10.300 4.600C10.300 2.300 13.700 2.300 13.700 4.600C18.300 6 17.300 13.200 20.400 16.400H3.600C6.700 13.200 5.700 6 10.300 4.600Z', 'Y') + '<rect x="2.400" y="15.600" width="19.200" height="3.200" rx="1.600" fill="#DE7B34"/>' + O(12, 20.200, 1.900, 'K'),
   server(s) {
     let r = -1, D = null, at = 0, got = {}, pts = {}; const used = new Set(), set = id => s.set(id, Math.max(0, Math.round(pts[id])));
-    const next = () => { if (++r >= 4 || s.alive().length < 1) return; const l = s.alive(), a = s.rng.pick(SETS[r].filter(i => !used.has(i))), k = s.rng.int(1e9); used.add(a); D = deal(r, a, l, k); got = {}; at = Math.max(s.now(), s.at) + LEAD * 1000; s.all({ r, a, l, k, at }); s.after(LEAD + D.len + .9, () => { const m = D.n.reduce((v, e, i) => v + W[got[i] ?? 0], 0) / D.n.length; s.all({ fini: r, m: Math.round(m * 100) }); r === 3 ? s.end(3.6) : s.after(3.4, next); }); };
+    const next = () => { if (++r >= 4 || s.alive().length < 1) return; const l = s.alive(), a = sac(s.seed, SETS[r], SETS[r].length > 3 ? 4 : 1, r).find(i => !used.has(i)) ?? SETS[r][0], k = s.rng.int(1e9); used.add(a); D = deal(r, a, l, k); got = {}; at = Math.max(s.now(), s.at) + LEAD * 1000; s.all({ r, a, l, k, at }); s.after(LEAD + D.len + .9, () => { const m = D.n.reduce((v, e, i) => v + W[got[i] ?? 0], 0) / D.n.length; s.all({ fini: r, m: Math.round(m * 100) }); r === 3 ? s.end(3.6) : s.after(3.4, next); }); };
     return {
       init: () => s.after(0, next),
       on(id, d) { if (!D) return; pts[id] ??= 0; if (d.f) { pts[id] = Math.max(0, pts[id] - 2); return set(id); } const e = D.n[d.i]; if (!e || e.o !== id || got[d.i] !== undefined || ![1, 2, 3].includes(d.q)) return; const t = Number.isFinite(d.at) ? d.at : s.now(); if (Math.abs((t - at) / 1000 - e.at) > 1.5) return; got[d.i] = d.q; pts[id] += W[d.q] * 100 / D.load.get(id).c; set(id); s.all({ h: [d.i, d.q, Math.round(t), d.z ? 1 : 0] }); },

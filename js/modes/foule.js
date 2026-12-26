@@ -1,8 +1,10 @@
-import { rng, mix } from '../core/util.js';
+import { rng, mix, sac } from '../core/util.js';
 import { chord } from '../core/audio.js';
 import { q as Q, o as O, p as P, l as L, hx } from '../core/art.js';
 import { World, Ring, judge, pilot, reel, hero, craft, aim, dist, kinds, seat, turn, tint, TAU, T, COL, SLOT, text, clamp, lerp } from '../core/ring.js';
 import { rgb, tilt } from '../core/gl.js';
+import { ground, floor, FLAT } from '../core/sol.js';
+import { seatsOf } from './cogne.js';
 
 // D'autres arènes : la banquise qui s'effrite, la foule qui grossit, les lames qui tournent, la course.
 const ONE = { fast: 1, one: false }, LAST = { fast: 1, one: true }, STEEL = rgb('#C3C9D2'), DARK = rgb('#2B2F37'), WHITE = [1, 1, 1], GLASS = rgb('#5D7C93'), LAMP = rgb('#F6DE9A'), WOOD = rgb('#9A6B47');
@@ -14,15 +16,24 @@ const fence = (sc, R) => { const n = Math.round(R * 4.4); for (let i = 0; i < n;
  * Trois étages de dalles : chacune cède juste après qu'on l'a touchée. */
 const HS = 1.06, GAP = 6.4, CRACK = .75, FALL = .55, LEAP = .62, FLOORS = 3;
 const floe = n => { const N = n < 3 ? 5 : n < 5 ? 6 : 7, l = [], ix = new Map(); for (let r = -N; r <= N; r++) for (let q = -N; q <= N; q++) if (Math.abs(q + r) <= N) { ix.set(q + '|' + r, l.length); l.push([(q + r / 2) * 1.732 * HS, r * 1.5 * HS]); } return { N, l, at(x, z) { const r = z / (1.5 * HS), q = x / (1.732 * HS) - r / 2, s = -q - r; let a = Math.round(q), b = Math.round(r); const c = Math.round(s), dq = Math.abs(a - q), dr = Math.abs(b - r), ds = Math.abs(c - s); if (dq > dr && dq > ds) a = -b - c; else if (dr > ds) b = -a - c; return ix.get(a + '|' + b) ?? -1; } }; };
+/** Les trous de départ : le premier étage a une forme tirée au sort, le deuxième la moitié de ses trous, le dernier est plein. */
+const FLOES = [
+  () => false, (q, z, d) => d < 1.5, (q, z, d, a) => d > 2.5 && Math.cos(a * 3) < -.55, (q, z, d, a) => d > 2.5 && Math.cos(a * 3) > .6, q => q === 0, (q, z, d) => d === 3, (q, z) => !(q % 2) && !(z % 2) && (q || z), (q, z, d, a) => Math.abs(d - 3 - Math.sin(a)) < .5 && Math.sin(a * 3) > -.6, (q, z, d, a, r) => r < .16,
+];
+const holes = (F, seed, n) => {
+  const hit = new Map(), homes = Array.from({ length: n }, (_, i) => seat(n, i, F.N * 1.15)), f = sac(seed, FLOES, 1)[0], r = rng(mix(seed, 6700)), spin = r.int(3) * TAU / 6, flip = r() < .5, gone = new Set();
+  F.l.forEach(([x, z], i) => { const b = Math.round(z / (1.5 * HS)), a = Math.round(x / (1.732 * HS) - b / 2), d = Math.max(Math.abs(a), Math.abs(b), Math.abs(a + b)), q = r(); if (homes.every(([X, Z]) => Math.hypot(X - x, Z - z) > 2.3) && f(flip ? b : a, flip ? a : b, d, Math.atan2(z, x) + spin, q)) gone.add(i); });
+  for (const i of gone) { hit.set(i, -1e9); const [x, z] = F.l[i]; if (F.l.every(([X, Z], j) => gone.has(j) || Math.hypot(X - x, Z - z) > HS * 1.8)) hit.set(1000 + i, -1e9); } return hit;
+};
 const pack = () => Object.assign(new World({ R: 60, fix: true, lives: 1, acc: 44, v: 6.9, bump: 1.1, cool: 1 }), { press(b) { if (b.air > 0 || b.drop > 0) { b.was = 0; return; } b.air = LEAP; b.cd = LEAP + .14; this.ev.push(['jump', b]); } });
 export const banquise = solo({
   id: 'banquise', name: 'Banquise', secs: 120, rule: 'Chaque dalle tombe après ton passage. Reste debout le dernier.',
-  how: 'Une dalle touchée se fend, puis tombe. Cours sans t\'arrêter, et saute par-dessus les trous avec l\'éclair. Il y a trois étages : tomber du dernier, c\'est fini.',
+  how: 'Une dalle touchée se fend, puis tombe. Cours sans t\'arrêter, et saute par-dessus les trous avec l\'éclair. Il y a trois étages : tomber du dernier, c\'est fini. La glace change de forme à chaque partie.',
   art: hx(12, 6.500, 'R', 5.2) + hx(6.800, 15.800, 'L', 5.2) + hx(17.200, 15.800, 'G', 4), demo: reel(() => banquise, { span: 9, seed: 6, secs: 7 }),
   server(s, k) {
-    const W = pack(), F = floe(s.ids.length), hit = new Map(); let next = 24; const mark = (lv, i, t) => { const key = lv * 1000 + i; if (hit.has(key)) return; hit.set(key, t); s.all({ m: key, t: Math.round(s.now()) }); };
+    const W = pack(), F = floe(s.ids.length), hit = holes(F, s.seed, s.ids.length); let next = 24; const mark = (lv, i, t) => { const key = lv * 1000 + i; if (hit.has(key)) return; hit.set(key, t); s.all({ m: key, t: Math.round(s.now()) }); };
     const J = judge(s, k, W, {
-      seat: (id, i) => seat(s.ids.length, i, F.N * 1.15), fresh: () => ({ lv: 0, air: 0, drop: 0 }), more: b => [b.lv], ev(e) { if (e[0] === 'jump') s.all({ j: e[1].id }); },
+      seat: (id, _, i) => seat(s.ids.length, i, F.N * 1.15), fresh: () => ({ lv: 0, air: 0, drop: 0 }), more: b => [b.lv], ev(e) { if (e[0] === 'jump') s.all({ j: e[1].id }); },
       tick(t, dt) {
         for (const b of W.l) { b.fly = false; if (b.air > 0) { b.air -= dt; continue; } if (b.drop > 0) { b.drop -= dt; continue; } const i = F.at(b.x, b.z), at = i < 0 ? -9 : hit.get(b.lv * 1000 + i); if (at === undefined) { if (t > 3 || Math.hypot(b.vx, b.vz) > .6) mark(b.lv, i, t); } else if (t - at > CRACK) { if (b.lv < FLOORS - 1) { b.lv++; b.drop = FALL; s.all({ l: b.id, lv: b.lv }); } else J.kill(b.id); } }
         for (const i of s.alive()) s.set(i, Math.floor(t)); if (t > next) { next = t + Math.max(.12, .6 - (t - 24) * .012); for (let lv = 0; lv < FLOORS; lv++) mark(lv, s.rng.int(F.l.length), t); }
@@ -31,7 +42,7 @@ export const banquise = solo({
   },
   client: (g, k) => new Floe(g, k),
   bot(b, k) {
-    const F = floe(b.ids.length), hit = new Map(); let a = 0, wait = 0; return pilot(b, k, pack(), (me, l, t) => {
+    const F = floe(b.ids.length), hit = holes(F, b.seed, b.ids.length); let a = 0, wait = 0; return pilot(b, k, pack(), (me, l, t) => {
       const lv = me.lv ?? 0, ok = (x, z, when) => { const i = F.at(x, z); if (i < 0) return -1; const h = hit.get(lv * 1000 + i); return h === undefined ? 1 : t + when - h < CRACK ? .2 : -.6; }; let best = a, top = -1e9;
       for (let i = 0; i < 12; i++) { const q = i / 12 * TAU, c = Math.cos(q), z = Math.sin(q); let v = Math.cos(q - a) * .5 - Math.hypot(me.x + c * 3, me.z + z * 3) * .09 + b.rng() * (1.5 - b.level * 1.3); for (const [d, w] of [[1.2, 3], [2.4, 2], [3.6, 1.3], [5, .7]]) v += ok(me.x + c * d, me.z + z * d, d / 7) * w; if (v > top) { top = v; best = q; } } a = best;
       const go = ok(me.x + Math.cos(a) * 1.3, me.z + Math.sin(a) * 1.3, .15) < 0 && t > wait && b.rng() < .35 + b.level * .6; if (go) wait = t + .9; return [a, go];
@@ -39,7 +50,7 @@ export const banquise = solo({
   },
 }, LAST);
 class Floe extends Ring {
-  constructor(g, k) { super(g, k, pack(), true); this.F = floe(g.ids.length); this.R = this.R0 = this.F.N * 1.8; this.hit = new Map(); this.sc.deep = .1; this.th.icon = 'jump'; }
+  constructor(g, k) { super(g, k, pack(), true); this.F = floe(g.ids.length); this.R = this.R0 = this.F.N * 1.8; this.hit = holes(this.F, g.seed, g.ids.length); this.sc.deep = .1; this.th.icon = 'jump'; }
   body() { return { lv: 0, air: 0, drop: 0, y: 0 }; } born(b) { Object.assign(b, { lv: 0, air: 0, drop: 0, y: 0 }); } more(b, [lv]) { if (b.id !== this.g.id || lv > b.lv) b.lv = lv; }
   hear(d, now) { const { g, W } = this; if (d.m !== undefined) { this.hit.set(d.m, d.t); const b = this.me; if (b && F2(this.F, b) === d.m % 1000 && b.lv === (d.m / 1000 | 0)) { g.sfx('tick', { vol: .35, rate: .9 + Math.random() * .3 }); g.buzz('tick'); } } if (d.j !== undefined && d.j !== g.id) { const b = W.b.get(d.j); if (b) b.air = LEAP; } if (d.l !== undefined) { const b = W.b.get(d.l); if (b) { b.lv = d.lv; b.drop = FALL; if (d.l === g.id) { g.sfx('drop'); g.buzz('twice'); g.fx.shake(9); g.fx.text(g.W / 2, g.area.y + g.area.h * .3, b.lv === FLOORS - 1 ? 'Dernier étage' : 'Un étage plus bas', { size: 28, color: COL[1] }); } } } }
   ev(e) { if (e[0] === 'jump' && e[1].id === this.g.id) { this.g.sfx('swish', { rate: 1.4, vol: .6 }); this.g.buzz('click'); } }
@@ -124,12 +135,12 @@ class Crowd extends Ring {
 /* ---------- Lames ----------
  * Des lames tournent autour de chacun. Lame contre lame, les deux cassent ; lame contre bloc, c'est fini. */
 const SPIN = 3.3, orbit = n => 1.32 + .045 * n, blade = (b, i, t) => { const a = t * SPIN + b.id * 1.1 + i / b.n * TAU, r = orbit(b.n); return [b.x + Math.cos(a) * r, b.z + Math.sin(a) * r, a]; };
-const yard = (n, k) => new World({ R: 11.5 + n * 1.3, acc: 32 * k.fast, v: 6.9 * k.fast, bump: .8, dash: 8.5, cool: 2 / k.fast });
+const yard = (n, k, seed) => { const R = 11.5 + n * 1.3; return new World({ R, sol: ground(seed, R, seatsOf(n, R * .62), FLAT), acc: 32 * k.fast, v: 6.9 * k.fast, bump: .8, dash: 8.5, cool: 2 / k.fast }); };
 const lame = {
-  id: 'lames', name: 'Lames', arena: true, referee: true, cat: 'arenes', how: 'Tes lames tournent toutes seules : approche-toi pour couper. Deux lames qui se touchent se cassent, alors ramasses-en plus que les autres avant d\'attaquer.',
+  id: 'lames', name: 'Lames', arena: true, referee: true, cat: 'arenes', how: 'Tes lames tournent toutes seules : approche-toi pour couper. Deux lames qui se touchent se cassent, alors ramasses-en plus que les autres avant d\'attaquer. Le terrain change à chaque partie.',
   art: Q(8.5, 8.5, 7, 'R', 1.6) + [0, 90, 180, 270].map(a => `<g transform="rotate(${a} 12 12)">${P('M10.800 6.800L12 .8L13.200 6.800Z', a % 180 ? 'B' : 'K')}</g>`).join('') + L('M4 4.500A11 11 0 0 1 7 2.600M20 19.500A11 11 0 0 1 17 21.400', 'Y', 2),
   server(s, k) {
-    const W = yard(s.ids.length, k), G = new Map(); let id = 0, next = 0; const want = 9 + s.ids.length * 3, drop = (n, at) => { const l = []; for (let i = 0; i < n; i++) { const [x, z] = at ? [at.x + (s.rng() - .5) * 4, at.z + (s.rng() - .5) * 4] : (() => { const a = s.rng() * TAU, d = Math.sqrt(s.rng()) * (W.R - 1); return [Math.cos(a) * d, Math.sin(a) * d]; })(), m = Math.hypot(x, z), q = m > W.R - .6 ? (W.R - .6) / m : 1, e = [r2(x * q), r2(z * q)]; G.set(++id, e); l.push([id, ...e]); } if (l.length) s.all({ p: l }); };
+    const W = yard(s.ids.length, k, s.seed), G = new Map(); let id = 0, next = 0; const want = 9 + s.ids.length * 3, drop = (n, at) => { const l = []; for (let i = 0; i < n; i++) { const [x, z] = at ? [at.x + (s.rng() - .5) * 4, at.z + (s.rng() - .5) * 4] : (() => { for (let j = 0; ; j++) { const a = s.rng() * TAU, d = Math.sqrt(s.rng()) * (W.R - 1), e = [Math.cos(a) * d, Math.sin(a) * d]; if (W.open(...e, .3) || j > 20) return e; } })(), m = Math.hypot(x, z), q = m > W.R - .6 ? (W.R - .6) / m : 1, e = [r2(x * q), r2(z * q)]; G.set(++id, e); l.push([id, ...e]); } if (l.length) s.all({ p: l }); };
     const J = judge(s, k, W, {
       fresh: b => ({ n: clamp(Math.round(Math.max(0, ...W.l.filter(o => o.id !== b.id).map(o => o.n ?? 0)) * .6), 4, 9), r: .62, br: 0 }), born: b => ({ n: b.n }), more: b => [b.n], init() { drop(want); }, dead(i, by, b) { if (by !== null && by !== undefined) s.add(by, 5); drop(Math.min(9, b.n + 1), b); },
       tick(t) {
@@ -144,7 +155,7 @@ const lame = {
   },
   client: (g, k) => new Blades(g, k),
   bot(b, k) {
-    const G = new Map(); let wait = 0; return pilot(b, k, yard(b.ids.length, k), (me, l, t) => {
+    const G = new Map(); let wait = 0; return pilot(b, k, yard(b.ids.length, k, b.seed), (me, l, t) => {
       const n = me.n ?? 4; let foe = null, near = 99; for (const o of l) { const d = dist(me, o); if (d < near) { near = d; foe = o; } } if (foe && (foe.n ?? 4) > n + 1 && near < 5.6 - (k.one ? t / 25 : 0)) return [Math.atan2(me.z - foe.z - me.z * .2, me.x - foe.x - me.x * .2), near < 3.4 && t > wait && (wait = t + 2.2, true)];
       if (foe && n > (foe.n ?? 4) + (k.one ? 1.5 - t / 25 : 1) && near < 8 + (k.one ? t / 10 : 0)) { const go = near < 4.4 && t > wait && b.rng() < b.level; if (go) wait = t + 2.4; return [aim(me, foe, .2), go]; } let to = null, best = 99; for (const [x, z] of G.values()) { const p = { x, z }, d = dist(me, p) + l.reduce((m, o) => m + ((o.n ?? 4) >= n && dist(o, p) < 3.4 ? 6 : 0), 0) + b.rng() * 2 * (1 - b.level); if (d < best) { best = d; to = p; } } return [to ? aim(me, to) : foe ? aim(me, foe) : 0, 0];
     }, { more(o, [n]) { o.n = n; }, on(d) { if (d.p) for (const [i, x, z] of d.p) G.set(i, [x, z]); if (d.e) G.delete(d.e); } });
@@ -152,7 +163,7 @@ const lame = {
 };
 export const lames = kinds({ ...lame, demo: reel(() => lames[0], { span: 9.5, seed: 5, secs: 9 }) }, ['Ramasse des lames, elles tournent autour de toi. Puis approche-toi des autres.', 'Trois vies, et le terrain rétrécit. Le dernier entier gagne.', 'Tout va plus vite, une minute seulement.']);
 class Blades extends Ring {
-  constructor(g, k) { super(g, k, yard(g.ids.length, k), true); this.G = new Map(); }
+  constructor(g, k) { super(g, k, yard(g.ids.length, k, g.seed), true); this.G = new Map(); }
   body() { return { n: 4, r: .62 }; } born(b, d) { b.n = d.n ?? 4; } more(b, [n]) { b.n = n; }
   hear(d, now) {
     const { g, W } = this; if (d.p) for (const [i, x, z] of d.p) this.G.set(i, { x, z, t: now, a: i * 1.9 }); if (d.e) { this.G.delete(d.e); const b = W.b.get(d.w); if (b) b.n = d.n; if (d.w === g.id) { g.note(Math.min(14, d.n - 3), { vol: .6 }); g.sfx('place', { vol: .3 }); g.buzz('tick'); } }
@@ -161,7 +172,7 @@ class Blades extends Ring {
   fell(b, d) { this.gone.length = 0; this.boom(b.x, .5, b.z, this.col(b.id), 28, 7, .4); if (d.by === this.g.id) { chord(3, 6, .9); this.g.gain(5, this.g.W / 2, this.g.area.y + this.g.area.h * .34, { size: 42 }); } }
   knife(x, y, z, a, col, s = 1, dim = 1) { const put = craft(this.sc, x, y, z, a, s), o = { a: dim }; put('box', .12, 0, 0, .74, .09, .25, STEEL, { b: .04, ...o }); put('box', .55, 0, 0, .24, .085, .15, STEEL, { b: .04, ...o }); put('box', -.36, -.02, 0, .26, .15, .2, col, { b: .05, ...o }); put('box', -.24, -.04, 0, .09, .18, .42, DARK, { b: .03, ...o }); }
   draw(c, dt, t) {
-    this.run(dt, t); const w = this.view, { sc, W, g } = this, now = performance.now(), gt = g.now() / 1000; this.shoot(w.x, w.z, 9.6 + orbit(w.n ?? 4) * .8, dt); fence(sc, this.R);
+    this.run(dt, t); const w = this.view, { sc, W, g } = this, now = performance.now(), gt = g.now() / 1000; this.shoot(w.x, w.z, 9.6 + orbit(w.n ?? 4) * .8, dt); fence(sc, this.R); floor(sc, W, (x, z, r) => this.seen(x, z, r));
     for (const p of this.G.values()) if (this.seen(p.x, p.z, 1)) { const s = Math.min(1, (now - p.t) / 220); this.knife(p.x, .12 + Math.sin(now / 320 + p.a) * .05, p.z, p.a, rgb(COL[8]), .85 * s); }
     for (const b of W.l) { const col = this.col(b.id), dim = this.dim(b); hero(sc, b.x, 0, b.z, b.dir, col, { s: 1.12, run: Math.hypot(b.vx, b.vz) / 7, t: W.t + b.id, dim, squash: b.hot > 0 ? 1 : 0 }); for (let i = 0; i < b.n; i++) { const [x, z, a] = blade(b, i, gt); this.knife(x, .5, z, a + .32, col, 1, dim); } this.name(b.id, b.x, 1.9, b.z); }
     this.shards(dt); this.end(c);

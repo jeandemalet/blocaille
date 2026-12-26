@@ -1,8 +1,9 @@
 import { T, COL, SLOT, text, block, onColor } from '../core/theme.js';
-import { rng, mix, clamp, lerp, ease } from '../core/util.js';
+import { rng, mix, clamp, lerp, ease, deck } from '../core/util.js';
 import { chord } from '../core/audio.js';
 import { l as L } from '../core/art.js';
 import { box, dot } from '../core/mini.js';
+import { DESSINS } from '../core/paroles.js';
 
 /* ---------- Croquis ----------
  * Chacun son tour dessine un mot, les autres le reconnaissent parmi six. Un robot, ou l'arbitre quand on est seul, suit un modèle. */
@@ -16,7 +17,7 @@ const LEN = 24, SHOW = 3.4, FIN = 6, INKS = [0, 1, 7, 3, 5, 2, 6], WORDS = [
   'Fantôme,Robot,Bonhomme de neige,Sirène,Pirate,Roi,Clown,Vampire,Bébé,Extraterrestre,Squelette,Ange',
   'Œil,Main,Dent,Pied,Oreille,Nez,Os,Cœur,Moustache,Bouche',
   'Château,Phare,Pont,Igloo,Tente,Moulin,Pyramide,Église,Tour Eiffel,École,Feu rouge,Balançoire',
-].map(l => l.split(','));
+].map((l, i) => [...l.split(','), ...DESSINS[i].split(',')]);
 const ALL = WORDS.flat(), AT = new Map(ALL.map((w, i) => [w, i])), HOME = WORDS.flatMap((l, k) => l.map(() => k));
 /** Modèles : une couleur, puis des points, un ovale @x y rx ry [de à], ou une spirale &x y r tours. */
 const PLAN = {
@@ -39,17 +40,19 @@ const trace = w => PLAN[w].split('|').map(s => {
   else if (m[0][0] === '&') { const [cx, cy, r, k] = m.join(' ').slice(1).split(' ').map(Number); for (let i = 0; i <= 60; i++) { const q = i / 60; P.push([cx + Math.cos(q * k * 6.283) * r * q, cy + Math.sin(q * k * 6.283) * r * q]); } }
   else { const v = m.map(Number); for (let i = 0; i < v.length; i += 2) { const a = P.at(-1), b = [v[i], v[i + 1]]; if (a) { const n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 4); for (let j = 1; j < n; j++) P.push([lerp(a[0], b[0], j / n), lerp(a[1], b[1], j / n)]); } P.push(b); } } return { col, p: P.map(([x, y]) => [Math.round(x * 2), Math.round(y * 2)]) };
 });
+/** Le premier mot de la pioche qui convient. */
+const take = (bag, pool) => { const ok = new Set(pool); for (let i = bag.length - 1; i >= 0; i--) if (ok.has(bag[i])) return bag.splice(i, 1)[0]; return pool[0]; };
 const answer = (seed, n) => rng(mix(seed, 12100 + n)).int(6), turnsOf = n => n < 2 ? 5 : n < 4 ? n * 2 : n;
-export { ALL, WORDS, HOME, AT, PLAN, trace, show };
+export { take, ALL, WORDS, HOME, AT, PLAN, trace, show };
 export const croquis = {
   id: 'croquis', name: 'Croquis', cat: 'oeil', secs: 0, rounds: true, referee: true, trio: true, rule: 'L\'un dessine, les autres cherchent le mot. Un seul essai.',
   how: 'Chacun dessine à son tour, vingt-quatre secondes. Les autres choisissent parmi six mots, et n\'ont droit qu\'à un essai. Le premier qui trouve marque trois points, le deuxième deux, les suivants un. Celui qui dessine marque à chaque fois qu\'on le comprend.',
   art: L('M3 2.500H21V21.500H3Z', 'G', 2) + L('M5.500 16C7 7 11 6 11 11S8 16 12 13S16 8 18 11', 'R', 2.4) + L('M13 21L20 14', 'B', 3.4),
   server(s) {
-    const robot = new Set(), ids = s.ids, N = turnsOf(ids.length), order = s.rng.shuffle([...ids]), used = new Set(); let n = -1, who = null, a = 0, stop = 0, open = false, said = {}, got = 0, plan = null, step = 0, from = 0;
+    const robot = new Set(), ids = s.ids, N = turnsOf(ids.length), order = s.rng.shuffle([...ids]), used = new Set(), bag = deck(s.seed, ALL.length, 12); let n = -1, who = null, a = 0, stop = 0, open = false, said = {}, got = 0, plan = null, step = 0, from = 0;
     const next = () => {
       n++; if (n >= N || !s.alive().length) { s.all({ fin: 1 }); s.after(FIN, () => s.end(.6)); return; } const live = s.alive(); who = ids.length < 2 ? -1 : order[n % order.length]; if (who >= 0 && !live.includes(who)) { if (live.length < 2) { n = N - 1; next(); return; } who = live[n % live.length]; }
-      const auto = who < 0 || robot.has(who), pool = (auto ? Object.keys(PLAN) : ALL).map(w => AT.get(w)).filter(i => !used.has(i)), w = s.rng.pick(pool), same = s.rng.shuffle(WORDS[HOME[w]].map(e => AT.get(e)).filter(i => i !== w)).slice(0, 3), rest = s.rng.shuffle(ALL.map((_, i) => i).filter(i => HOME[i] !== HOME[w])).slice(0, 2), l = s.rng.shuffle([...same, ...rest]); used.add(w); a = answer(s.seed, n); l.splice(a, 0, w); from = s.now() + 900; stop = from + LEN * 1000; said = {}; got = 0; open = true; step = 0; plan = auto ? trace(ALL[w]) : null; s.all({ n, d: who, w: l, t0: Math.round(from) }); if (who >= 0) s.to(who, { a });
+      const auto = who < 0 || robot.has(who), pool = (auto ? Object.keys(PLAN) : ALL).map(w => AT.get(w)).filter(i => !used.has(i)), w = take(bag, pool), same = s.rng.shuffle(WORDS[HOME[w]].map(e => AT.get(e)).filter(i => i !== w)).slice(0, 3), rest = s.rng.shuffle(ALL.map((_, i) => i).filter(i => HOME[i] !== HOME[w])).slice(0, 2), l = s.rng.shuffle([...same, ...rest]); used.add(w); a = answer(s.seed, n); l.splice(a, 0, w); from = s.now() + 900; stop = from + LEN * 1000; said = {}; got = 0; open = true; step = 0; plan = auto ? trace(ALL[w]) : null; s.all({ n, d: who, w: l, t0: Math.round(from) }); if (who >= 0) s.to(who, { a });
     };
     const close = () => { open = false; s.all({ z: a }); s.after(SHOW, next); };
     return {

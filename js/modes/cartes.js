@@ -1,12 +1,13 @@
 // Carte blanche : une phrase à trou, cinq cartes en main, et l'on vote pour la plus drôle.
 import { T, COL, SLOT, onColor, block, rrect, text } from '../core/theme.js';
-import { clamp, ease, lerp } from '../core/util.js';
+import { clamp, ease, lerp, deck } from '../core/util.js';
 import { chord } from '../core/audio.js';
 import { p as P, l as L } from '../core/art.js';
 import { Table } from './nous.js';
+import { TROUS as TROUS2, CARTES as CARTES2 } from '../core/paroles.js';
 
 /** Les trous se remplissent tous avec un groupe nominal : « un canard en plastique », « ma belle-mère ». */
-const TROUS = [
+const TROUS = [...TROUS2,
   'Dans ma valise, je mets toujours ___.', 'Le secret d\'un couple qui dure : ___.', 'Mon médecin m\'interdit désormais ___.', 'Ma grand-mère cache ___ sous son lit.', 'Au réveil, j\'ai trouvé ___ sur l\'oreiller.', 'Pour séduire, rien ne vaut ___.',
   'Le nouveau parfum à la mode sent comme ___.', 'Ce qui a vraiment fait disparaître les dinosaures : ___.', 'À l\'entretien d\'embauche, j\'ai apporté ___.', 'Le plat du jour : ___, avec des frites.', 'Mon voisin fait du bruit la nuit avec ___.', 'Sur ma tombe, je veux ___.',
   'Le témoin a gâché le mariage avec ___.', 'La police recherche ___, vu pour la dernière fois à Limoges.', 'Mon chien a peur de tout, surtout quand il voit ___.', 'Au fond du sac de l\'instituteur : ___.', 'Le président a promis ___ à chaque Français.', 'Je n\'ai jamais dit à mes parents que j\'avais cassé ___.',
@@ -18,7 +19,7 @@ const TROUS = [
   'Pour arrêter le hoquet, il suffit de regarder ___.', 'On a retrouvé ___ dans la piscine municipale.', 'Mon mot de passe, c\'est ___, sans les espaces.', 'Le chat a rapporté ___ dans le salon.', 'Papa a encore ramené ___ de la brocante.', 'La météo annonce du soleil, puis ___ en fin de journée.',
   'Le chef vous propose ce soir ___ sur son lit de salade.', 'Un bon capitaine n\'abandonne jamais ___.', 'Au secours, ma photo de profil montre ___.', 'La maîtresse a puni ___.', 'Dans cent ans, les écoliers étudieront ___.', 'Ce bruit dans le moteur ? Sûrement ___.',
 ];
-const CARTES = [
+const CARTES = [...CARTES2,
   'un canard en plastique', 'ma belle-mère en trottinette', 'une raclette en plein mois d\'août', 'trois oncles qui parlent politique', 'un raton laveur en smoking', 'une flûte à bec', 'le slip de mon grand-père', 'une chorale de caniches', 'un pigeon qui juge tout le monde', 'une perruque trop petite',
   'un silence très gênant', 'le dernier morceau de fromage', 'un clown fatigué', 'une chaussette solitaire', 'un poney en colère', 'le karaoké de 4 heures du matin', 'un selfie raté', 'une saucisse géante', 'un notaire tout nu', 'des paillettes, partout, pour toujours',
   'une tarte dans la figure', 'un escargot de course', 'le wifi du voisin', 'un discours de quarante minutes', 'une moustache dessinée au feutre', 'un hamster champion de judo', 'une photo de moi à douze ans', 'le bonnet de bain du maire', 'un pull qui gratte', 'une grève surprise',
@@ -48,7 +49,7 @@ export const cartes = {
   art: P('M3 6.500Q3 4.500 5 4.300L13 3.300Q15 3 15.300 5L17 18Q17.200 20 15.200 20.200L7 21.200Q5 21.500 4.700 19.500Z', 'W') + P('M10 7Q10 5 12 5H20Q22 5 22 7V19.500Q22 21.500 20 21.500H12Q10 21.500 10 19.500Z', 'R') + L('M13 16H19', 'W', 2) + L('M13 10.500H16', 'W', 2),
   demo: [6, (c, t) => { const s = ['un poney', 'du beurre', 'mon oncle']; rrect(c, 8, 6, 84, 30, 6); c.fillStyle = T.ink; c.fill(); const on = t > 2.2; text(c, 'Mon signe astro :', 50, 15, 8.5, T.bg, { w: 700 }); if (on) text(c, 'un poney', 50, 27, 9.5, COL[3], { w: 800 }); else { c.fillStyle = T.bg; c.fillRect(32, 28, 36, 1.6); } s.forEach((w, i) => { const f = !i ? ease.io(clamp((t - 1.5) / .6, 0, 1)) : 0, y = lerp(44 + i * 18, 20, f); if (f >= 1) return; c.globalAlpha = 1 - f * .8; rrect(c, 14, y, 72, 15, 4); c.fillStyle = T.cell; c.fill(); text(c, w, 50, y + 8, 8.5, T.ink, { w: 700 }); c.globalAlpha = 1; }); if (t > 3.2) [[1, 24], [3, 42], [4, 60]].forEach(([k, x], i) => { const f = ease.back(clamp((t - 3.2 - i * .2) / .3, 0, 1)); if (f > 0) block(c, x + 6 - 6 * f, 47 + 6 - 6 * f, 12 * f, k); }); }],
   server(s) {
-    const N = s.ids.length > 4 ? 5 : 6, Q = s.rng.shuffle(TROUS.map((_, i) => i)); let D = s.rng.shuffle(CARTES.map((_, i) => i)), r = -1, ph = '', end = 0, put = {}, pick = {}, order = []; const hand = Object.fromEntries(s.ids.map(i => [i, []])), till = sec => end = Math.max(s.now(), s.at) + sec * 1000;
+    const N = s.ids.length > 4 ? 5 : 6, Q = deck(s.seed, TROUS.length, 6); let D = deck(s.seed, CARTES.length, 50, 1), r = -1, ph = '', end = 0, put = {}, pick = {}, order = []; const hand = Object.fromEntries(s.ids.map(i => [i, []])), till = sec => end = Math.max(s.now(), s.at) + sec * 1000;
     const begin = () => { if (++r >= N || s.alive().length < 2) return s.end(.2); ph = 'choix'; put = {}; pick = {}; s.all({ r, q: Q[r], of: N, end: till(PICK + (r ? 0 : 3)) }); for (const i of s.alive()) { while (hand[i].length < HAND) { if (!D.length) D = s.rng.shuffle(CARTES.map((_, i) => i)); hand[i].push(D.pop()); } s.to(i, { h: hand[i] }); } };
     const lay = (i, k) => { put[i] = hand[i].splice(k, 1)[0]; s.all({ in: i }); }, vote = () => { if (ph !== 'choix') return; for (const i of s.alive()) if (put[i] === undefined) lay(i, s.rng.int(hand[i].length)); ph = 'vote'; order = s.rng.shuffle(Object.keys(put).map(Number)); s.all({ v: order.map(i => put[i]), end: till(VOTE + order.length) }); };
     const show = () => { if (ph !== 'vote') return; ph = 'fin'; const n = order.map((_, k) => Object.values(pick).filter(p => p === k).length), top = Math.max(...n), pts = Object.fromEntries(order.map((i, k) => [i, n[k] + (top && n[k] === top && n.filter(v => v === top).length === 1 ? 1 : 0)])); s.all({ rev: pick, who: order, pts }); s.after(1.6, () => { for (const i of s.alive()) if (pts[i]) s.add(i, pts[i]); }); s.after(6.5, begin); };

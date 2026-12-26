@@ -3,6 +3,7 @@ import { chord } from '../core/audio.js';
 import { q as Q, o as O, p as P, l as L } from '../core/art.js';
 import { World, Ring, judge, pilot, reel, hero, group, craft, aim, dist, kinds, seat, turn, tint, TAU, T, COL, SLOT, clamp, lerp } from '../core/ring.js';
 import { rgb, tilt } from '../core/gl.js';
+import { ground, floor, ALL, FLAT } from '../core/sol.js';
 
 // Des arènes où l'on se bouscule : toupies, couronne, ballon, chars.
 const ONE = { fast: 1, one: false }, GOLD = rgb('#E4AF33'), STEEL = rgb('#8D95A2'), DARK = rgb('#2B2F37'), WHITE = [1, 1, 1];
@@ -26,20 +27,20 @@ export function edge(v, c, p, col, art) {
 
 /* ---------- Toupies ----------
  * Des toupies sur un plateau sans bord. Les billes les font grossir, le bouton les lance. */
-const tops = (n, k) => new World({ R: 9 + n * 1.15, fall: true, acc: 16 * k.fast, v: 7.6 * k.fast, bump: 1.2, dash: 11.5, cool: 1.5 / k.fast });
+const tops = (n, k, seed) => { const R = 9 + n * 1.15; return new World({ R, sol: ground(seed, R, seatsOf(n, R * .62), ALL), fall: true, acc: 16 * k.fast, v: 7.6 * k.fast, bump: 1.2, dash: 11.5, cool: 1.5 / k.fast }); };
 const swell = b => { b.m = 1 + b.n * .085; b.r = .92 * b.m ** .42; };
 const toupie = {
-  id: 'toupies', name: 'Toupies', arena: true, referee: true, cat: 'arenes', how: 'Ta toupie file là où pointe ton pouce. Ramasse les billes pour peser plus lourd, puis lance-toi sur les autres avec l\'éclair : le plateau n\'a pas de bord.',
+  id: 'toupies', name: 'Toupies', arena: true, referee: true, cat: 'arenes', how: 'Ta toupie file là où pointe ton pouce. Ramasse les billes pour peser plus lourd, puis lance-toi sur les autres avec l\'éclair : le plateau n\'a pas de bord. Le terrain change à chaque partie.',
   art: P('M3 7.500H21L16.500 13H7.500Z', 'R') + P('M8.500 14.200H15.500L12 22.500Z', 'Y') + Q(10.6, 1.5, 2.8, 'K', .8) + L('M1.500 18.500H6M18 18.500H22.500', 'B', 2.2),
   server(s, k) {
-    const W = tops(s.ids.length, k), P = new Map(); let id = 0, next = 0; const want = 5 + s.ids.length * 3, J = judge(s, k, W, {
+    const W = tops(s.ids.length, k, s.seed), P = new Map(); let id = 0, next = 0; const want = 5 + s.ids.length * 3, J = judge(s, k, W, {
       fresh: b => ({ n: Math.floor((b.n ?? 0) * .4), r: .92, m: 1 }), born: b => { swell(b); return { n: b.n }; }, dead(i, by) { if (by !== null && by !== undefined) { s.add(by, 5); const f = W.b.get(by); f.n = Math.min(18, f.n + 2); swell(f); } }, more: b => [b.n],
       init() { drop(want); }, tick(t) { for (const b of W.l) for (const [i, [x, z]] of P) if (Math.hypot(b.x - x, b.z - z) < b.r + .3) { P.delete(i); b.n = Math.min(18, b.n + 1); swell(b); s.add(b.id, 1); s.all({ e: i, w: b.id, n: b.n }); } if (t > next && P.size < want) { next = t + .45 / k.fast; drop(1); } },
-    }), drop = n => { const l = []; for (let i = 0; i < n; i++) { const a = s.rng() * TAU, d = Math.sqrt(s.rng()) * (W.R - 1.1), e = [+(Math.cos(a) * d).toFixed(2), +(Math.sin(a) * d).toFixed(2)]; P.set(++id, e); l.push([id, ...e]); } s.all({ p: l }); }; return J;
+    }), drop = n => { const l = []; for (let i = 0; i < n; i++) { let e, m = 0; do { const a = s.rng() * TAU, d = Math.sqrt(s.rng()) * (W.R - 1.1); e = [+(Math.cos(a) * d).toFixed(2), +(Math.sin(a) * d).toFixed(2)]; } while (!W.open(...e) && m++ < 20); P.set(++id, e); l.push([id, ...e]); } s.all({ p: l }); }; return J;
   },
   client: (g, k) => new Tops(g, k),
   bot(b, k) {
-    const P = new Map(); let wait = 0; return pilot(b, k, tops(b.ids.length, k), (me, l, t) => {
+    const P = new Map(); let wait = 0; return pilot(b, k, tops(b.ids.length, k, b.seed), (me, l, t) => {
       const W = me.W, d = Math.hypot(me.x, me.z), R = W.R; if (d > R - 2.4 - Math.hypot(me.vx, me.vz) * .16) return [Math.atan2(-me.z, -me.x), 0]; let best = null, top = -1e9;
       for (const o of l) { const q = dist(me, o), out = Math.hypot(o.x, o.z) - d, v = 8 - q + out * 1.1 + (me.r - o.r) * 5 + b.level * 3; if (v > top) { top = v; best = o; } } let p = null, near = 9; for (const [x, z] of P.values()) { const q = Math.hypot(x - me.x, z - me.z) + (Math.hypot(x, z) > R - 1.6 ? 4 : 0); if (q < near) { near = q; p = { x, z }; } }
       if (best && top > 5 + near * .1 || !p && best) { const a = aim(me, best, .16), hit = dist(me, best) < 3.6 + b.level && t > wait && Math.abs(turn(me.dir, a)) < .5; if (hit) wait = t + 1.5 + b.rng() * 1.4; return [a, hit]; } return p ? [aim(me, p), 0] : [b.rng() * TAU, 0];
@@ -48,7 +49,7 @@ const toupie = {
 };
 export const toupies = kinds({ ...toupie, demo: reel(() => toupies[0], { span: 8.6, seed: 5 }) }, ['Pousse les autres dehors. Les billes te font grossir, l\'éclair te lance.', 'Trois vies, et le plateau rétrécit. La dernière toupie gagne.', 'Tout tourne plus vite, une minute seulement.']);
 class Tops extends Ring {
-  constructor(g, k) { super(g, k, tops(g.ids.length, k), true); this.P = new Map(); }
+  constructor(g, k) { super(g, k, tops(g.ids.length, k, g.seed), true); this.P = new Map(); }
   body() { return { n: 0, r: .92 }; } born(b, d) { b.n = d.n ?? 0; swell(b); } more(b, [n]) { b.n = n; swell(b); }
   hear(d, now) { const g = this.g; if (d.p) for (const [i, x, z] of d.p) this.P.set(i, { x, z, t: now, c: 1 + i % 7 }); if (d.e) { const p = this.P.get(d.e), b = this.W.b.get(d.w); this.P.delete(d.e); if (p) { this.boom(p.x, .3, p.z, rgb(COL[p.c]), 4, 3, .16); if (d.w === g.id) { g.note(d.n % 12, { vol: .6 }); g.buzz('tick'); } } if (b) { b.n = d.n; swell(b); } } }
   fell(b, d) { if (d.by === this.g.id) { chord(3, 6, .9); this.g.gain(5, this.g.W / 2, this.g.area.y + this.g.area.h * .34, { size: 42 }); } }
@@ -58,7 +59,7 @@ class Tops extends Ring {
     for (let i = 0; i < 3; i++) { const e = i / 3 * TAU; put('ball', Math.cos(e) * .82, .8, Math.sin(e) * .82, .34, .3, .34, tint(c, .62), { b: 0, ...o }); }
   }
   draw(c, dt, t) {
-    this.run(dt, t); const w = this.view, { sc, W } = this; this.shoot(w.x, w.z, 10.5 + (w.r ?? 1) * 1.6, dt); fence(sc, this.R - .62, (a, i) => [i % 2 ? tint(rgb(COL[1]), .1) : tint(stone(), .5), .05]);
+    this.run(dt, t); const w = this.view, { sc, W } = this; this.shoot(w.x, w.z, 10.5 + (w.r ?? 1) * 1.6, dt); fence(sc, this.R - .62, (a, i) => [i % 2 ? tint(rgb(COL[1]), .1) : tint(stone(), .5), .05]); floor(sc, W, (x, z, r) => this.seen(x, z, r));
     const now = performance.now(); for (const p of this.P.values()) if (this.seen(p.x, p.z, 1)) { const s = Math.min(1, (now - p.t) / 200) * .46; sc.put('ball', p.x, .06 + Math.sin(now / 300 + p.x) * .05, p.z, s, s, s, rgb(COL[p.c]), { b: 0, pat: 5 }); }
     for (const b of W.l) { this.top(b); this.name(b.id, b.x, 1.7 * b.r + .5, b.z); if (b.hot > 0) for (let i = 1; i < 4; i++) sc.put('cyl', b.x - Math.cos(b.dir) * i * .5, .05, b.z - Math.sin(b.dir) * i * .5, b.r * (1.5 - i * .3), .06, b.r * (1.5 - i * .3), tint(this.col(b.id), .4), { b: .02 }); }
     this.falls(dt, (b, y, u) => this.top(b, y, u)); this.shards(dt); this.end(c);
@@ -103,15 +104,15 @@ class Crown extends Ring {
 
 /* ---------- Ballon ----------
  * Un but par joueur, posé sur le bord du rond. */
-const HALF = n => n < 4 ? .42 : n < 5 ? .36 : n < 6 ? .3 : .26, pitch = n => new World({ R: 8 + n * .85, acc: 38, v: 8.2, bump: .95, dash: 9, cool: 1.4 });
+const HALF = n => n < 4 ? .42 : n < 5 ? .36 : n < 6 ? .3 : .26, pitch = (n, seed) => { const R = 8 + n * .85; return new World({ R, sol: ground(seed, R, seatsOf(n, R * .55), FLAT, { mid: 2.6 }), acc: 38, v: 8.2, bump: .95, dash: 9, cool: 1.4 }); };
 const goals = ids => { const n = ids.length; return n < 2 ? [0, 1, 2].map(i => ({ id: null, a: -Math.PI / 2 + i / 3 * TAU })) : ids.map((id, i) => ({ id, a: Math.PI / 2 + i * TAU / n })); }, balls = n => n > 4 ? 3 : n > 2 ? 2 : 1;
 const kick = (W, i, x, z) => W.add(90 + i, x, z, { r: .68, m: .26, free: .3 });
 export const ballon = solo({
   id: 'ballon', name: 'Ballon', secs: 90, rule: 'Pousse le ballon dans le but d\'un autre. Garde le tien.',
-  how: 'Chacun a son but, de sa couleur, sur le bord du terrain. Le ballon part quand tu le touches, et l\'éclair donne une vraie frappe. Un but rapporte un point ; contre ton camp, il en donne un à tous les autres. À partir de trois joueurs, il y a deux ballons.',
+  how: 'Chacun a son but, de sa couleur, sur le bord du terrain. Le ballon part quand tu le touches, et l\'éclair donne une vraie frappe. Un but rapporte un point ; contre ton camp, il en donne un à tous les autres. À partir de trois joueurs, il y a deux ballons. Le terrain change à chaque partie.',
   art: O(12, 12, 8.5, 'K') + O(9.500, 9.500, 2.6, 'P') + L('M1.800 5V19', 'R', 2.8) + L('M22.200 5V19', 'B', 2.8), demo: reel(() => ballon, { span: 10.5, seed: 3 }),
   server(s, k) {
-    const n = s.ids.length, W = pitch(n), G = goals(s.ids), hw = HALF(Math.max(3, n)), put = i => { const a = s.rng() * TAU, b = W.b.get(90 + i) ?? kick(W, i, 0, 0); Object.assign(b, { x: (i - (balls(n) - 1) / 2) * 2, z: 0, vx: Math.cos(a) * 4, vz: Math.sin(a) * 4, on: true, by: null }); s.all({ b: [b.id, b.x, 0, 0] }); };
+    const n = s.ids.length, W = pitch(n, s.seed), G = goals(s.ids), hw = HALF(Math.max(3, n)), put = i => { const a = s.rng() * TAU, b = W.b.get(90 + i) ?? kick(W, i, 0, 0); Object.assign(b, { x: (i - (balls(n) - 1) / 2) * 2, z: 0, vx: Math.cos(a) * 4, vz: Math.sin(a) * 4, on: true, by: null }); s.all({ b: [b.id, b.x, 0, 0] }); };
     return judge(s, k, W, {
       seat: (id, i) => seat(n, i, W.R * .55), init() { for (let i = 0; i < balls(n); i++) put(i); },
       tick() { for (const b of W.l) { if (b.id < 90) continue; const d = Math.hypot(b.x, b.z), a = Math.atan2(b.z, b.x); if (d < W.R - b.r - .06) continue; const g = G.find(g => Math.abs(turn(g.a, a)) < hw && (g.id === null || s.alive().includes(g.id))); if (!g) continue; const by = b.by !== null && b.by !== g.id && b.by < 90 && s.alive().includes(b.by) ? b.by : null; if (by !== null) s.add(by, 1); else if (g.id !== null) for (const i of s.alive()) if (i !== g.id) s.add(i, 1); b.on = false; s.all({ x: b.id, by: null, at: 0, goal: g.id, a: +g.a.toFixed(2), sc: by }); s.after(1.3, () => put(b.id - 90)); } },
@@ -119,7 +120,7 @@ export const ballon = solo({
   },
   client: (g, k) => new Pitch(g, k),
   bot(b, k) {
-    const W = pitch(b.ids.length), G = goals(b.ids), n = b.ids.length; let wait = 0; return pilot(b, k, W, (me, l, t) => {
+    const W = pitch(b.ids.length, b.seed), G = goals(b.ids), n = b.ids.length; let wait = 0; return pilot(b, k, W, (me, l, t) => {
       const B = l.filter(o => o.id >= 90).sort((x, y) => dist(me, x) - dist(me, y))[0]; if (!B) return [Math.atan2(-me.z, -me.x), 0]; const own = G.find(g => g.id === b.id), at = g => ({ x: Math.cos(g.a) * W.R, z: Math.sin(g.a) * W.R }), p = { x: B.x + B.vx * .2, z: B.z + B.vz * .2 }; let to = null, top = -1e9;
       for (const g of G) { if (g === own || g.id !== null && !b.foes().includes(g.id)) continue; const q = at(g), v = -dist(p, q) + Math.cos(turn(aim(me, p), aim(p, q))) * 5; if (v > top) { top = v; to = q; } } if (!to) return [aim(me, p), 0]; const a = aim(p, to), off = Math.abs(turn(aim(me, p), a)), home = own && at(own); if (home && dist(p, home) < 5 && off > 1.6) { const s = { x: lerp(home.x, p.x, .35), z: lerp(home.z, p.z, .35) }; return [aim(me, s), 0]; }
       if (off < .55) { const go = dist(me, p) < 3 && t > wait && b.rng() < b.level; if (go) wait = t + 2; return [aim(me, p), go]; } const side = Math.sign(turn(a, aim(p, me))) || 1, q = { x: p.x - Math.cos(a) * 1.7 + Math.cos(a + side * Math.PI / 2) * (off > 2 ? 1.7 : .2), z: p.z - Math.sin(a) * 1.7 + Math.sin(a + side * Math.PI / 2) * (off > 2 ? 1.7 : .2) }; return [aim(me, q), 0];
@@ -127,7 +128,7 @@ export const ballon = solo({
   },
 });
 class Pitch extends Ring {
-  constructor(g, k) { super(g, k, pitch(g.ids.length), true); this.G = goals(g.ids); this.hw = HALF(Math.max(3, g.ids.length)); this.lit = {}; }
+  constructor(g, k) { super(g, k, pitch(g.ids.length, g.seed), true); this.G = goals(g.ids); this.hw = HALF(Math.max(3, g.ids.length)); this.lit = {}; }
   body(id) { return id >= 90 ? { r: .68, m: .26, free: .3 } : {}; }
   fell(b, d) {
     if (d.goal === undefined) return; const g = this.g, now = performance.now(); this.gone = this.gone.filter(e => e.id < 90); this.lit[d.a] = now; this.boom(b.x, .5, b.z, d.sc !== null ? this.col(d.sc) : STEEL, 34, 8, .4); g.sfx('boom', { vol: .7 }); if (d.sc === g.id) { chord(3, 7, .9); g.buzz('heavy'); g.gain(1, g.W / 2, g.area.y + g.area.h * .34, { size: 46 }); } else if (d.goal === g.id) { g.sfx('lose', { vol: .5 }); g.buzz('fall'); g.fx.shake(14); g.fx.text(g.W / 2, g.area.y + g.area.h * .34, 'Encaissé', { size: 30, color: COL[1] }); }
@@ -135,7 +136,7 @@ class Pitch extends Ring {
   ev(e) { if (e[0] === 'rim') this.g.sfx('hit', { vol: clamp(e[2] / 30, .1, .4), rate: 1.5 }); }
   draw(c, dt, t) {
     this.run(dt, t); const w = this.view, { sc, W, g, R } = this, now = performance.now(); const B = W.l.filter(b => b.id >= 90).sort((a, b) => dist(w, a) - dist(w, b))[0]; this.shoot(lerp(w.x, B?.x ?? w.x, .3), lerp(w.z, B?.z ?? w.z, .3), 13.4, dt); const Gd = sc.ground; Gd.a = rgb(T.dark ? '#2A323A' : '#EDF1F4'); Gd.b = rgb(T.dark ? '#33404A' : '#D3DCE2');
-    fence(sc, R, a => { const o = this.G.find(o => Math.abs(turn(o.a, a)) < this.hw && !g.outs.includes(o.id)); return o ? [tint(o.id === null ? GOLD : this.col(o.id), .1), .1] : [stone(), .7]; });
+    floor(sc, W, (x, z, r) => this.seen(x, z, r)); fence(sc, R, a => { const o = this.G.find(o => Math.abs(turn(o.a, a)) < this.hw && !g.outs.includes(o.id)); return o ? [tint(o.id === null ? GOLD : this.col(o.id), .1), .1] : [stone(), .7]; });
     for (const o of this.G) { if (g.outs.includes(o.id)) continue; const col = o.id === null ? GOLD : this.col(o.id), f = Math.max(0, 1 - (now - (this.lit[+o.a.toFixed(2)] ?? -1e6)) / 700); for (const e of [-1, 1]) { const a = o.a + e * this.hw; sc.put('cyl', Math.cos(a) * (R + .2), 0, Math.sin(a) * (R + .2), .42, 1.9, .42, col, { b: .1 }); } const m = 7, back = R + 1.1; for (let i = 0; i < m; i++) { const a = o.a + (i / (m - 1) - .5) * 2 * this.hw; sc.put('box', Math.cos(a) * back, 0, Math.sin(a) * back, .22, 1.25 + f * .8, 2 * this.hw * back / m * .8, tint(col, .25 + f * .5), { yaw: -a, b: .07 }); } sc.put('halo', Math.cos(o.a) * (R - .4), .03, Math.sin(o.a) * (R - .4), 4.4, .01, 4.4, col, { pat: 6, a: .35 + f * .5 }); }
     for (const b of W.l) { if (b.id >= 90) { const v = Math.hypot(b.vx, b.vz); b.sp = (b.sp ?? 0) + v * dt / b.r; if (v > .2) b.ax = [b.vz / v, -b.vx / v]; const q = tilt(b.ax?.[0] ?? 1, b.ax?.[1] ?? 0, b.sp), put = group(sc, b.x, b.r, b.z, q, b.r); put('ball', 0, -1, 0, 2, 2, 2, [.96, .96, .94], { b: 0 }); for (const [x, y, z] of [[0, 1, 0], [0, -1, 0], [1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1]]) put('ball', x * .82, y * .82 - .2, z * .82, .58, .4, .58, DARK, { b: 0 }); if (v > 9) for (let i = 1; i < 4; i++) sc.put('ball', b.x - b.vx * i * .03, .25 + i * .06, b.z - b.vz * i * .03, .9 - i * .2, .9 - i * .2, .9 - i * .2, tint(b.by != null && b.by < 90 ? this.col(b.by) : WHITE, .3), { b: 0, a: .5 }); continue; } hero(sc, b.x, 0, b.z, b.dir, this.col(b.id), { s: 1.35, run: Math.hypot(b.vx, b.vz) / 7, t: W.t + b.id, squash: b.hot > 0 ? 1 : 0 }); this.name(b.id, b.x, 2.1, b.z); }
     this.shards(dt); this.end(c, this.dots(), (x, y, r) => { const q = r / this.R0; c.lineWidth = 5; for (const o of this.G) { c.strokeStyle = o.id === null ? COL[3] : COL[SLOT[o.id]]; c.beginPath(); c.arc(x, y, r, o.a - this.hw, o.a + this.hw); c.stroke(); } c.fillStyle = T.ink; for (const b of W.l) if (b.id >= 90) { c.beginPath(); c.arc(x + b.x * q, y + b.z * q, 3.2, 0, 7); c.fill(); } });
@@ -154,7 +155,7 @@ const char = {
   server(s, k) {
     const W = war(s.seed, s.ids.length, k), S = [], box = new Map(); let no = 0, bid = 0, next = 6;
     const J = judge(s, k, W, {
-      seat: (id, i) => seat(s.ids.length, i, W.R * .7), fresh: () => ({ hp: HP, up: 0, till: 0, r: .82 }), more: b => [b.hp, b.till > W.t ? b.up : 0], dead(id, by) { if (by !== null) s.add(by, 3); },
+      seat: (id, _, i) => seat(s.ids.length, i, W.R * .7), fresh: () => ({ hp: HP, up: 0, till: 0, r: .82 }), more: b => [b.hp, b.till > W.t ? b.up : 0], dead(id, by) { if (by !== null) s.add(by, 3); },
       ev(e) { if (e[0] !== 'shot') return; const b = e[1], o = eye(W, b, W.l), a = o ? aim(b, o) : b.dir, l = b.up === 1 && b.till > W.t ? [-.2, 0, .2] : [0]; b.safe = 0; for (const q of l) { const u = a + q, x = b.x + Math.cos(u) * 1.05, z = b.z + Math.sin(u) * 1.05; S.push({ id: ++no, w: b.id, x, z, vx: Math.cos(u) * SHELL, vz: Math.sin(u) * SHELL, t: 0, n: 0 }); s.all({ f: [no, b.id, +x.toFixed(2), +z.toFixed(2), +u.toFixed(3)], t: Math.round(s.now()) }); } b.vx -= Math.cos(a) * 1.6; b.vz -= Math.sin(a) * 1.6; },
       tick(t, dt) {
         for (let i = S.length - 1; i >= 0; i--) { const e = S[i]; let off = false; for (let j = 0; j < 2 && !off; j++) { roll(W, e, dt / 2); if (e.n > 1 || e.t > ALIVE) off = true; else for (const b of W.l) if (Math.hypot(b.x - e.x, b.z - e.z) < b.r + .16 && (b.id !== e.w || e.n) && b.safe < W.t) { off = true; if (b.up === 3 && b.till > W.t) { b.till = 0; s.all({ h: b.id, n: e.id, hp: b.hp, sh: 1 }); break; } b.hp--; b.vx += e.vx * .22; b.vz += e.vz * .22; s.all({ h: b.id, n: e.id, hp: b.hp, by: e.w }); if (e.w !== b.id) s.add(e.w, 1); if (b.hp < 1) J.kill(b.id, e.w === b.id ? null : e.w); break; } } if (off) { S.splice(i, 1); s.all({ z: e.id }); } } W.ev.length = 0;

@@ -64,7 +64,7 @@ const base = {
   art: L('M3 21L15.500 8.500', 'G', 2.200) + P('M22 2L20.200 11.200L12.800 3.800Z', 'K') + L('M13 6.500L10 11.500M17.500 11L12.500 14', 'K', 2) + Q(1, 15.500, 7.500, 'R', 1.800),
   server(s, k) {
     const W = dock(s.seed, s.ids.length, k, () => s.t()); W.law = true; const J = judge(s, k, W, {
-      seat: (id, i) => seat(s.ids.length, i, W.R * .66), body, fresh: body, dead(i, by, b) { W.let(b); W.free(b); }, gone(i) { const b = W.b.get(i); if (b) { W.let(b); W.free(b); } },
+      seat: (id, _, i) => seat(s.ids.length, i, W.R * .66), body, fresh: body, dead(i, by, b) { W.let(b); W.free(b); }, gone(i) { const b = W.b.get(i); if (b) { W.let(b); W.free(b); } },
       ev(e) {
         const [a, b, o] = e; if (a === 'cast') s.all({ t: o }); else if (a === 'bite') s.all({ c: [b.id, o.id] }); else if (a === 'clash') s.all({ k: [b.id, o.id] });
         else if (a === 'fish') { s.add(b.id, o.gold ? 3 : 1); const g = !W.F.some(f => f !== o && f.gold) && s.rng() < .4; s.all({ f: [b.id, o.i, r2(o.back), g ? 1 : 0] }); o.gold = g; } else if (a === 'reel' && o.on) { s.add(b.id, 3); b.cd = .3; J.kill(o.id, b.id, 'h'); }

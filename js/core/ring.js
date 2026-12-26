@@ -3,24 +3,30 @@
 import { T, COL, SLOT, text } from './theme.js';
 import { clamp, lerp, rng, mix } from './util.js';
 import { Arena, kinds, radius, seat, turn, tint, TAU } from '../modes/arena.js';
+import { spots } from './sol.js';
 
 export class World {
   /** v : vitesse, acc : reprise, bump : rebond d'un choc, dash : élan du bouton, fall : on tombe au bord au lieu de buter. */
-  constructor(o) { Object.assign(this, { R: 14, fall: false, walls: [], acc: 34, v: 8, bump: .6, dash: 0, cool: 1.6, t: 0 }, o); this.b = new Map(); this.ev = []; }
+  constructor(o) { Object.assign(this, { R: 14, fall: false, walls: [], pads: [], acc: 34, v: 8, bump: .6, dash: 0, cool: 1.6, t: 0 }, o); if (o.sol) { this.pads = o.sol.pads; this.walls = [...this.walls, ...o.sol.walls]; } this.b = new Map(); this.ev = []; }
   add(id, x, z, o) { const b = { id, x, z, vx: 0, vz: 0, r: .8, m: 1, a: null, f: 0, dir: 0, on: true, cd: 0, hot: 0, safe: 0, by: null, byT: -9, ...o }; this.b.set(id, b); return b; }
   get l() { return [...this.b.values()].filter(b => b.on); }
   pace() { return this.v; }
   drive(b, dt) {
-    if (b.free) { const k = Math.exp(-b.free * dt); b.vx *= k; b.vz *= k; return; } const v = b.a === null ? 0 : this.pace(b), dx = (v && Math.cos(b.a) * v) - b.vx, dz = (v && Math.sin(b.a) * v) - b.vz, d = Math.hypot(dx, dz), m = this.acc * dt, k = d > m ? m / d : 1; b.vx += dx * k; b.vz += dz * k;
+    let slow = 1, acc = this.acc; for (const p of this.pads) if ((p.k === 'glace' || p.k === 'boue') && !b.fly && Math.hypot(b.x - p.x, b.z - p.z) < p.r) p.k === 'glace' ? acc *= .26 : slow = .52;
+    if (b.free) { const k = Math.exp(-b.free * (slow < 1 ? 7 : 1) * dt); b.vx *= k; b.vz *= k; return; } const v = b.a === null ? 0 : this.pace(b) * slow, dx = (v && Math.cos(b.a) * v) - b.vx, dz = (v && Math.sin(b.a) * v) - b.vz, d = Math.hypot(dx, dz), m = acc * dt, k = d > m ? m / d : 1; b.vx += dx * k; b.vz += dz * k;
     if (b.a !== null) b.dir += turn(b.dir, b.a) * Math.min(1, dt * 14);
   }
   step(dt) {
     this.t += dt; const l = this.l; for (const b of l) {
-      if (b.f && (this.auto || !b.was) && b.cd <= 0) this.press(b); b.was = b.f; b.cd -= dt; b.hot -= dt; this.drive(b, dt); b.x += b.vx * dt; b.z += b.vz * dt; for (const w of this.walls) this.wall(b, w);
+      if (b.f && (this.auto || !b.was) && b.cd <= 0) this.press(b); b.was = b.f; b.cd -= dt; b.hot -= dt; this.drive(b, dt); b.x += b.vx * dt; b.z += b.vz * dt; for (const w of this.walls) this.wall(b, w); if (this.pads.length && !b.fly) this.feet(b);
       const d = Math.hypot(b.x, b.z); if (this.fall) { if (d > this.R + b.r * .3) this.ev.push(['out', b]); } else if (d > this.R - b.r) { const x = b.x / d, z = b.z / d, v = b.vx * x + b.vz * z; b.x = x * (this.R - b.r); b.z = z * (this.R - b.r); if (v > 0) { const e = 1 + (b.free ? .85 : 0); b.vx -= x * v * e; b.vz -= z * v * e; if (b.free && v > 2) this.ev.push(['rim', b, v]); } }
     }
     for (let i = 0; i < l.length; i++) for (let j = i + 1; j < l.length; j++) this.pair(l[i], l[j]);
   }
+  /** Ce que le sol fait à celui qui passe : le trou l'avale, le tapis l'élance. */
+  feet(b) { for (const p of this.pads) { if (p.k !== 'trou' && p.k !== 'elan') continue; const d = Math.hypot(b.x - p.x, b.z - p.z); if (p.k === 'trou') { if (this.fall && d < p.r - b.r * .12) this.ev.push(['out', b]); } else if (d < p.r + b.r * .2 && !(b.el > this.t)) { const v = Math.max(this.v * 1.9, 13); b.el = this.t + .8; b.vx = Math.cos(p.a) * v; b.vz = Math.sin(p.a) * v; p.hit = this.t; this.ev.push(['elan', b, p]); } } }
+  /** Rien dessous, rien dessus : ni mur ni trou à moins de m. */
+  open(x, z, m = .6) { return !this.walls.some(w => !w.off && (w.r ? Math.hypot(x - w.x, z - w.z) < w.r + m : Math.abs(x - w.x) < w.w / 2 + m && Math.abs(z - w.z) < w.h / 2 + m)) && !this.pads.some(p => p.k === 'trou' && Math.hypot(x - p.x, z - p.z) < p.r + m); }
   press(b) { if (!this.dash) return; b.cd = this.cool; b.hot = .38; const a = b.a ?? b.dir; b.vx += Math.cos(a) * this.dash; b.vz += Math.sin(a) * this.dash; this.ev.push(['dash', b]); }
   pair(a, b) {
     if (a.ghost || b.ghost || (a.lv ?? 0) !== (b.lv ?? 0)) return; const dx = b.x - a.x, dz = b.z - a.z, d = Math.hypot(dx, dz) || .01, q = a.r + b.r - d; if (q <= 0) return; const x = dx / d, z = dz / d, M = a.m + b.m; a.x -= x * q * b.m / M; a.z -= z * q * b.m / M; b.x += x * q * a.m / M; b.z += z * q * a.m / M;
@@ -28,22 +34,22 @@ export class World {
   }
   /** Mur : un pilier { x, z, r } ou un bloc { x, z, w, h }. */
   wall(b, w) {
-    if (w.off || b.fly) return; let x, z, d; if (w.r) { x = b.x - w.x; z = b.z - w.z; d = Math.hypot(x, z) || .01; const q = b.r + w.r - d; if (q <= 0) return; x /= d; z /= d; b.x += x * q; b.z += z * q; }
+    if (w.off || b.fly) return; if (w.k && Math.hypot(w.x, w.z) > this.R - w.r * .6) { w.off = true; return; } let x, z, d; if (w.r) { x = b.x - w.x; z = b.z - w.z; d = Math.hypot(x, z) || .01; const q = b.r + w.r - d; if (q <= 0) return; x /= d; z /= d; b.x += x * q; b.z += z * q; }
     else { const u = clamp(b.x, w.x - w.w / 2, w.x + w.w / 2), v = clamp(b.z, w.z - w.h / 2, w.z + w.h / 2); x = b.x - u; z = b.z - v; d = Math.hypot(x, z); if (d >= b.r) return; if (d < .001) { const p = [[b.x - w.x + w.w / 2, -1, 0], [w.x + w.w / 2 - b.x, 1, 0], [b.z - w.z + w.h / 2, 0, -1], [w.z + w.h / 2 - b.z, 0, 1]].sort((a, c) => a[0] - c[0])[0]; x = p[1]; z = p[2]; d = -p[0]; } else { x /= d; z /= d; } b.x += x * (b.r - d); b.z += z * (b.r - d); }
-    const v = b.vx * x + b.vz * z; if (v < 0) { const e = 1 + (b.free ? .8 : 0); b.vx -= x * v * e; b.vz -= z * v * e; if (b.free && v < -2) this.ev.push(['rim', b, -v]); }
+    const v = b.vx * x + b.vz * z; if (w.kick) { if (v < w.kick) { b.vx += x * (w.kick - v); b.vz += z * (w.kick - v); } w.hit = this.t; if (b.id !== undefined) this.ev.push(['plot', b, w]); return; } if (v < 0) { const e = 1 + (b.free ? .8 : 0); b.vx -= x * v * e; b.vz -= z * v * e; if (b.free && v < -2) this.ev.push(['rim', b, -v]); }
   }
   /** Rien ne barre la vue entre deux points. */
   clear(x, z, X, Z, m = .1) { const d = Math.hypot(X - x, Z - z), n = Math.ceil(d / .4); for (let i = 1; i < n; i++) { const u = lerp(x, X, i / n), v = lerp(z, Z, i / n); if (this.walls.some(w => !w.off && (w.r ? Math.hypot(u - w.x, v - w.z) < w.r + m : Math.abs(u - w.x) < w.w / 2 + m && Math.abs(v - w.z) < w.h / 2 + m))) return false; } return true; }
   /** Un endroit libre, loin des autres. */
-  spot(r, m = 1.2, R = this.R - m) { let best = [0, 0], top = -1; const l = this.l; for (let i = 0; i < 30; i++) { const a = r() * TAU, d = Math.sqrt(r()) * R, x = Math.cos(a) * d, z = Math.sin(a) * d; if (this.walls.some(w => !w.off && (w.r ? Math.hypot(x - w.x, z - w.z) < w.r + m : Math.abs(x - w.x) < w.w / 2 + m && Math.abs(z - w.z) < w.h / 2 + m))) continue; const q = Math.min(20, ...l.map(b => Math.hypot(b.x - x, b.z - z))); if (q > top) { top = q; best = [x, z]; } } return best; }
+  spot(r, m = 1.2, R = this.R - m) { let best = [0, 0], top = -1; const l = this.l; for (let i = 0; i < 30; i++) { const a = r() * TAU, d = Math.sqrt(r()) * R, x = Math.cos(a) * d, z = Math.sin(a) * d; if (!this.open(x, z, m)) continue; const q = Math.min(20, ...l.map(b => Math.hypot(b.x - x, b.z - z))); if (q > top) { top = q; best = [x, z]; } } return best; }
 }
 const r2 = v => Math.round(v * 100) / 100;
 export const SAFE = 1.6, WAIT = 2.2, LIVES = 3;
 /** L'arbitre d'une arène. h : seat(id), body(id), dead(id, by), hit(a, b, v), tick(t, dt), on(id, d), more(b) ajouté à l'état. */
 export function judge(s, k, W, h = {}) {
-  const n = s.ids.length, R0 = W.R; let old = 0, say = 0;
+  const n = s.ids.length, R0 = W.R, seats = s.rng.shuffle(s.ids.map((_, i) => i)); let old = 0, say = 0;
   const J = {
-    birth(id, first) { const i = s.ids.indexOf(id), [x, z] = first ? h.seat?.(id, i) ?? seat(n, i, W.R * .62) : h.spot?.(id) ?? W.spot(s.rng), a = Math.atan2(-z, -x), b = W.b.get(id) ?? W.add(id, x, z, h.body?.(id)); Object.assign(b, { x, z, vx: 0, vz: 0, dir: a, on: true, cd: 0, hot: 0, by: null, safe: W.t + SAFE, ...h.fresh?.(b) }); s.all({ b: [id, r2(x), r2(z), r2(a)], ...h.born?.(b) }); },
+    birth(id, first) { const i = s.ids.indexOf(id), [x, z] = first ? h.seat?.(id, i, seats[i]) ?? seat(n, seats[i], W.R * .62) : h.spot?.(id) ?? W.spot(s.rng), a = Math.atan2(-z, -x), b = W.b.get(id) ?? W.add(id, x, z, h.body?.(id)); Object.assign(b, { x, z, vx: 0, vz: 0, dir: a, on: true, cd: 0, hot: 0, by: null, safe: W.t + SAFE, ...h.fresh?.(b) }); s.all({ b: [id, r2(x), r2(z), r2(a)], ...h.born?.(b) }); },
     kill(id, by = null, why) { const b = W.b.get(id); if (!b?.on) return; b.on = false; const at = Math.round(s.now() + WAIT * 1000), left = k.one ? b.left = (b.left ?? W.lives ?? LIVES) - 1 : 9; s.all({ x: id, by, at, why, left }); h.dead?.(id, by, b); if (!left) s.out(id); else s.after(WAIT, () => s.alive().includes(id) && J.birth(id)); },
     init() { for (const i of s.ids) J.birth(i, true); h.init?.(); },
     on(id, d) { const b = W.b.get(id); if (d.i) { b.a = d.i[0]; b.f = d.i[1]; if (d.i[2] !== undefined) b.push = d.i[2]; } else h.on?.(id, d); },
@@ -66,7 +72,9 @@ export const pilot = (b, k, W, think, h = {}) => {
 export const aim = (a, b, k = 0) => Math.atan2(b.z + (b.vz ?? 0) * k - a.z, b.x + (b.vx ?? 0) * k - a.x);
 export const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 /** Contourne un mur droit devant. */
-function avoid(W, me, a) { if (!W.walls.length) return a; const ok = q => W.clear(me.x, me.z, me.x + Math.cos(q) * 2.6, me.z + Math.sin(q) * 2.6, me.r * .8); if (ok(a)) { me.side = 0; return a; } for (let i = 1; i < 7; i++) for (const s of me.side ? [me.side] : [1, -1]) if (ok(a + s * i * .42)) { me.side = s; return a + s * i * .42; } me.side = 0; return a; }
+function avoid(W, me, a) {
+  const pits = W.fall ? W.pads.filter(p => p.k === 'trou') : []; if (!W.walls.length && !pits.length) return a; const far = 2.6 + Math.hypot(me.vx, me.vz) * .2, dry = q => pits.every(p => { const x = p.x - me.x, z = p.z - me.z, u = clamp(x * Math.cos(q) + z * Math.sin(q), 0, far); return Math.hypot(Math.cos(q) * u - x, Math.sin(q) * u - z) > p.r + .25; });
+  const ok = q => W.clear(me.x, me.z, me.x + Math.cos(q) * 2.6, me.z + Math.sin(q) * 2.6, me.r * .8) && dry(q); if (ok(a)) { me.side = 0; return a; } for (let i = 1; i < 7; i++) for (const s of me.side ? [me.side] : [1, -1]) if (ok(a + s * i * .42)) { me.side = s; return a + s * i * .42; } me.side = 0; return a; }
 
 /** Assemblage qui penche d'un bloc : q s'applique aux places comme aux formes. */
 export const group = (sc, x, y, z, q, s = 1) => (mesh, X, Y, Z, w, h, d, col, o) => { X *= s; Y *= s; Z *= s; const a = 2 * (q[1] * Z - q[2] * Y), b = 2 * (q[2] * X - q[0] * Z), e = 2 * (q[0] * Y - q[1] * X); sc.put(mesh, x + X + q[3] * a + q[1] * e - q[2] * b, y + Y + q[3] * b + q[2] * a - q[0] * e, z + Z + q[3] * e + q[0] * b - q[1] * a, w * s, h * s, d * s, col, { q, ...o }); };
@@ -97,7 +105,9 @@ export class Ring extends Arena {
     const { g, W } = this; if (!W.fix) W.R = this.R = radius(this.k, this.R0, t); if (t < 0 || g.over) return; if (!this.demo) this.input(); W.step(Math.min(.05, dt)); for (const e of W.ev.splice(0)) this.feel(e);
   }
   feel(e) {
-    const g = this.g; if (e[0] === 'hit') { const [, a, b, v, x, z] = e, me = a.id === g.id || b.id === g.id; if (v < 2.5) return; g.sfx('hit', { vol: clamp(v / 22, .15, .7) * (me ? 1 : .5), rate: clamp(1.4 - v * .03, .75, 1.3) }); if (me) { g.buzz(v > 9 ? 'heavy' : 'click'); if (v > 9) g.fx.shake(v * .6); } if (v > 5) for (let i = 0; i < Math.min(9, v * .6); i++) this.boom(x, .6, z, i % 2 ? [1, .93, .7] : this.col(a.id), 1, 4 + v * .2, .2); }
+    const g = this.g; if (e[0] === 'elan') { const [, b, p] = e, me = b.id === g.id; g.sfx('swish', { vol: me ? .8 : .2, rate: 1.5 }); if (me) g.buzz('click'); for (let i = 0; i < 4; i++) this.boom(p.x, .2, p.z, tint([.3, .6, .7], .5), 1, 4, .16); }
+    else if (e[0] === 'plot') { const [, b, w] = e, me = b.id === g.id; g.sfx('pop', { vol: me ? .8 : .22, rate: .8 }); if (me) { g.buzz('heavy'); g.fx.shake(5); } this.boom(w.x, .6, w.z, [1, .93, .7], 3, 4, .16); }
+    else if (e[0] === 'hit') { const [, a, b, v, x, z] = e, me = a.id === g.id || b.id === g.id; if (v < 2.5) return; g.sfx('hit', { vol: clamp(v / 22, .15, .7) * (me ? 1 : .5), rate: clamp(1.4 - v * .03, .75, 1.3) }); if (me) { g.buzz(v > 9 ? 'heavy' : 'click'); if (v > 9) g.fx.shake(v * .6); } if (v > 5) for (let i = 0; i < Math.min(9, v * .6); i++) this.boom(x, .6, z, i % 2 ? [1, .93, .7] : this.col(a.id), 1, 4 + v * .2, .2); }
     else if (e[0] === 'dash') { const b = e[1]; g.sfx('swish', { vol: b.id === g.id ? .7 : .25, rate: 1.2 }); if (b.id === g.id) g.buzz('click'); } else this.ev?.(e);
   }
   /** Le joueur suivi : moi, sinon quelqu'un encore en jeu. */
@@ -106,7 +116,7 @@ export class Ring extends Arena {
   /** Ceux qui tombent. draw(corps, hauteur, avance, inclinaison). */
   falls(dt, draw) { const now = performance.now(); this.gone = this.gone.filter(b => now - b.t < 900); for (const b of this.gone) { const u = (now - b.t) / 900; b.x += b.vx * dt; b.z += b.vz * dt; draw(b, -u * u * 14 + u * 1.5, u); } }
   dots() { return this.W.l.filter(b => b.id < 90).map(b => [b.id, b.x, b.z, 4]); }
-  end(c, dots = this.dots(), under) { const g = this.g, m = this.me; this.finish(c); if (this.demo) return; this.map(c, dots, under); this.th.draw(c, !m || m.cd <= 0); if (m && !m.on && this.wait) this.back(c, this.by, this.wait); }
+  end(c, dots = this.dots(), under) { const g = this.g, m = this.me; this.finish(c); if (this.demo) return; const sol = this.W.pads.length || this.W.walls.some(w => w.k); this.map(c, dots, sol ? (x, y, r) => { spots(c, this.W, x, y, r / this.R0); under?.(x, y, r); } : under); this.th.draw(c, !m || m.cd <= 0); if (m && !m.on && this.wait) this.back(c, this.by, this.wait); }
 }
 /** Vignette d'une arène : le vrai jeu, joué par des robots. mode() rend le jeu, n le nombre de joueurs, me celui qu'on suit. */
 export const reel = (mode, { n = 3, secs = 8, seed = 11, span = 0, from = .4 } = {}) => {
