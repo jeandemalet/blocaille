@@ -173,7 +173,7 @@ def main():
         raise
     ensure_repo()
     run('git', 'add', '-A')
-    run('git', 'commit', '-q', '-m', f'Blocaille {name}' + (f'\n\n{a.notes}' if a.notes else '') + '\n\nCo-Authored-By: Claude Code <noreply@anthropic.com>')
+    run('git', 'commit', '-q', '-m', f'Blocaille {name}' + (f'\n\n{a.notes}' if a.notes else '') + '\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>')
     run('git', 'tag', 'v' + name)
     run('git', 'push', '-u', 'origin', 'main')
     run('git', 'push', 'origin', 'v' + name)
