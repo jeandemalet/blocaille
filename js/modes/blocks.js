@@ -1,15 +1,17 @@
-import { T, COL, block, rrect, text, BOMB } from '../core/theme.js';
+import { T, COL, block, rrect, text, heart, BOMB } from '../core/theme.js';
 import { Board, BlockSim, SHAPES, bestMove, hand, piece } from '../core/pieces.js';
 import { ease, clamp, inRect, lerp, rng, mix, drawn } from '../core/util.js';
 import { chord } from '../core/audio.js';
 
 /* ---------- Les blocs rares ----------
- * Une case d'une pièce porte un signe. Il agit quand sa ligne disparaît : étoile, points doublés ; bombe, tout saute autour ; éclair, des pierres chez un autre ; œil, la grille cachée se montre. */
+ * Une case d'une pièce porte un signe. Il agit quand sa ligne disparaît : étoile, points doublés ; bombe, tout saute autour ; éclair, des pierres chez un autre ; œil, la grille cachée se montre ; flocon, les mèches s'arrêtent ; cœur, une vie. */
 export function rune(c, k, x, y, q, z = 1, a = 1) {
   if (z <= 0 || a <= 0) return; block(c, x, y, q, BOMB, z, a); c.save(); c.globalAlpha *= a; c.translate(x + q / 2, y + q / 2); c.scale(q * z / 24, q * z / 24); c.lineCap = c.lineJoin = 'round';
   if (k === 'or') { c.fillStyle = COL[3]; c.strokeStyle = COL[3]; c.lineWidth = 1.6; c.beginPath(); for (let i = 0; i < 10; i++) { const r = i % 2 ? 3.4 : 7.4, b = -Math.PI / 2 + i * Math.PI / 5; c.lineTo(Math.cos(b) * r, Math.sin(b) * r + .6); } c.closePath(); c.fill(); c.stroke(); }
   else if (k === 'feu') { c.fillStyle = COL[1]; c.beginPath(); c.arc(-.8, 1.6, 6, 0, 7); c.fill(); c.strokeStyle = COL[7]; c.lineWidth = 2.2; c.beginPath(); c.moveTo(3.2, -2.8); c.quadraticCurveTo(4.6, -6.6, 7.4, -5.8); c.stroke(); }
   else if (k === 'choc') { c.fillStyle = COL[5]; c.strokeStyle = COL[5]; c.lineWidth = 1.4; c.beginPath(); for (const [u, v] of [[2.4, -8], [-5.4, 1.4], [-.4, 1.4], [-2.4, 8], [5.4, -1.6], [.4, -1.6]]) c.lineTo(u, v); c.closePath(); c.fill(); c.stroke(); }
+  else if (k === 'gel') { c.strokeStyle = COL[5]; c.lineWidth = 2.1; for (let i = 0; i < 3; i++) { c.rotate(Math.PI / 3); c.beginPath(); c.moveTo(0, -7.6); c.lineTo(0, 7.6); for (const u of [-1, 1]) { c.moveTo(-2.4, u * 7); c.lineTo(0, u * 4.6); c.lineTo(2.4, u * 7); } c.stroke(); } }
+  else if (k === 'vie') { c.fillStyle = COL[1]; heart(c, 0, .5, 7.2); }
   else { c.strokeStyle = COL[3]; c.lineWidth = 2; c.beginPath(); c.moveTo(-8, 0); c.quadraticCurveTo(0, -9, 8, 0); c.quadraticCurveTo(0, 9, -8, 0); c.stroke(); c.fillStyle = COL[3]; c.beginPath(); c.arc(0, 0, 2.7, 0, 7); c.fill(); }
   c.restore();
 }
@@ -17,14 +19,16 @@ export function rune(c, k, x, y, q, z = 1, a = 1) {
 const START = '003C424242423C00 00667E7E3C180000 AA5500000000AA55 C3810000000081C3 80C06030180C0603 8142241818244281 2424240000242424 00242400423C0000 10387C1010100000 0000000000DBB66D 0000000010387CFE E7810000000081E7 0F010100008080F0 1824428142241800 005A005A005A005A 3C4299A1A199423C 0000183C3C180000 6666000000006666'.split(' ');
 /** Les pioches d'une manche : trois fois sur sept la pioche ordinaire, sinon une famille de formes. */
 const bar = s => s.w === 1 || s.h === 1, FAMILY = [null, ['Rien que des barres', bar], null, ['Rien que des petites', s => s.n <= 3], ['Rien que des coudes', s => s.n < s.w * s.h], null, ['Rien que du lourd', s => s.n >= 4]];
-const linesOf = (b, cells) => { const on = new Set(cells), rows = [], cols = []; for (let y = 0; y < b.h; y++) { let f = true; for (let x = 0; x < b.w && f; x++) f = on.has(y * b.w + x); if (f) rows.push(y); } for (let x = 0; x < b.w; x++) { let f = true; for (let y = 0; y < b.h && f; y++) f = on.has(y * b.w + x); if (f) cols.push(x); } return { rows, cols }; };
+export const linesOf = (b, cells) => { const on = new Set(cells), rows = [], cols = []; for (let y = 0; y < b.h; y++) { let f = true; for (let x = 0; x < b.w && f; x++) f = on.has(y * b.w + x); if (f) rows.push(y); } for (let x = 0; x < b.w; x++) { let f = true; for (let y = 0; y < b.h && f; y++) f = on.has(y * b.w + x); if (f) cols.push(x); } return { rows, cols }; };
 /** Une grille qui ne commence jamais pareil : un dessin de départ, une famille de pièces, et des blocs rares. */
 export class RareSim extends BlockSim {
   constructor(seed, { kinds = ['or', 'feu', 'choc'], often = .5, max = 64 } = {}) {
-    super(seed); this.kinds = kinds; this.often = often; this.x = new Map(); this.k = 1; const r = rng(mix(seed, 7710)), l = START.filter(s => [...s].reduce((n, h) => n + [0, 1, 1, 2, 1, 2, 2, 3, 1, 2, 2, 3, 2, 3, 3, 4][parseInt(h, 16)], 0) <= max), s = l[drawn(seed, l.length, 1, 7711)[0]], a = r.shuffle([1, 2, 3, 4, 5, 6, 7]), side = r() < .5, up = r() < .5;
-    this.fam = FAMILY[drawn(seed, FAMILY.length, 1, 7712)[0]]; for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) if (parseInt(s.slice(y * 2, y * 2 + 2), 16) >> 7 - x & 1) this.b.a[(up ? 7 - y : y) * 8 + (side ? 7 - x : x)] = a[(x < 4) === (y < 4) ? 0 : 1];
+    super(seed); this.kinds = kinds; this.often = often; this.x = new Map(); this.k = 1; const r = rng(mix(seed, 7710)), l = START.filter(s => [...s].reduce((n, h) => n + [0, 1, 1, 2, 1, 2, 2, 3, 1, 2, 2, 3, 2, 3, 3, 4][parseInt(h, 16)], 0) <= max), s = l[drawn(seed, l.length, 1, 7711)[0]], a = r.shuffle([1, 2, 3, 4, 5, 6, 7]), side = r() < .5, up = r() < .5, first = l.indexOf(s);
+    this.fam = FAMILY[drawn(seed, FAMILY.length, 1, 7712)[0]]; for (let n = 0; n < 12; n++) { const s = l[(first + n * 5) % l.length]; for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) this.b.a[(up ? 7 - y : y) * 8 + (side ? 7 - x : x)] = parseInt(s.slice(y * 2, y * 2 + 2), 16) >> 7 - x & 1 ? a[(x < 4) === (y < 4) ? 0 : 1] : 0; if (this.fair()) break; }
     const on = [...this.b.a.keys()].filter(i => this.b.a[i]); this.x.set(r.pick(on), kinds[r.int(kinds.length)]); this.tray = this.deal(0);
   }
+  /** Un départ qui laisse jouer : quinze pièces au moins passent, en jouant simplement. */
+  fair(n = 15) { const old = this.b.a.slice(), one = () => .5; let k = 0; for (let i = 0; k < n; i++) { const l = this.deal(i); let m; while (l.some(p => p) && (m = bestMove(this.b, l, one, 0))) { this.b.play(SHAPES[l[m.slot].s], m.r, m.c, 1); l[m.slot] = null; k++; } if (l.some(p => p)) break; } this.b.a.set(old); return k >= n; }
   /** La i-ième poignée, la même pour tous. */
   deal(i) {
     const l = hand(this.seed, i), r = rng(mix(this.seed, 7720 + i)), f = this.fam?.[1]; if (f) { for (let j = 0; j < 3; j++) { const p = piece(r, f); l[j] = p; } if (l.every(p => SHAPES[p.s].n > 3)) l[r.int(3)] = piece(r, s => s.n <= 3); }
@@ -38,6 +42,11 @@ export class RareSim extends BlockSim {
   }
   play(slot, r, c) { const res = this.lay(this.tray[slot], r, c); this.tray[slot] = null; if (this.tray.every(x => !x)) { this.tray = this.deal(this.i++); res.dealt = true; } return res; }
   reset() { const l = this.b.wipe(this.b.a.keys()); this.x.clear(); this.tray = this.deal(this.i++); this.combo = 0; this.miss = 0; return l; }
+  /** Les pierres tombent à la façon du jour : en pluie, en paquet, en rang ou par les bords. */
+  stones(n, r, col = 8) {
+    const k = this.hail; if (!k || col !== 8 || n < 3) return super.stones(n, r, col); const { w, h, a } = this.b, u = r.int(w), v = r.int(h), l = [], d = i => { const x = i % w, y = i / w | 0; return (k === 1 ? Math.hypot(x - u, y - v) : k === 2 ? (y - v + h) % h : Math.min(x, y, w - 1 - x, h - 1 - y)) + r() * .9; };
+    for (const [i] of [...a.keys()].filter(i => !a[i]).map(i => [i, d(i)]).sort((p, q) => p[1] - q[1])) { if (l.length >= n) break; a[i] = col; if (this.b.full().n) a[i] = 0; else l.push(i); } return l;
+  }
   /** Ce que donnerait une pose, pour un robot. */
   guess(f) { return { n: f.n, ...linesOf(this.b, f.cells), combo: f.n ? this.combo + 1 : 0, rare: f.cells.filter(i => this.x.has(i)).map(i => ({ k: this.x.get(i), i })) }; }
 }
@@ -111,11 +120,13 @@ export class BlockView {
     const now = performance.now(); this.drag = null; for (const e of l) { const p = this.at(e.i); this.g.fx.fall(p.x, p.y, this.cell, e.col, (this.b.h - (e.i / this.b.w | 0)) * .035 + Math.random() * .05); }
     this.frozen = now + secs * 1000; this.dealt = this.frozen; this.g.sfx('crash'); this.g.buzz('fall'); this.g.fx.shake(12); this.stopT = [now, this.frozen];
   }
+  /** Des cases balayées. */
+  dust(l) { const now = performance.now(); for (const e of l) { const p = this.at(e.i); this.dying.push({ ...e, t: now + (e.i % this.b.w) * 30 }); this.g.fx.burst(p.x + this.cell / 2, p.y + this.cell / 2, e.col, 3, 200, this.cell * .2); } this.g.sfx('swish'); this.g.buzz('click'); }
   land(l) { const now = performance.now(); for (const i of l) { this.put[i] = now; this.seen[i] = now; } }
   /** Un robot joue à ma place, pour les photos de contrôle. */
-  drive(now) { const s = this.sim; if (now < (this.pn ?? 0) || now < this.frozen || this.drag) return; this.pn = now + 650; const m = bestMove(s.b, s.tray, this.g.rng, .05); if (!m) return; const res = s.play(m.slot, m.r, m.c); if (res.dealt) this.dealt = now; this.show(res); this.placed?.(res); this.check(); }
+  drive(now) { const s = this.sim; if (now < (this.pn ?? 0) || now < this.frozen || this.drag || this.wait) return; this.pn = now + (this.ask ? 1400 : 650); const l = this.tray().map(p => p && (this.okay?.(p) ?? true) ? p : null), m = bestMove(this.b, l, this.g.rng, .05); if (!m) return; if (this.ask) { this.wait = { pc: l[m.slot], i: m.slot, r: m.r, c: m.c }; this.ask(m.slot, m.r, m.c); return; } const res = s.play(m.slot, m.r, m.c); if (res.dealt) this.dealt = now; this.show(res); this.placed?.(res); this.check(); }
   draw(c) {
-    const { b, cell: q, x: X, y: Y } = this, now = performance.now(), g = this.g, W = q * b.w, H = q * b.h; if (this.pilot && this.sim && !this.ask && g.live()) this.drive(now);
+    const { b, cell: q, x: X, y: Y } = this, now = performance.now(), g = this.g, W = q * b.w, H = q * b.h; if (this.pilot && this.sim && g.live()) this.drive(now);
     c.fillStyle = T.panel; rrect(c, X - 6, Y - 6, W + 12, H + 12, 12); c.fill(); this.under?.(c, now);
     const d = this.drag, to = d?.to ?? this.wait, glow = new Set(to && !this.dark ? to.f?.cells : []), gc = (d ?? this.wait)?.pc.col;
     for (let i = 0; i < b.a.length; i++) {

@@ -43,9 +43,11 @@ export class Game {
   // --- Serveur ---
   gotScores(m) {
     for (const i of this.ids) if (m.s[i] !== undefined && (i !== this.id || this.mode.referee)) { if (i === this.id && m.s[i] > this.mine) this.bump = 1; this.scores[i] = m.s[i]; if (i === this.id) this.mine = m.s[i]; }
+    // un score marqué pendant une coupure : l'hôte ne l'a pas eu, il repart
+    if (!this.mode.referee && this.plays) { this.heard = m.s[this.id]; if (this.heard !== undefined && this.heard !== this.mine && !this.rt) this.rt = setTimeout(() => { this.rt = 0; if (this.heard !== this.mine && !this.over && !this.outs.includes(this.id)) this.#g({ s: this.mine }); }, 700); }
     for (const i of m.o) if (!this.outs.includes(i)) { this.outs.push(i); if (i !== this.id) { this.app.quiet || sfx('hit', { rate: .8 }); this.view.lost?.(i); } else { buzz('fall'); sfx('lose', { vol: .7 }); this.fx.shake(16); } }
   }
-  end(wait) { if (this.over) return; this.over = performance.now() + wait * 1000; this.view.cancel?.(); clearTimeout(this.st); this.#g({ s: this.mode.referee ? undefined : this.mine, fin: 1 }); if (!wait) { sfx('go', { rate: .75 }); buzz('heavy'); } }
+  end(wait) { if (this.over) return; this.over = performance.now() + wait * 1000; this.view.cancel?.(); clearTimeout(this.st); clearTimeout(this.rt); this.#g({ s: this.mode.referee ? undefined : this.mine, fin: 1 }); if (!wait) { sfx('go', { rate: .75 }); buzz('heavy'); } }
   // --- Affichage ---
   layout() {
     const { W, H, safe } = this.stage, n = this.others.length, mini = !!this.mode.mini, land = W > H * 1.12, low = Math.max(safe.b, land ? 8 : 12), clock = this.secs ? 62 : 0, top = safe.t + (land ? 8 : 10);
@@ -128,7 +130,7 @@ export class Game {
       const yy = one ? top + 17 : y + 28, s = 24, X = one ? this.sl + 58 : l; block(c, X, yy - s / 2, s, SLOT[this.id]);
       if (this.lives !== null) for (let i = 0; i < this.lives.max; i++) { c.globalAlpha = i < this.lives.n ? 1 : .22; c.fillStyle = COL[1]; heart(c, X + 44 + i * 27, yy, 11); c.globalAlpha = 1; }
       if (this.lives === null) text(c, say(this.mode, this.shown[this.id]), X + 32, yy + 1, 28 + this.bump * 6, T.ink, { w: 800, al: 'left', max: one ? 104 : undefined });
-      const hint = this.aims && t < 7 && this.lock == null ? 'Touche une grille pour viser' : this.side; if (hint && !one) bar ? text(c, hint, l, yy + 27, 14, T.sub, { w: 600, al: 'left', max: bar.w }) : text(c, hint, end, yy + 1, 15, T.sub, { w: 600, al: 'right' });
+      const hint = this.aims && t < 7 && this.lock == null ? this.mode.mini ? 'Touche une grille pour viser' : 'Touche un joueur pour viser' : this.side; if (hint && !one) bar ? text(c, hint, l, yy + 27, 14, T.sub, { w: 600, al: 'left', max: bar.w }) : text(c, hint, end, yy + 1, 15, T.sub, { w: 600, al: 'right' });
     }
   }
 }

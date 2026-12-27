@@ -1,50 +1,73 @@
 import { T, COL, SLOT, block, rrect, text } from '../core/theme.js';
 import { Swipe } from '../core/stage.js';
-import { BlockView, BlockSim, SHAPES } from './blocks.js';
-import { hand, bestMove } from '../core/pieces.js';
+import { BlockView, RareSim, SHAPES } from './blocks.js';
+import { spark, pelt } from './blocs.js';
+import { bestMove } from '../core/pieces.js';
 import { rng, mix, clamp, ease, lerp, inRect, sac } from '../core/util.js';
 import { chord } from '../core/audio.js';
 
 /* ---------- Passe-passe ----------
- * Des poignées de trois pièces tournent autour de la table : on en pose une, le reste va au voisin. */
-const mine = (seed, id) => { const s = mix(seed, 700 + id); let k = 0; return () => hand(s, k++); };
-const wire = h => h.map(p => p && { s: p.s, col: p.col });
+ * Des poignées de trois pièces tournent autour de la table : on en pose une, le reste va au voisin.
+ * Une grosse bombe tourne avec elles : la poser rapporte, la garder trop longtemps coûte six pierres. */
+const DOUBLE = 15, POT = 30, NINE = SHAPES.findIndex(s => s.n === 9);
+const wire = h => h.map(p => p && { s: p.s, col: p.col, x: p.x, end: p.end });
+/** Le paquet d'un joueur : ses pièces à lui, mais la famille de formes du jour pour tous. */
+const packet = (sim, seed, id) => { const src = new RareSim(mix(seed, 700 + id)); src.fam = sim.fam; let k = 1; return () => src.deal(k++); };
+/** La bombe entre dans une main, à la place d'un vide ou d'une pièce. */
+const plant = (h, end, not = -1) => { let i = h.findIndex(p => !p); if (i < 0 || i === not) i = [1, 0, 2].find(j => j !== not); h[i] = { s: NINE, col: 9, x: { k: 'feu', at: 4 }, end }; };
+/** Retire des mains la bombe qui a fini sa mèche. */
+const blown = (q, t) => { let hit = false; for (const h of q) h.forEach((p, i) => { if (p?.end && t >= p.end) { h[i] = null; hit = true; } }); if (hit) for (let i = q.length - 1; i >= 0; i--) if (!q[i].some(Boolean)) q.splice(i, 1); return hit; };
 export const passe = {
-  id: 'passe', name: 'Passe-passe', rule: 'Pose une pièce, le reste de ta main part chez ton voisin.', secs: 80, mini: [8, 8], trio: true,
+  id: 'passe', name: 'Passe-passe', rule: 'Pose une pièce, le reste de ta main part chez ton voisin. Gare à la bombe.', secs: 80, mini: [8, 8], trio: true, aim: true,
+  how: 'Tu poses une pièce de ta main et le reste part chez ton voisin : garde la bonne, refile la mauvaise. La grosse bombe noire tourne avec les pièces. La poser prend neuf cases et rapporte trente points ; si elle saute dans ta main, tu reçois six pierres. Les quinze dernières secondes comptent double.',
+  /** L'arbitre confie la bombe à celui qui mène. */
+  server(s) { const at = [10, 28, 45, 62].map(t => t + s.rng() * 4), r = s.rng; let i = 0; return { on() { }, tick(t) { if (t < at[i]) return; i++; const l = s.alive().sort((p, q) => s.score[q] - s.score[p]); if (l.length) s.to(l[0], { pot: +(t + 10 + r() * 8).toFixed(2) }); } }; },
   client(g) {
-    const sim = new BlockSim(g.seed), deal = mine(g.seed, g.id), q = [deal(), deal()], none = [null, null, null]; let idle = 0, stop = 0;
+    const sim = new RareSim(g.seed), deal = packet(sim, g.seed, g.id), q = [deal(), deal()], none = [null, null, null]; let idle = 0, stop = 0, beat = 0, rush = false;
     const next = (k = 1) => { const l = g.ids, i = l.indexOf(g.id); for (let j = 1; j < l.length; j++) { const id = l[(i + j * k + l.length * j) % l.length]; if (!g.outs.includes(id)) return id; } return g.id; };
     const fresh = h => { const now = performance.now(); h?.forEach((p, i) => { if (p) p.born = now + 60 + i * 50; }); };
+    /** Ce qui reste d'une main part chez le voisin. */
+    const give = h => { if (!h.some(Boolean)) return q.push(deal()); const to = next(); if (to === g.id) return q.push(h); g.to(to, { h: wire(h) }); const e = g.foeAt(to); h.forEach((p, j) => { if (!p) return; const o = v.slot(j); g.fx.fly(o.x + o.w / 2, o.y + o.h / 2, e.x, e.y, p.col, p.end ? 5 : 2, 18); }); g.sfx('pass', { vol: .5 }); };
     const v = new BlockView(g, {
       sim, head: 24, tray: () => q[0] ?? none, ask(i, r, c) {
-        const h = q.shift(), p = h[i]; h[i] = null; v.wait = null; const res = sim.lay(p, r, c), m = v.mid(res.put); v.show(res); g.score(sim.score); g.gain(res.gain, m.x, m.y); g.snap(sim.b.str());
-        if (h.some(Boolean)) { const to = next(); if (to === g.id) q.push(h); else { g.to(to, { h: wire(h) }); const e = g.foeAt(to); h.forEach((p, j) => { if (!p) return; const o = v.slot(j); g.fx.fly(o.x + o.w / 2, o.y + o.h / 2, e.x, e.y, p.col, 2, 18); }); g.sfx('pass', { vol: .5 }); } } else q.push(deal());
-        fresh(q[0]);
+        const h = q.shift(), p = h[i], pot = p.end ? POT * sim.k : 0; h[i] = null; v.wait = null; const res = sim.lay(p, r, c), m = v.mid(res.put); v.show(res); for (const e of res.rare) spark(g, v, e, 4); if (pot) { sim.score += pot; chord(4, 4, .8); g.buzz('heavy'); g.fx.text(m.x, m.y - 32, 'Bombe posée', { size: 24, color: COL[1] }); }
+        g.score(sim.score); g.gain(res.gain + pot, m.x, m.y); g.snap(sim.b.str()); give(h); fresh(q[0]);
       },
       over(c) {
-        const s = 9; for (let i = 1; i < q.length; i++) for (let j = 0; j < 3; j++) { c.fillStyle = q[i][j] ? COL[q[i][j].col] : T.cell; c.fillRect(v.x + v.cell * 8 - (q.length - i) * (3 * s + 9) + j * s + 9, v.y - 20, s - 1.5, s - 1.5); }
-        if (!q.length && g.live()) { const o = v.hub, w = g.name(next(-1)); v.side ? [w, 'choisit', 'pour toi'].forEach((s, i) => text(c, s, o.x, o.y + (i - 1) * 23, 17, T.sub, { max: v.sw })) : text(c, `${w} choisit pour toi`, o.x, o.y, 17, T.sub, { max: g.W - 40 }); }
+        const s = 9; for (let i = 1; i < q.length; i++) for (let j = 0; j < 3; j++) { c.fillStyle = q[i][j] ? q[i][j].end ? T.ink : COL[q[i][j].col] : T.cell; c.fillRect(v.x + v.cell * 8 - (q.length - i) * (3 * s + 9) + j * s + 9, v.y - 20, s - 1.5, s - 1.5); }
+        if (sim.fam && g.t() < 3) text(c, sim.fam[0], v.x, v.y - 15, 14, T.sub, { w: 600, al: 'left' }); if (!q.length && g.live()) { const o = v.hub, w = g.name(next(-1)); v.side ? [w, 'choisit', 'pour toi'].forEach((s, i) => text(c, s, o.x, o.y + (i - 1) * 23, 17, T.sub, { max: v.sw })) : text(c, `${w} choisit pour toi`, o.x, o.y, 17, T.sub, { max: g.W - 40 }); }
       },
     });
-    v.on = (_, d) => { if (!d.h) return; if (!q.length) { fresh(d.h); g.buzz('tick'); } q.push(d.h); g.sfx('swish', { vol: q.length > 1 ? .25 : .6 }); };
+    v.mark = (c, i) => { const p = q[0]?.[i]; if (!p?.end || !g.live()) return; const o = v.slot(i), left = p.end - g.t(), u = performance.now() / 1000 * (left < 3 ? 7 : left < 6 ? 4 : 2) % 1, z = v.mini * (3.5 + u); c.globalAlpha = 1 - u; c.strokeStyle = COL[1]; c.lineWidth = 3; rrect(c, o.x + (o.w - z) / 2, o.y + (o.h - z) / 2, z, z, z * .16); c.stroke(); c.globalAlpha = 1; };
+    v.on = (f, d) => {
+      if (d.a) return pelt(g, v, sim, d.a, f); if (d.out) { const e = g.foeAt(f); g.fx.ring(e.x, e.y, 50, 1); g.fx.text(e.x, e.y + 40, 'Boum', { size: 22, color: COL[1] }); g.sfx('boom', { vol: .35 }); return; }
+      if (d.pot) { if (!q.length) q.push([null, null, null]); plant(q[0], d.pot, v.drag?.i); fresh(q[0]); const o = v.hub; g.fx.text(o.x, v.side ? o.y : v.ty - 12, 'La bombe est chez toi', { size: 22, color: COL[1], dur: 1.4 }); g.sfx('warn'); g.buzz('twice'); return; }
+      if (!d.h) return; const pot = d.h.some(p => p?.end); if (!q.length) { fresh(d.h); g.buzz(pot ? 'twice' : 'tick'); } if (pot) g.sfx('warn', { vol: .5 }); q.push(d.h); g.sfx('swish', { vol: q.length > 1 ? .25 : .6 });
+    };
     const draw = v.draw; v.draw = function (c, dt, t) {
-      const to = next(); g.side = to === g.id ? '' : 'Tu passes à ' + g.name(to);
+      const to = next(); g.side = to === g.id ? '' : (rush ? 'Double, ' : '') + 'tu passes à ' + g.name(to); if (!rush) g.side = g.side.replace('tu', 'Tu');
+      if (!rush && t > g.secs - DOUBLE && g.live()) { rush = true; sim.k = 2; g.fx.text(v.x + v.cell * 4, v.y + v.cell * 4, 'Tout compte double', { size: 30, dur: 1.6 }); g.sfx('go', { vol: .5 }); g.buzz('twice'); }
+      if (g.live()) {
+        const p = q.flat().find(p => p?.end); if (p) { const left = p.end - t, k = Math.floor(t * (left < 3 ? 6 : left < 6 ? 3 : 1.5)); if (k !== beat) { beat = k; g.sfx('tick', { vol: .5, rate: left < 3 ? 1.5 : 1.1 }); } }
+        if (blown(q, t)) { v.cancel(); const o = v.hub, l = sim.stones(6, g.rng); v.land(l); g.fx.burst(o.x, o.y, 1, 26, 420, 13); g.fx.ring(o.x, o.y, 150, 1); g.fx.text(v.x + v.cell * 4, v.y + v.cell * 4, 'Boum', { size: 52, color: COL[1], dur: 1.3 }); g.fx.shake(22); g.sfx('boom'); g.buzz('fall'); g.snap(sim.b.str()); g.cast({ out: 1 }); }
+      }
       if (g.live() && !v.drag && performance.now() > v.frozen) {
         if (!q.length) { idle ||= t; if (t > idle + 4.5) { q.push(deal()); fresh(q[0]); idle = 0; } } else idle = 0;
-        if (q[0] && !q[0].some(p => p && sim.b.any(SHAPES[p.s]))) { stop ||= t; if (t > stop + .5) { stop = 0; g.fx.text(v.x + v.cell * 4, v.y + v.cell * 4, 'Bloqué', { size: 38, dur: 1.6 }); v.wreck(sim.reset()); g.snap(sim.b.str()); } } else stop = 0;
+        if (q[0] && !q[0].some(p => p && sim.b.any(SHAPES[p.s]))) { stop ||= t; if (t > stop + .5) { stop = 0; if (q[0].some(p => p?.end)) { give(q.shift()); fresh(q[0]); } else { g.fx.text(v.x + v.cell * 4, v.y + v.cell * 4, 'Bloqué', { size: 38, dur: 1.6 }); v.wreck(sim.reset()); g.snap(sim.b.str()); } } } else stop = 0;
       }
       draw.call(v, c);
     };
     return v;
   },
   bot(b) {
-    const sim = new BlockSim(b.seed), deal = mine(b.seed, b.id), q = [deal(), deal()]; let at = 1.2 + b.rng(), idle = 0;
-    const next = () => { const l = b.ids, i = l.indexOf(b.id), f = b.foes(); for (let j = 1; j < l.length; j++) if (f.includes(l[(i + j) % l.length])) return l[(i + j) % l.length]; return b.id; };
+    const sim = new RareSim(b.seed), deal = packet(sim, b.seed, b.id), q = [deal(), deal()]; let at = 1.2 + b.rng(), idle = 0, k = b.id;
+    const next = () => { const l = b.ids, i = l.indexOf(b.id), f = b.foes(); for (let j = 1; j < l.length; j++) if (f.includes(l[(i + j) % l.length])) return l[(i + j) % l.length]; return b.id; }, give = h => { if (!h.some(Boolean)) return q.push(deal()); const to = next(); to === b.id ? q.push(h) : b.to(to, { h: wire(h) }); };
     return {
-      on(_, d) { if (d.h) q.push(d.h); },
+      on(_, d) { if (d.h) q.push(d.h); if (d.a) { sim.stones(d.a, b.rng); b.snap(sim.b.str()); } if (d.pot) { if (!q.length) q.push([null, null, null]); plant(q[0], d.pot); } },
       tick(t) {
-        if (t < at || !b.live()) return; if (!q.length) { idle ||= t; if (t > idle + 4.5) { q.push(deal()); idle = 0; } return; } idle = 0; at = t + 3 - b.level * 1.6 + b.rng(); const m = bestMove(sim.b, q[0], b.rng, 1 - b.level); if (!m) { sim.reset(); at = t + 3; b.snap(sim.b.str()); return; }
-        const h = q.shift(), p = h[m.slot]; h[m.slot] = null; sim.lay(p, m.r, m.c); b.score(sim.score); b.snap(sim.b.str()); if (h.some(Boolean)) { const to = next(); to === b.id ? q.push(h) : b.to(to, { h: wire(h) }); } else q.push(deal());
+        if (!b.live()) return; if (t > b.secs - DOUBLE) sim.k = 2; if (blown(q, t)) { sim.stones(6, b.rng); b.snap(sim.b.str()); b.cast({ out: 1 }); }
+        if (t < at) return; if (!q.length) { idle ||= t; if (t > idle + 4.5) { q.push(deal()); idle = 0; } return; } idle = 0; at = t + 3 - b.level * 1.6 + b.rng(); const m = bestMove(sim.b, q[0], b.rng, 1 - b.level, f => f.cells.some(i => sim.x.has(i)) ? 20 * b.level : 0); if (!m) { if (q[0].some(p => p?.end)) { give(q.shift()); return; } sim.reset(); at = t + 3; b.snap(sim.b.str()); return; }
+        const h = q.shift(), p = h[m.slot], l = b.foes(); h[m.slot] = null; const res = sim.lay(p, m.r, m.c); if (p.end) sim.score += POT * sim.k; for (const e of res.rare) if (e.k === 'choc' && l.length) b.to(l[k++ % l.length], { a: 4 }); b.score(sim.score); b.snap(sim.b.str()); give(h);
       },
     };
   },
