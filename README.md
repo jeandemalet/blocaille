@@ -1,6 +1,6 @@
 # Blocaille
 
-321 petits jeux à jouer à plusieurs, côte à côte, chacun sur son téléphone. Une manche dure une minute environ. De 1 à 6 joueurs, et des robots pour compléter.
+333 petits jeux à jouer à plusieurs, côte à côte, chacun sur son téléphone. Une manche dure une minute environ. De 1 à 6 joueurs, et des robots pour compléter.
 
 ![Le salon, Serpents, Territoire et Trou noir](docs/apercu.png)
 
@@ -25,7 +25,7 @@ Apple n'ouvre pas le Bluetooth aux jeux du web : un iPhone passe donc toujours p
 ## Les jeux
 
 <details>
-<summary><b>Arènes</b>, 48 jeux. Tout le monde sur le même terrain.</summary>
+<summary><b>Arènes</b>, 50 jeux. Tout le monde sur le même terrain.</summary>
 
 | Jeu | Règle |
 | --- | --- |
@@ -47,6 +47,8 @@ Apple n'ouvre pas le Bluetooth aux jeux du web : un iPhone passe donc toujours p
 | Contagion | Un malade touche, et tu l'es aussi. Reste sain le plus longtemps possible. |
 | Incognito | Personne ne sait qui tu es. Fais sonner les cloches, démasque les autres. Aussi : Le contrat, Le bal, Le gardien, Le sniper, Les pickpockets, La bombe, Le roi caché, Le rendez-vous, L'empoisonneur, La place se vide, La course. |
 | Le musée | Déguisé en objet, vole les joyaux dans le noir. Dans la lumière, ne bouge plus. |
+| Souriez ! | Au déclic, sois dans le cadre du photographe, et devant les autres. |
+| Sous terre | Reste appuyé pour creuser. Arrache les légumes par dessous, et surgis sous les autres. |
 | Ballon | Pousse le ballon dans le but d'un autre. Garde le tien. |
 | Chars | Conduis d'un pouce, tire de l'autre. Les obus rebondissent une fois. Aussi : Dernier debout, Turbo. |
 | Escadrille | Donne le cap d'un pouce, l'avion tire tout seul. Un looping te sort d'affaire. Aussi : Dernier debout, Turbo. |
@@ -81,7 +83,7 @@ Apple n'ouvre pas le Bluetooth aux jeux du web : un iPhone passe donc toujours p
 </details>
 
 <details>
-<summary><b>Tests d'intelligence</b>, 19 jeux. Logique, espace, mémoire, vitesse et mots, comme dans les vrais tests.</summary>
+<summary><b>Tests d'intelligence</b>, 22 jeux. Logique, espace, mémoire, vitesse et mots, comme dans les vrais tests.</summary>
 
 | Jeu | Règle |
 | --- | --- |
@@ -101,6 +103,9 @@ Apple n'ouvre pas le Bluetooth aux jeux du web : un iPhone passe donc toujours p
 | La mosaïque | Choisis un carreau, pose-le, et refais le dessin du haut. |
 | Les voisins | Lis les indices et range les blocs dans le seul ordre possible. |
 | Trois tiges | Déplace les boules une par une pour refaire le modèle du haut. |
+| Le fil | Relie les ronds dans l'ordre, sans lever le doigt : un, A, deux, B. |
+| À l'aveugle | Un bloc se cache, des flèches le déplacent. Suis-le de tête et touche sa case. |
+| La consigne | Lis la phrase et touche les bonnes formes, dans le bon ordre. |
 | La même, tournée | Une seule pièce est la même, simplement tournée. Méfie-toi du miroir. |
 | L'accord | Trois cartes où forme, couleur et nombre sont tous pareils ou tous différents. |
 | Le tas de cubes | Combien de cubes dans le tas ? Ceux de dessous comptent aussi. |
@@ -146,7 +151,7 @@ Apple n'ouvre pas le Bluetooth aux jeux du web : un iPhone passe donc toujours p
 </details>
 
 <details>
-<summary><b>Blocs</b>, 18 jeux. Des pièces à poser, à glisser, à casser. Chacun voit la grille des autres.</summary>
+<summary><b>Blocs</b>, 21 jeux. Des pièces à poser, à glisser, à casser. Chacun voit la grille des autres.</summary>
 
 | Jeu | Règle |
 | --- | --- |
@@ -161,12 +166,15 @@ Apple n'ouvre pas le Bluetooth aux jeux du web : un iPhone passe donc toujours p
 | Volée | Vise, lâche : toutes tes balles partent. Chaque choc retire un aux briques. |
 | Les piles | Pose les piles côte à côte. Les couleurs pareilles se rejoignent, et dix d'un coup s'envolent. |
 | Blocs | Pose tes pièces, finis des lignes. Un défi court pour tous : le premier le prend. Aussi : Attaque, Bombes, Dans le noir. |
-| Blocs partagés | Une seule grille pour tous. Tu vois les pièces des autres arriver : double-les. Aussi : Pioche, Passe-passe. |
+| Blocs partagés | Une seule grille pour tous. Finis une ligne avant les autres, triple dans la bande dorée. Aussi : Pioche, Passe-passe. |
 | Fusion | Glisse : deux blocs pareils n'en font qu'un. À 64, une pierre chez un autre. Aussi : Sprint, Sursis. |
 | Mainmise | Pose ton nombre contre le même : il double, et il est à toi. |
 | Évacuation | Glisse chaque bloc jusqu'à la porte de sa couleur. |
 | Cascade | Échange deux formes voisines pour en aligner trois. Quatre ou plus : une arme. |
 | Lance-cubes | Glisse pour viser, lâche pour lancer. Deux cubes pareils n'en font qu'un, qui vaut le double. |
+| Remue-ménage | Une seule grille pour tous. Pousse-la : ce qui fusionne prend ta couleur. |
+| La valise | Attrape les affaires avant les autres, range-les, et boucle ta valise avant le départ. |
+| Tourneboule | Lâche un bloc, ou tourne toute la boîte. Quatre pareils qui se touchent s'en vont. |
 | Silhouette | Remplis la forme avec les pièces. Le plus rapide prend le plus. |
 
 </details>
@@ -265,7 +273,7 @@ Apple n'ouvre pas le Bluetooth aux jeux du web : un iPhone passe donc toujours p
 | Les gobelets | Lance la balle d'un coup de doigt. Plus il est vif, plus elle va loin. |
 | Le potier | La terre tourne. Creuse-la ou tire-la du doigt pour refaire le vase du modèle. |
 | Trampoline | Reste appuyé pour tourner en l'air, puis lâche pour retomber sur tes pieds. |
-| Le duel | Au rond rouge, touche celui que tu vises. Ou baisse-toi. |
+| Le duel | Au signal, touche celui que tu vises. Ou baisse-toi. |
 | Taupes | Tape les taupes avant les autres. Jamais les bombes. |
 | Soleil | Reste appuyé pour avancer. Quand il se retourne, plus personne ne bouge. |
 | Chaises | Quand la musique s'arrête, touche une chaise. Il en manque une. |
@@ -309,16 +317,20 @@ Apple n'ouvre pas le Bluetooth aux jeux du web : un iPhone passe donc toujours p
 </details>
 
 <details>
-<summary><b>Entre nous</b>, 34 jeux. On se devine, on se trahit, et on choisit tous en secret.</summary>
+<summary><b>Entre nous</b>, 38 jeux. On se devine, on se trahit, et on choisit tous en secret.</summary>
 
 | Jeu | Règle |
 | --- | --- |
 | Le carillon | Un air pour tous les téléphones. Fais sonner tes cloches au bon moment. |
+| Le trombone | Appuie pour souffler, glisse pour changer de note. Suis le ruban. |
+| Le tam-tam | Invente un rythme que les autres rateront, mais que tu sauras refaire. |
+| Qui mène ? | L'orchestre suit un meneur caché. Trouve qui change d'instrument le premier. |
 | L'équipage | Crie ton ordre : la commande est sur le téléphone d'un autre. |
 | Le déminage | Ta bombe est ici, son manuel est sur le téléphone d'un autre. Parlez-vous. |
 | Sur le front | Pose le téléphone sur ton front. Un autre te fait deviner le mot affiché. |
 | Mission secrète | Bavardez. Chacun a une mission secrète à faire sans se faire prendre. |
 | Touche-à-tout | Tous les téléphones au milieu de la table. Touche ta couleur, sur n'importe quel écran. |
+| L'express | Téléphones côte à côte : tourne tes rails avant que le train passe chez toi. |
 | La file d'attente | Double pour prendre les bons tickets, sans que personne devine lequel tu es. |
 | La douane | Cache un objet interdit dans ta valise, puis devine ce que cachent celles des autres. |
 | Deux vérités, un mensonge | Raconte trois choses à voix haute, dont une fausse. Aux autres de trouver laquelle. |
@@ -391,7 +403,7 @@ Apple n'ouvre pas le Bluetooth aux jeux du web : un iPhone passe donc toujours p
 
 | Jeu | Règle |
 | --- | --- |
-| Écho | Écoute, regarde, puis refais la mélodie. Elle s'allonge à chaque tour. |
+| Écho | Écoute, regarde, puis refais la mélodie. À chaque tour, une nouvelle règle. |
 | Coin à coin | Tes pièces ne se touchent que par les coins. |
 | Les paires cachées | Retourne deux cartes. Pareilles, elles sont à toi. Regarde aussi celles des autres. |
 | Le schéma | Regarde le trait, puis refais-le de mémoire. |
@@ -408,16 +420,16 @@ Apple n'ouvre pas le Bluetooth aux jeux du web : un iPhone passe donc toujours p
 | Le rouleau | Lance la bille de mur en mur jusqu'à peindre toutes les cases. |
 | Trois pareilles | Prends les tuiles du dessus. Trois pareilles dans la main, et elles partent. |
 | Dévisse | Touche les vis pour remplir les caisses de leur couleur. Fais tomber toutes les plaques. |
-| Les liens | Relie les points de même couleur sans croiser les traits. |
-| Tuyaux | Tourne les tuyaux pour que l'eau arrive partout. |
-| Les tubes | Verse les couleurs d'un tube à l'autre, jusqu'à les trier. |
-| Bouchon | Pousse les blocs pour ouvrir la sortie au tien. |
-| Le chemin | Passe par toutes les cases, une seule fois chacune, d'un seul trait. |
-| La glissade | Ton bloc glisse jusqu'au mur. Arrête-le pile sur le rond. |
-| Tout éteindre | Une touche change la lampe et ses quatre voisines. Éteins tout. |
-| Inondation | Change la couleur du coin et avale tout, en peu de coups. |
-| Le taquin | Glisse les pièces pour remettre les nombres dans l'ordre. |
-| Logigramme | Les nombres disent combien de cases se suivent. Remplis les bonnes. |
+| Les liens | Relie les points de même couleur sans croiser les traits. Le premier prend la grille. |
+| Tuyaux | Tourne les tuyaux pour que l'eau arrive partout. Le premier prend la grille. |
+| Les tubes | Verse les couleurs d'un tube à l'autre, jusqu'à les trier. Le premier prend la grille. |
+| Bouchon | Pousse les blocs pour ouvrir la sortie au tien. Le premier sorti prend la grille. |
+| Le chemin | Passe par toutes les cases, d'un seul trait, avant les autres. |
+| La glissade | Ton bloc file jusqu'à un obstacle. Arrête-le pile sur un rond, avant les autres. |
+| Tout éteindre | Une touche change la lampe et ses voisines. Éteins tout, avant les autres. |
+| Inondation | Tous sur la même nappe : appelle une couleur, ta flaque avale celles qui la touchent. |
+| Le taquin | Glisse les pièces pour refaire le modèle, avant les autres. |
+| Logigramme | Les nombres disent combien de cases se suivent. Remplis les bonnes, avant les autres. |
 | Mémoire | Retiens les cases allumées, puis retrouve-les toutes. |
 | Démineur | Un champ pour tous. Appui long : drapeau, +3. Mine : −5. |
 | L'usine | Achète des machines, pompe la vapeur, et finis la journée avec le plus de pièces en caisse. |

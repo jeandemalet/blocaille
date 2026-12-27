@@ -1,5 +1,6 @@
 import { SEUILS } from './core/medailles.js';
 import { VERSION, SITE, REPO } from './version.js';
+import { load as history5, digest, detail, versus } from './nouveautes.js';
 import { Stage } from './core/stage.js';
 import { colorOf, onColor, setTheme, setNight, COL } from './core/theme.js';
 import { sfx, unlock, setSound } from './core/audio.js';
@@ -54,7 +55,7 @@ const next = id => { const s = SEUILS[id], k = mine(id); return s && k < 3 ? `${
 
 class App {
   constructor() {
-    this.stage = new Stage(document.getElementById('cv')); this.kind = {}; this.name = store.get('name', ''); this.pid = store.get('pid') ?? (() => { const p = Math.random().toString(36).slice(2) + Date.now().toString(36); store.set('pid', p); return p; })();
+    this.stage = new Stage(document.getElementById('cv')); this.kind = {}; this.name = store.get('name', ''); if (!this.name) store.set('vu', VERSION); /* installation neuve : rien à raconter */ this.pid = store.get('pid') ?? (() => { const p = Math.random().toString(36).slice(2) + Date.now().toString(36); store.set('pid', p); return p; })();
     this.sound = store.get('sound', true); this.vib = store.get('vib', true); setSound(this.sound); setHaptic(this.vib); this.theme = store.get('theme', 'auto'); setTheme(this.theme); this.finder = new Finder(); this.finder.on('change', () => this.drawNear()); this.lan = null;
     for (const e of ['pointerdown', 'touchend', 'click', 'keydown']) addEventListener(e, unlock, { capture: true, passive: true });
     document.addEventListener('visibilitychange', () => { this.drums(document.hidden); if (document.hidden) { this.slept = Date.now(); if (!this.client) this.finder.stop(); } else { if (this.client && Date.now() - this.slept > 5000) hub.kick(); unlock(); this.awake(); if (this.screen === 'home') this.finder.start(); } });
@@ -66,11 +67,23 @@ class App {
   async boot() {
     // Page servie par le téléphone Android de l'hôte : on rejoint tout de suite, sans Internet.
     if (!native && location.protocol === 'http:') { try { const r = await fetch('lan.json', { cache: 'no-store' }); if (r.ok) this.lan = await r.json(); } catch { } }
-    this.home();
+    this.home(); setTimeout(() => this.fresh(), 1500);
     const code = location.hash.slice(1).toUpperCase(); if (/^[A-Z]{4}$/.test(code) && code !== this.lan?.code) { history.replaceState(null, '', location.pathname); this.openCode(code); } else if (this.lan) this.openLan();
     else if (!this.name) this.askName();
     else if (Date.now() - (store.get('hosted')?.t ?? 0) < 360000) this.create(false, null, store.get('hosted')); // le téléphone a fermé la page de l'hôte : la partie rouvre, les autres reviennent seuls
     else { const l = store.get('last'); store.set('last', null); if (l && Date.now() - l.t < 60000) this.join(l.code); } // fermé en pleine partie : on y retourne
+  }
+  /** Au premier retour à l'accueil après une mise à jour : ce qui a changé depuis la dernière version vue. */
+  async fresh() {
+    const was = store.get('vu'); if (was === VERSION || this.lan) return; let all; try { all = await history5(); } catch { return; }
+    if (this.screen !== 'home' || this.client || this.veil || document.hidden || store.get('vu') === VERSION) return; // une partie en cours : ce sera au prochain accueil
+    store.set('vu', VERSION); if (!was || versus(VERSION, was) > 0) this.news(all, was);
+  }
+  news(all, was) {
+    const d = digest(all, was, VERSION); if (!d.all.length) return;
+    const part = (s, l) => h('section', h('h3', s), h('ul', l.map(x => h('li', x)))), box = h('div.news', d.groups.map(g => part(...g)));
+    const more = btn('Tout voir', () => { box.replaceChildren(...(was ? d.all : all).map(e => part(e.version, detail(e))).filter(e => e.querySelector('li'))); box.scrollTop = 0; more.remove(); });
+    this.sheet(h('h2', 'Nouveautés'), h('p', was ? `${was} → ${VERSION}` : `Version ${VERSION}`), d.tous && h('p', 'Les autres téléphones doivent aussi se mettre à jour.'), box, h('div.row', more, btn('Fermer', () => this.sheetOff(), '.ink')));
   }
   openCode(code) {
     if (this.client) return; const go = () => this.named(() => this.join(code));
@@ -100,9 +113,11 @@ class App {
         !installed && !this.lan && btn(isAndroid ? 'Installer l\'application' : 'Installer sur le téléphone', () => this.install(), '', UI.down)),
       h('div.foot', h('button.me', { onclick: () => this.askName() }, h('span'), h('b', this.name || 'Ton prénom')),
         ico(UI[this.theme], () => { this.theme = { auto: 'light', light: 'dark', dark: 'auto' }[this.theme]; store.set('theme', this.theme); setTheme(this.theme); native?.cmd({ c: 'theme', k: this.theme }); this.home(); this.toast({ auto: 'Couleurs du téléphone', light: 'Toujours clair', dark: 'Toujours sombre' }[this.theme]); }, { auto: 'Couleurs du téléphone', light: 'Toujours clair', dark: 'Toujours sombre' }[this.theme]),
+        ico(UI.gift, async () => { try { this.news(await history5(), null); } catch { } }, 'Nouveautés'),
         ico(this.vib ? UI.vib : UI.novib, () => { this.vib = !this.vib; store.set('vib', this.vib); setHaptic(this.vib); buzz('heavy'); this.home(); }, 'Vibrations'),
         ico(this.sound ? UI.sound : UI.mute, () => { this.sound = !this.sound; store.set('sound', this.sound); setSound(this.sound); sfx('done'); this.home(); }, 'Sons')),
       h('button.more', { onclick: () => { sfx('tap'); ui.querySelector('.games').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); } }, `Les ${GAMES.length} jeux`, h('span', { html: UI.more }))), this.games()));
+    if (this.greeted) setTimeout(() => this.fresh(), 700); this.greeted = true;
     if (since != null) for (const b of ui.querySelectorAll('.logo b')) for (const a of b.getAnimations()) a.startTime = since; // le logo de la page tombait déjà : il continue sa chute
     if (old) ui.querySelector('.home').scrollTop = old;
   }

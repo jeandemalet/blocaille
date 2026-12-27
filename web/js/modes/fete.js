@@ -1,7 +1,7 @@
 // Jeux de fête : tout le monde devant la même chose, et l'hôte arbitre.
 import { T, COL, SLOT, block, text, shade } from '../core/theme.js';
 import { rng, mix, clamp, lerp, ease, inRect } from '../core/util.js';
-import { box, dot, line, now, since, born, key, hint } from '../core/kit.js';
+import { box, dot, line, now, since, born, key } from '../core/kit.js';
 import { eyes, k01, tip } from '../core/mini.js';
 import { turns, glance, bk } from '../core/turns.js';
 import { q as Q, o as O, p as P, l as L } from '../core/art.js';
@@ -245,38 +245,6 @@ class Chairs {
     g.ids.forEach((i, j) => { if (g.outs.includes(i)) return; const a = this.a + j * TAU / N, b = this.by[i]; let x = F.x + F.w / 2 + Math.cos(a) * R[0], y = F.y + F.h / 2 + Math.sin(a) * R[1] + z * .3; if (b) { const k = ease.io(since(b.t, 240)), [X, Y] = this.at(l[b.c]); x = lerp(b.x ?? x, X, k); y = lerp(b.y ?? y, Y + z * .2, k) - Math.sin(k * Math.PI) * z * .5; this.pos[i] = [x, y]; const own = v === 'bousculade' && !this.done ? clamp((n - b.t) / SAFE, 0, 1) : 1; items.push([Y + 1, () => { lad(c, x, y, z * .62, SLOT[i], { dy: .3 }); if (own < 1) { c.strokeStyle = COL[SLOT[i]]; c.lineWidth = 4; c.lineCap = 'round'; c.beginPath(); c.arc(x, y - z * .32, z * .52, -Math.PI / 2, -Math.PI / 2 + TAU * (1 - own)); c.stroke(); } }]); return; } this.pos[i] = [x, y]; const sad = this.done, stun = i === g.id && n < this.stun; items.push([y, () => { if (i === g.id) { c.globalAlpha = .25; c.fillStyle = COL[SLOT[i]]; c.beginPath(); c.ellipse(x, y, z * .5, z * .16, 0, 0, 7); c.fill(); c.globalAlpha = 1; } lad(c, x, y, z * .62, SLOT[i], { run: on ? 1 : 0, t: gn / 1000 * .62, dx: -Math.sin(a) * (on ? 1 : 0), dy: on ? Math.cos(a) : sad ? 1 : 0, shut: stun || sad, rot: on ? Math.sin(gn / BEAT * Math.PI / 2 + j) * .1 : 0 }); }]); }); items.sort((a, b) => a[0] - b[0]).forEach(e => e[1]());
     if (v === 'bousculade' && l && !this.done) { const k = clamp(1 - (n - this.lt) / SHOVE, 0, 1), w = F.w * .5; box(c, F.x + F.w / 2 - w / 2, F.y + 14, w, 9, 4.5, T.cell); box(c, F.x + F.w / 2 - w / 2, F.y + 14, Math.max(9, w * k), 9, 4.5, COL[1]); }
     const e = (n - this.t0) / 1000; if (e < 2.2 && !l && g.live() && this.k >= 0) { const [A1, A2] = TOUR[v], last = this.k === TOURS - 1, k = ease.back(clamp(e / .3, 0, 1)) * clamp((2.2 - e) / .25, 0, 1), w = Math.min(F.w * .84, 330); c.save(); c.translate(F.x + F.w / 2, F.y + F.h / 2); c.scale(k, k); box(c, -w / 2, -42, w, last ? 104 : 80, 18, T.dark ? '#EEF0F4' : '#16181D'); text(c, A1, 0, -14, 25, T.dark ? '#16181D' : '#fff', { w: 800, max: w - 26 }); text(c, A2, 0, 16, 15, T.dark ? '#4A505B' : '#D5DAE2', { w: 600, max: w - 26 }); if (last) text(c, 'Compte double', 0, 42, 17, T.dark ? COL[1] : COL[3], { w: 800 }); c.restore(); }
-  }
-}
-
-/* ---------- Écho ---------- */
-const PADS = [1, 2, 3, 5], PN = [0, 3, 6, 9], tempo = k => Math.max(.24, .5 - k * .026), seqOf = (seed, n) => { const r = rng(mix(seed, 7300)), l = []; while (l.length < n) { const v = r.int(4); if (l.length < 2 || l.at(-1) !== v || l.at(-2) !== v) l.push(v); } return l; };
-export const echo = {
-  id: 'echo', name: 'Écho', rule: 'Écoute, regarde, puis refais la mélodie. Elle s\'allonge à chaque tour.', secs: 0, referee: true, rounds: true, last: true, cat: 'tete',
-  how: 'Tout le monde a la même mélodie. Une fausse note coûte une vie, tu en as deux. Le dernier qui s\'en souvient gagne.',
-  art: Q(1.500, 1.500, 9.700, 'R', 2.500) + Q(12.800, 1.500, 9.700, 'B', 2.500) + Q(1.500, 12.800, 9.700, 'Y', 2.500) + Q(12.800, 12.800, 9.700, 'L', 2.500),
-  demo: [5.4, (c, t) => { const l = [0, 3, 1, 2], on = t < 2.4 ? l.findIndex((_, i) => t > .3 + i * .5 && t < .65 + i * .5) : l.findIndex((_, i) => t > 2.8 + i * .55 && t < 3.1 + i * .55); for (let i = 0; i < 4; i++) { const x = 12 + i % 2 * 39, y = 12 + (i >> 1) * 39, lit = on >= 0 && l[on] === i; c.globalAlpha = lit ? 1 : .35; box(c, x, y, 37, 37, 8, COL[PADS[i]]); c.globalAlpha = 1; if (lit && t > 2.4) tip(c, x + 18, y + 20); } }],
-  server(s) {
-    const V = Object.fromEntries(s.ids.map(i => [i, 2])), all = seqOf(s.seed, 60); let k = -1, got = {}, open = 0, until = 0; const next = () => { if (++k > 17 || !s.alive().length) return s.end(.4); got = {}; const n = 3 + k, at = s.now() + 700, len = n * tempo(k) * 1000; open = 1; until = at + len + 2600 + n * 850; s.all({ k, at: Math.round(at) }); };
-    const close = () => { open = 0; const bad = []; for (const i of s.alive()) if (got[i]) s.add(i, 3 + k); else { bad.push(i); V[i]--; } s.all({ r: k, bad, v: V }); const dead = bad.filter(i => V[i] <= 0); for (const i of dead) s.out(i); if (s.alive().length <= (s.ids.length > 1 ? 1 : 0)) return s.end(1.3); s.after(1.5, next); };
-    return { tick() { if (k < 0) return next(); if (open && (s.now() > until || s.alive().every(i => got[i] !== undefined))) close(); }, on(id, d) { if (open && d.k === k && got[id] === undefined && V[id] > 0) { got[id] = !!d.ok; s.all({ h: id, ok: !!d.ok }); } } };
-  },
-  client: g => new Echo(g),
-  bot(b) { let at = 1e15, ok = true, k = 0; return { on(_, d) { if (d.k === undefined) return; k = d.k; const n = 3 + k; at = d.at + n * tempo(k) * 1000 + 500 + n * (330 + b.rng() * 200); ok = b.rng() > clamp((n - 4) * (.05 - b.level * .025), .01, .6); if (!ok) at -= n * 200 * b.rng(); }, tick() { if (b.now() > at) { at = 1e15; if (b.live()) b.send({ k, ok }); } } }; },
-};
-class Echo {
-  constructor(g) { this.g = g; this.S = seqOf(g.seed, 60); this.k = -1; this.i = 0; this.lit = [-1e9, -1e9, -1e9, -1e9]; this.V = Object.fromEntries(g.ids.map(i => [i, 2])); this.H = {}; g.lives = { n: 2, max: 2 }; }
-  layout() { const A = this.g.area, s = Math.min(A.w - 12, A.h - 64, 520); this.G = { x: A.x + (A.w - s) / 2, y: A.y + 58 + (A.h - 58 - s) / 2, s }; this.B = PADS.map((_, i) => ({ x: this.G.x + i % 2 * (s / 2 + 4), y: this.G.y + (i >> 1) * (s / 2 + 4), w: s / 2 - 4, h: s / 2 - 4 })); }
-  flash(i, vol = 1) { this.lit[i] = now(); this.g.note(PN[i] + 2, { vol }); }
-  on(_, d) {
-    const g = this.g; if (d.k !== undefined) { this.k = d.k; this.at = d.at; this.i = 0; this.H = {}; this.st = 'see'; this.sh = -1; g.side = `${3 + d.k} notes`; } if (d.h !== undefined) { this.H[d.h] = d.ok; if (d.h !== g.id) g.sfx(d.ok ? 'pick' : 'bad', { vol: .25 }); }
-    if (d.r !== undefined) { this.V = d.v; g.lives.n = d.v[g.id] ?? 0; for (const i of g.ids) if (this.H[i] === undefined) this.H[i] = !d.bad.includes(i); if (d.bad.includes(g.id)) { if (this.st !== 'ko') { g.sfx('bad'); g.fx.shake(8); } } else if (this.st === 'ok') g.sfx('done', { vol: .5 }); this.st = 'end'; }
-  }
-  down(p) { if (this.st !== 'play' || this.g.outs.includes(this.g.id)) return; const i = this.B.findIndex(b => inRect(p, b, 5)); if (i < 0) return; const g = this.g; if (this.S[this.i] !== i) { this.st = 'ko'; this.lit[this.S[this.i]] = now() + 150; g.sfx('crash', { vol: .7 }); g.buzz('fall'); g.fx.shake(12); g.fx.text(p.x, p.y - 30, 'Raté', { size: 30, color: COL[1] }); g.send({ k: this.k, ok: 0 }); return; } this.flash(i); g.buzz('click'); g.fx.ring(this.B[i].x + this.B[i].w / 2, this.B[i].y + this.B[i].h / 2, this.B[i].w * .6, PADS[i]); if (++this.i >= 3 + this.k) { this.st = 'ok'; g.send({ k: this.k, ok: 1 }); g.fx.text(g.W / 2, this.G.y + this.G.s / 2, 'Juste', { size: 36 }); g.buzz('heavy'); } }
-  draw(c, dt, t) {
-    const { g, G } = this, gn = g.now(), n = 3 + Math.max(0, this.k), d = tempo(this.k) * 1000, h = now(); if (this.st === 'see') { const j = Math.floor((gn - this.at) / d); if (j !== this.sh && j >= 0) { this.sh = j; if (j < n) this.flash(this.S[j], .8); else this.st = 'play'; } }
-    const A = g.area, see = this.st === 'see', s = this.st === 'play' ? 'À toi' : see ? 'Écoute' : ''; text(c, s, g.W / 2, A.y + 16, 25, T.ink, { w: 800 }); const w = Math.min(15, (A.w - 40) / n), X = g.W / 2 - w * n / 2; for (let i = 0; i < n; i++) dot(c, X + (i + .5) * w, A.y + 41, w * .3, i < (see ? this.sh + 1 : this.i) ? T.ink : T.line);
-    this.B.forEach((b, i) => { const k = 1 - since(this.lit[i], 300), on = h >= this.lit[i] && k > 0, e = on ? ease.out(k) : 0, m = 3 + (1 - e) * 3; c.globalAlpha = this.st === 'play' || this.st === 'ok' ? .55 + .45 * e : .26 + .74 * e; box(c, b.x + m, b.y + m, b.w - 2 * m, b.h - 2 * m, G.s * .06, COL[PADS[i]]); if (e > 0) { c.globalAlpha = e * .35; box(c, b.x + m, b.y + m, b.w - 2 * m, b.h - 2 * m, G.s * .06, '#fff'); } c.globalAlpha = 1; });
-    const cx = G.x + G.s / 2, cy = G.y + G.s / 2, N = g.ids.length, r = G.s * .13; dot(c, cx, cy, r * 1.28, T.bg); g.ids.forEach((id, i) => { const a = -Math.PI / 2 + i * TAU / N, q = N > 1 ? r * .72 : 0, z = r * (N > 3 ? .46 : .6), x = cx + Math.cos(a) * q, y = cy + Math.sin(a) * q; block(c, x - z / 2, y - z / 2, z, SLOT[id], 1, this.V[id] > 0 ? this.H[id] === undefined ? .4 : 1 : .12); if (this.H[id] === false) { line(c, '#fff', 4, [x - z * .25, y - z * .25], [x + z * .25, y + z * .25]); line(c, '#fff', 4, [x + z * .25, y - z * .25], [x - z * .25, y + z * .25]); } });
   }
 }
 

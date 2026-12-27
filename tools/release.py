@@ -50,6 +50,16 @@ def write_version(name, code):
     rewrite(WEB / 'sw.js', (r'^const VERSION = .*$', f"const VERSION = '{name}', FILES = {json.dumps(files)};"))
 
 
+def news(name):
+    """L'entrée de cette version dans web/data/nouveautes.json : obligatoire, c'est ce que l'application montre après la mise à jour."""
+    path = WEB / 'data/nouveautes.json'
+    e = json.loads(path.read_text(encoding='utf-8'))[0]
+    if e['version'] != name or not (e['lignes'] or e.get('jeux')):
+        raise SystemExit(f'ARRET : ajoute la version {name} en tête de {path.relative_to(ROOT)}')
+    rewrite(path, (r'(?<="version": "' + re.escape(name) + r'", "date": ")[0-9-]+', time.strftime('%Y-%m-%d')))
+    return ' '.join(([f"{e['jeux']} nouveaux jeux, dont {', '.join(e['dont'])}."] if e.get('jeux') else []) + [l['texte'] + '.' for l in e['lignes']])
+
+
 def build():
     for f in WEB.rglob('*.js'):
         subprocess.run(['node', '--check', str(f)], check=True)
@@ -153,6 +163,8 @@ def main():
     old, code = read_version()
     parts = old.split('.')
     name = a.version or '.'.join(parts[:-1] + [str(int(parts[-1]) + 1)])
+    auto = news(name)
+    a.notes = a.notes or auto
     write_version(name, code + 1)
     try:
         build()

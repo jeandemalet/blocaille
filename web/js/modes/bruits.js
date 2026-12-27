@@ -1,4 +1,5 @@
 // Quel bruit ? Un téléphone fait un bruit, tout le monde écoute, le premier qui trouve marque.
+// Une question sur deux joue un tour : au ralenti, trois bruits à retenir, deux à la fois, combien de fois…
 import { T, COL, text } from '../core/theme.js';
 import { clamp } from '../core/util.js';
 import { bruit, play, hush } from '../core/audio.js';
@@ -133,21 +134,32 @@ epees|Deux épées|o|
 ascenseur|Un ascenseur|o|ding
 fax|Un fax|o|bip
 canardjouet|Un jouet qui couine|o|jouet`.split('\n').map(s => { const [f, name, fam, no] = s.split('|'); return { f, name, fam, no }; });
-const FX = ['Qu\'est-ce que c\'est ?', 'Au ralenti !', 'À l\'envers !'], RATE = [1, .62, 1];
-const make = (r, k) => { const a = r.sac(ALL, 0, 5), far = e => e !== a && (!a.no || e.no !== a.no), l = [], add = L => { for (const e of L) if (l.length < 3 && far(e) && l.every(o => o !== e && (!e.no || o.no !== e.no))) l.push(e); }; add(r.shuffle(ALL.filter(e => e.fam === a.fam)).slice(0, 5).filter((_, i) => i < 4)); if (l.length > 2 && r() < .5) l.pop(); add(r.shuffle([...ALL])); const o = r.shuffle([a, ...l]).map(e => e.name); return { f: a.f, o, k: o.indexOf(a.name), fx: k > 3 && r() < .26 ? 1 + r.int(2) : 0 }; };
+const PLAIN = 0, SLOW = 1, BACK = 2, FAST = 3, RANK = 4, MISS = 5, COUNT = 6, BOTH = 7, FX = ['Qu\'est-ce que c\'est ?', 'Au ralenti !', 'À l\'envers !', 'En accéléré !', '', 'Lequel n\'y était pas ?', 'Combien de fois ?', 'Deux bruits mêlés, trouve-en un'], RATE = [1, .62, 1, 1.75], BIT = 1.5, HEAR = 3 * BIT + .7, WHICH = ['premier', 'deuxième', 'dernier'];
+const title = (q, t) => (q.fx === RANK || q.fx === MISS) && t < HEAR ? 'Trois bruits, retiens-les' : q.fx === RANK ? `Lequel était le ${WHICH[q.w]} ?` : FX[q.fx];
+const make = (r, k) => { const a = r.sac(ALL, 0, 5), far = e => e !== a && (!a.no || e.no !== a.no), l = [], add = L => { for (const e of L) if (l.length < 3 && far(e) && l.every(o => o !== e && (!e.no || o.no !== e.no))) l.push(e); }; add(r.shuffle(ALL.filter(e => e.fam === a.fam)).slice(0, 5).filter((_, i) => i < 4)); if (l.length > 2 && r() < .5) l.pop(); add(r.shuffle([...ALL])); const fx = k > 1 && r() < .58 ? r.pick([SLOW, BACK, FAST, RANK, RANK, MISS, MISS, COUNT, BOTH, BOTH]) : PLAIN;
+  if (fx === COUNT) { const n = 3 + r.int(4), b = Math.max(2, n - r.int(4)); return { f: a.f, fx, l: Array(n).fill(a.f), gap: r.range(.42, .75), o: [0, 1, 2, 3].map(i => String(b + i)), k: n - b }; }
+  if (fx >= RANK) { const q4 = [a]; for (const e of r.shuffle([...ALL])) if (q4.length < 4 && q4.every(o => o !== e && o.fam + (o.no ?? '') !== e.fam + (e.no ?? '') && (!e.no || o.no !== e.no))) q4.push(e); const heard = r.shuffle(q4.slice(0, fx === BOTH ? 2 : 3)), o = r.shuffle([...q4]).map(e => e.name), w = r.int(3); return { f: heard[0].f, fx, w, l: heard.map(e => e.f), o, k: o.indexOf(fx === MISS ? q4[3].name : heard[fx === BOTH ? 0 : w].name), ...(fx === BOTH ? { k2: o.indexOf(heard[1].name) } : {}) }; }
+  const o = r.shuffle([a, ...l]).map(e => e.name); return { f: a.f, o, k: o.indexOf(a.name), fx }; };
 /** L'onde du bruit : une rangée de barres, celles déjà passées en couleur. */
 const wave = (c, peaks, u, h, live, t) => { const n = 32, w = 92 / n; for (let i = 0; i < n; i++) { const v = peaks ? Math.max(peaks[i * 2] ?? 0, peaks[i * 2 + 1] ?? 0) : .16 + Math.sin(t * 5 + i * .5) * .08, on = live && i / n < u, near = live ? Math.max(0, 1 - Math.abs(i / n - u) * 9) : 0, H = Math.max(2.4, v * h * .86 * (1 + near * .16)); box(c, 4 + i * w + w * .17, h / 2 - H / 2, w * .66, H, w * .33, on ? COL[[1, 7, 3, 5, 2, 6][Math.floor(i / n * 6)]] : T.dark ? '#3A4250' : '#C9CFD8'); } };
 class Bruit extends Ear {
-  tune(q) { hush(); this.e = null; this.lap = -1; return { len: 2.4, n: [], q }; }
+  tune(q) { hush(); this.e = null; this.pk = null; this.lap = -1; return { len: 2.4, n: [], q }; }
+  /** Les bruits à enchaîner ou à mêler : quand chacun part, et le dessin de l'ensemble. */
+  plan(q) {
+    const l = q.l.map(f => bruit(f)); if (l.some(e => !e)) return null; const step = q.fx === BOTH ? 0 : q.fx === COUNT ? q.gap : BIT, len = step ? step * (l.length - 1) + Math.min(l.at(-1).len, step + .3) : Math.max(...l.map(e => e.len)); this.s.n = l.map((e, i) => ({ e, at: i * step }));
+    if (q.fx !== COUNT) this.pk = Array.from({ length: 64 }, (_, j) => { const u = j / 64 * len; return Math.max(...this.s.n.map(({ e, at }) => { const v = u - at; return v < 0 || step && v > step * .93 || v > e.len ? 0 : e.peaks[Math.min(63, Math.floor(v / e.len * 64))]; })); }); return { len };
+  }
   hush() { hush(); this.lap = -1; }
   /** Le bruit repart à chaque tour, sur le seul téléphone qui joue. */
-  ring(u, t) { const { q } = this.s; if (!this.e) { this.e = bruit(q.f, q.fx === 2); if (!this.e) return; this.s.len = this.e.len / RATE[q.fx] + .5; this.from = performance.now(); return; } const lap = Math.floor(t / (this.s.len + 1.2)); if (lap !== this.lap) { this.lap = lap; if (this.here && this.g.live() && lap < 6) play(this.e, RATE[q.fx]); } }
+  ring(u, t) {
+    const { q } = this.s; if (q.l) { if (!this.e) { this.e = this.plan(q); if (!this.e) return; this.s.len = this.e.len + .5; this.from = performance.now(); this.i = 0; return; } const S = this.s, lap = Math.floor(t / (S.len + 1.2)); if (lap !== this.lap) { this.lap = lap; this.i = 0; } while (this.i < S.n.length && S.n[this.i].at <= u) { const x = S.n[this.i++]; if (this.here && this.g.live() && lap < 5 && u - x.at < .3) play(x.e, 1, q.fx === BOTH ? .8 : 1, q.fx === BOTH); } return; }
+    if (!this.e) { this.e = bruit(q.f, q.fx === 2); if (!this.e) return; this.s.len = this.e.len / RATE[q.fx] + .5; this.from = performance.now(); return; } const lap = Math.floor(t / (this.s.len + 1.2)); if (lap !== this.lap) { this.lap = lap; if (this.here && this.g.live() && lap < 6) play(this.e, RATE[q.fx]); } }
   close() { hush(); }
 }
 const G = {
-  id: 'bruits', name: 'Quel bruit ?', cat: 'culture', wide: true, gap: 2.4, max: 26, secs: 100, slow: 7.5, fast: 2.4, n: q => q.o.length, good: (q, a) => a === q.k, solve: q => q.k, hold: () => .9, lab, make, size: lie => lie ? [100, 60] : [100, 56],
-  rule: 'Écoute bien, et touche ce que tu entends avant les autres.', title: q => FX[q.fx], play: (c, q, t, v) => { const s = v.s, u = Math.max(0, (performance.now() - v.from) / 1000) % (s.len + 1.2) / Math.max(.1, s.len - .5); wave(c, v.e?.peaks, clamp(u, 0, 1), v.S.h, !!v.e, t); },
-  how: 'Bêtes, cuisine, rue, corps, outils : plus de cent bruits. Un seul téléphone joue, celui de l\'hôte ; le haut-parleur en haut à droite allume ou coupe le tien. Parfois le bruit passe au ralenti, ou à l\'envers. Une erreur te bloque un instant.',
+  id: 'bruits', name: 'Quel bruit ?', cat: 'culture', wide: true, gap: 2.4, max: 26, secs: 100, slow: 7.5, fast: 2.4, n: q => q.o.length, good: (q, a) => a === q.k || a === q.k2, solve: (q, r) => q.k2 !== undefined && r() < .5 ? q.k2 : q.k, hold: q => q.fx === RANK || q.fx === MISS ? HEAR : .9, lab, make, size: lie => lie ? [100, 60] : [100, 56],
+  rule: 'Écoute bien, et touche ce que tu entends avant les autres.', title, play: (c, q, t, v) => { const s = v.s, u = Math.max(0, (performance.now() - v.from) / 1000) % (s.len + 1.2) / Math.max(.1, s.len - .5); wave(c, q.l ? v.pk : v.e?.peaks, clamp(u, 0, 1), v.S.h, !!v.e, t); },
+  how: 'Bêtes, cuisine, rue, corps, outils : plus de cent bruits. Un seul téléphone joue, celui de l\'hôte ; le haut-parleur en haut à droite allume ou coupe le tien. Une question sur deux joue un tour : au ralenti, à l\'envers, deux bruits mêlés, un bruit à compter, ou trois à retenir avant de savoir ce qu\'on te demande. Une erreur te bloque un instant.',
   art: P('M2 9H6.500L12.5 4V20L6.5 15H2Z', 'K') + L('M15.8 8.800A4.6 4.6 0 0 1 15.8 15.2', 'R', 2.2) + L('M18.3 6A8.6 8.6 0 0 1 18.3 18', 'Y', 2.2) + L('M20.8 3.200A12.6 12.6 0 0 1 20.8 20.8', 'B', 2.2),
 };
 export const bruits = { ...vif(G), client: g => new Bruit(g, G) };

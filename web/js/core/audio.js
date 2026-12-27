@@ -33,11 +33,28 @@ export function bruit(name, back = false) {
   if (!ac) return null; const id = name + (back ? '<' : ''); if (noises.has(id)) return noises.get(id); noises.set(id, null); if (noises.size > 24) noises.delete(noises.keys().next().value);
   fetch(`sounds/bruits/${name}.mp3`).then(r => r.arrayBuffer()).then(b => ac.decodeAudioData(b)).then(b => { if (back) { const d = b.getChannelData(0); d.reverse(); } const d = b.getChannelData(0), n = 64, peaks = Array.from({ length: n }, (_, i) => { let m = 0; for (let j = Math.floor(i / n * d.length); j < (i + 1) / n * d.length; j += 7) m = Math.max(m, Math.abs(d[j])); return m; }), top = Math.max(.01, ...peaks); noises.set(id, { b, len: b.duration, peaks: peaks.map(v => v / top) }); }).catch(() => noises.delete(id)); return null;
 }
-let noise = null;
-export const hush = () => { try { noise?.stop(); } catch { } noise = null; };
-export function play(e, rate = 1, vol = 1) { hush(); if (!on || !ac || !e || ac.state !== 'running') return; const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = e.b; s.playbackRate.value = rate; g.gain.value = vol; s.connect(g); g.connect(out); s.start(); noise = s; }
+let playing = [];
+export const hush = () => { for (const s of playing) try { s.stop(); } catch { } playing = []; };
+/** over : par-dessus le bruit en cours, au lieu de le couper. */
+export function play(e, rate = 1, vol = 1, over = false) { if (!over) hush(); if (!on || !ac || !e || ac.state !== 'running') return; const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = e.b; s.playbackRate.value = rate; g.gain.value = vol; s.connect(g); g.connect(out); s.start(); playing.push(s); }
 const SCALE = [0, 2, 4, 7, 9];
 /** Note de marimba, k-ième degré de la gamme pentatonique. */
 export const note = (v, o = {}, k = Math.round(v) || 0) => sfx('note', { ...o, rate: 2 ** ((SCALE[((k % 5) + 5) % 5] + 12 * Math.floor(k / 5)) / 12) });
 export const chord = (k, n, vol = .8) => { for (let i = 0; i < n; i++) note(k + i, { vol, when: i * .055 + .0001 }); };
 export const audioState = () => ({ state: ac?.state, loaded: Object.keys(bank).length, all: NAMES.length });
+/** Une voix qui glisse, façon trombone : set(demi-tons depuis le do central, force de 0 à 1), puis stop(). */
+export function voice() {
+  let o = null; return {
+    set(n, v) {
+      if (!on || !ac || ac.state !== 'running') v = 0; if (!o) { if (!v) return; const a = ac.createOscillator(), b = ac.createOscillator(), f = ac.createBiquadFilter(), m = ac.createGain(), g = ac.createGain(); a.type = 'sawtooth'; b.type = 'square'; b.detune.value = 7; m.gain.value = .3; f.type = 'lowpass'; f.Q.value = 2.2; g.gain.value = 0; a.connect(f); b.connect(m); m.connect(f); f.connect(g); g.connect(out); const hz = 261.63 * 2 ** (n / 12); a.frequency.value = b.frequency.value = hz; f.frequency.value = hz * 1.5; a.start(); b.start(); o = { a, b, f, g }; }
+      const t = ac.currentTime, hz = 261.63 * 2 ** (n / 12); for (const e of [o.a, o.b]) e.frequency.setTargetAtTime(hz, t, .012); o.f.frequency.setTargetAtTime(v ? hz * 5.5 : hz * 1.5, t, v ? .05 : .03); o.g.gain.setTargetAtTime(v * .2, t, v ? .018 : .03);
+    },
+    stop() { if (!o) return; const e = o, t = ac.currentTime; o = null; e.g.gain.setTargetAtTime(0, t, .03); e.a.stop(t + .25); e.b.stop(t + .25); },
+  };
+}
+/** Un coup de tambour : la peau descend d'une note, avec un petit claquement. */
+export function drum(n = 0, vol = 1, when = 0) {
+  if (!on || !ac || ac.state !== 'running') return; const t = ac.currentTime + when, hz = 110 * 2 ** (n / 12), a = ac.createOscillator(), g = ac.createGain(), b = ac.createOscillator(), h = ac.createGain();
+  a.type = 'sine'; a.frequency.setValueAtTime(hz * 2.1, t); a.frequency.exponentialRampToValueAtTime(hz, t + .07); g.gain.setValueAtTime(vol * .72, t); g.gain.exponentialRampToValueAtTime(.001, t + .34); a.connect(g); g.connect(out); a.start(t); a.stop(t + .36);
+  b.type = 'triangle'; b.frequency.setValueAtTime(hz * 7, t); b.frequency.exponentialRampToValueAtTime(hz * 3, t + .03); h.gain.setValueAtTime(vol * .3, t); h.gain.exponentialRampToValueAtTime(.001, t + .06); b.connect(h); h.connect(out); b.start(t); b.stop(t + .07);
+}
