@@ -1,6 +1,6 @@
 # Blocaille
 
-276 petits jeux à jouer à plusieurs, côte à côte, chacun sur son téléphone. Une manche dure une minute environ. De 1 à 6 joueurs, et des robots pour compléter.
+286 petits jeux à jouer à plusieurs, côte à côte, chacun sur son téléphone. Une manche dure une minute environ. De 1 à 6 joueurs, et des robots pour compléter.
 
 ![Le salon, Serpents, Territoire et Trou noir](docs/apercu.png)
 
@@ -135,7 +135,7 @@ Apple n'ouvre pas le Bluetooth aux jeux du web : un iPhone passe donc toujours p
 </details>
 
 <details>
-<summary><b>Blocs</b>, 16 jeux. Des pièces à poser, à glisser, à casser. Chacun voit la grille des autres.</summary>
+<summary><b>Blocs</b>, 18 jeux. Des pièces à poser, à glisser, à casser. Chacun voit la grille des autres.</summary>
 
 | Jeu | Règle |
 | --- | --- |
@@ -149,12 +149,14 @@ Apple n'ouvre pas le Bluetooth aux jeux du web : un iPhone passe donc toujours p
 | Billes | Lâche des billes. Deux pareilles qui se touchent en font une plus grosse. |
 | Volée | Vise, lâche : toutes tes balles partent. Chaque choc retire un aux briques. |
 | Les piles | Pose les piles côte à côte. Les couleurs pareilles se rejoignent, et dix d'un coup s'envolent. |
-| Blocs | Mêmes pièces pour tous. Le plus de points gagne. Aussi : Attaque, Bombes, Dans le noir. |
+| Blocs | Pose tes pièces, finis des lignes. Un défi court pour tous : le premier le prend. Aussi : Attaque, Bombes, Dans le noir. |
 | Blocs partagés | Une seule grille pour tous. Tu vois les pièces des autres arriver : double-les. Aussi : Pioche, Passe-passe. |
 | Fusion | Glisse : deux blocs pareils n'en font qu'un. À 64, une pierre chez un autre. Aussi : Sprint, Sursis. |
+| Mainmise | Pose ton nombre contre le même : il double, et il est à toi. |
+| Évacuation | Glisse chaque bloc jusqu'à la porte de sa couleur. |
 | Cascade | Échange deux formes voisines pour en aligner trois. Quatre ou plus : une arme. |
 | Lance-cubes | Glisse pour viser, lâche pour lancer. Deux cubes pareils n'en font qu'un, qui vaut le double. |
-| Silhouette | Remplis la forme avec toutes les pièces. Le plus rapide prend le plus. |
+| Silhouette | Remplis la forme avec les pièces. Le plus rapide prend le plus. |
 
 </details>
 
@@ -256,11 +258,14 @@ Apple n'ouvre pas le Bluetooth aux jeux du web : un iPhone passe donc toujours p
 </details>
 
 <details>
-<summary><b>Coup d'œil</b>, 15 jeux. La même question à tous, puis les réponses côte à côte.</summary>
+<summary><b>Coup d'œil</b>, 18 jeux. La même question à tous, puis les réponses côte à côte.</summary>
 
 | Jeu | Règle |
 | --- | --- |
 | Croquis | L'un dessine, les autres cherchent le mot. Un seul essai. |
+| Avis de recherche | Regarde bien l'affiche, puis trouve ce visage dans la foule avant les autres. |
+| La différence | Deux images presque pareilles. Touche le seul détail qui change. |
+| Zoom arrière | Un dessin vu de beaucoup trop près. Il s'éloigne : reconnais-le le premier. |
 | D'un trait | Trace la forme d'un seul trait. La plus régulière gagne. |
 | Moitié-moitié | Coupe la forme en deux parts égales, d'un coup de doigt. |
 | Dans la tête | Le compteur se cache. Arrête-le pile au bon moment. |
@@ -279,7 +284,7 @@ Apple n'ouvre pas le Bluetooth aux jeux du web : un iPhone passe donc toujours p
 </details>
 
 <details>
-<summary><b>Entre nous</b>, 27 jeux. On se devine, on se trahit, et on choisit tous en secret.</summary>
+<summary><b>Entre nous</b>, 28 jeux. On se devine, on se trahit, et on choisit tous en secret.</summary>
 
 | Jeu | Règle |
 | --- | --- |
@@ -291,6 +296,7 @@ Apple n'ouvre pas le Bluetooth aux jeux du web : un iPhone passe donc toujours p
 | Le loup | Tonds les moutons dans le noir. L'un de vous les croque : au matin, trouvez qui. |
 | Qui de nous | Vote pour la personne que les autres vont choisir. |
 | Le chapeau | Glissez vos mots dans le chapeau, puis faites-les deviner : en parlant, d'un seul mot, en mimant. |
+| Le dico des menteurs | Un mot rare. Invente sa définition, puis trouve la vraie parmi celles des autres. |
 | L'imposteur | Tout le monde a le même mot, sauf un. Dites chacun un indice à voix haute, puis votez. |
 | Le faussaire | Un dessin à plusieurs, un trait chacun. L'un de vous ne sait pas ce qu'on dessine. |
 | Le téléphone dessiné | Dessine la phrase, le suivant écrit ce qu'il voit, le suivant le dessine. Puis on relit tout. |
@@ -314,7 +320,7 @@ Apple n'ouvre pas le Bluetooth aux jeux du web : un iPhone passe donc toujours p
 </details>
 
 <details>
-<summary><b>Culture</b>, 23 jeux. Des choses à savoir, et à dire avant les autres.</summary>
+<summary><b>Culture</b>, 26 jeux. Des choses à savoir, et à dire avant les autres.</summary>
 
 | Jeu | Règle |
 | --- | --- |
@@ -329,10 +335,13 @@ Apple n'ouvre pas le Bluetooth aux jeux du web : un iPhone passe donc toujours p
 | Le grand tour | Passe par toutes les villes et reviens au départ, par le chemin le plus court. |
 | La boussole | Une question de géographie, quatre réponses : la première juste marque. |
 | La frise | Un événement, une ligne du temps. Pose ton jeton à la bonne année. Aussi : Depuis 1850. |
+| L'un ou l'autre | Fromage ou village ? Envoie chaque carte du bon côté, le plus vite possible. |
+| Le mot du milieu | Pomme de … cuite. Trouve le mot qui va avec les deux, lettre après lettre. |
 | Qui suis-je ? | Quatre indices, du plus vague au plus clair. Réponds tôt pour gagner plus. |
 | À peu près | Personne ne sait vraiment. Tape un nombre : le plus proche marque. |
 | Les familles | Seize mots, quatre familles. Touche les quatre mots qui vont ensemble. |
 | Le mot mystère | Six essais pour trouver le mot. Rouge : bien placée. Rond jaune : ailleurs dans le mot. |
+| Qui a fait ça ? | Un livre, un tableau, une chanson, une invention. Trouve qui l'a fait. |
 | Avant, après | Deux événements. Touche celui qui est arrivé en premier. |
 | Plus ou moins | Le plus haut, le plus lourd, le plus peuplé : touche le bon des deux. |
 | Proverbes | Le début d'un proverbe ou d'une expression. Trouve la fin avant les autres. |
@@ -345,11 +354,12 @@ Apple n'ouvre pas le Bluetooth aux jeux du web : un iPhone passe donc toujours p
 </details>
 
 <details>
-<summary><b>Méninges</b>, 28 jeux. De la mémoire, de la logique et de la patience.</summary>
+<summary><b>Méninges</b>, 29 jeux. De la mémoire, de la logique et de la patience.</summary>
 
 | Jeu | Règle |
 | --- | --- |
 | Écho | Écoute, regarde, puis refais la mélodie. Elle s'allonge à chaque tour. |
+| Coin à coin | Tes pièces ne se touchent que par les coins. |
 | Les paires cachées | Retourne deux cartes. Pareilles, elles sont à toi. Regarde aussi celles des autres. |
 | Le schéma | Regarde le trait, puis refais-le de mémoire. |
 | Où était-il ? | Des blocs apparaissent puis s'effacent. Remets celui qu'on te donne à sa place. |

@@ -160,7 +160,7 @@ class App {
   startGame(m) {
     this.sheetOff(); this.finder.stop(); this.game?.close(); this.show('game', null); this.game = new Game(this, m); this.awake(); ui.querySelector('.card')?.remove();
     const r = this.client.room, md = byId(m.mode), lead = m.at - this.client.now(); store.set('played', [md.fam.id, ...store.get('played', []).filter(i => i !== md.fam.id)].slice(0, 8)); if (lead < 600) return;
-    const card = h('div.card', h('div', lead > 5000 ? h('span', demo(m.mode, 148, true)) : h('span', { html: icon(m.mode, md.fam.id) }), h('section', r?.cup && h('small' + (r.cup.gold ? '.gold' : ''), r.cup.tie ? 'Départage' : `${r.cup.exam ? 'Épreuve' : 'Jeu'} ${r.cup.i + 1} sur ${r.cup.n}` + (r.cup.gold ? ', points doublés' : '')), h('h2', md.name), md.label !== md.name && md.fam.at.length > 1 && h('h3', md.label), h('p', md.rule)))); ui.append(card); sfx('swish', { vol: .6 });
+    const card = h('div.card', h('div', lead > 5000 ? h('span', demo(m.mode, 148, true)) : h('span', { html: icon(m.mode, md.fam.id) }), h('section', r?.cup && h('small' + (r.cup.gold ? '.gold' : ''), r.cup.tie ? 'Départage' : `${r.cup.exam ? 'Épreuve' : 'Jeu'} ${r.cup.i + 1} sur ${r.cup.n}` + (r.cup.gold ? ', points doublés' : '')), h('h2', md.name), md.label !== md.name && md.fam.at.length > 1 && h('h3', md.label), h('p', md.rule), r?.cup?.x2?.length > 0 && h('div.daring', r.cup.x2.map(i => h('em', { style: `background:${colorOf(i)};color:${onColor(i)}` }, (r.players.find(p => p.id === i)?.name ?? '?') + ' ×2')))))); ui.append(card); sfx('swish', { vol: .6 });
     setTimeout(() => { card.classList.add('bye'); setTimeout(() => card.remove(), 220); }, Math.max(0, lead - 3150));
   }
   /** Cinq étoiles pour un jeu fini : un toucher suffit, et on peut changer d'avis. */
@@ -193,7 +193,7 @@ class App {
   results(m) {
     if (this.screen === 'end' && this.last?.n === m.n) return; if (this.game && m.n !== undefined && this.game.start.n !== m.n) { this.game.close(); this.game = null; }
     const mode = m.m ?? this.game?.start.mode ?? this.client.room.sel;
-    this.last = m; this.chosen = m.pick ? id => { m.pick.m = id; } : null; this.sheetOff(); const r = this.client.room, me = this.client.id, H = this.host, name = i => r.players.find(p => p.id === i)?.name ?? '?', cup = r.cup, fin = cup && m.last, exam = fin && m.apt;
+    this.last = m; this.doubled = null; this.chosen = m.pick ? id => { m.pick.m = id; } : null; this.sheetOff(); const r = this.client.room, me = this.client.id, H = this.host, name = i => r.players.find(p => p.id === i)?.name ?? '?', cup = r.cup, fin = cup && m.last, exam = fin && m.apt;
     let l = m.rank; if (fin) { l = r.players.filter(p => p.on).map(p => ({ id: p.id, score: p.pts, place: 0 })).sort((a, b) => b.score - a.score); l.forEach((e, i) => { e.place = i && e.score === l[i - 1].score ? l[i - 1].place : i + 1; }); }
     const owe = m.rank.some(e => e.id === me) && { n: m.n, m: mode, s: 0 }; if (owe) this.due = [owe, ...this.due.filter(e => !e.s && e.m !== mode)].slice(0, 4);
     // Record personnel : seulement là où le score se compare d'une manche à l'autre
@@ -205,7 +205,7 @@ class App {
     const title = l.length === 1 ? 'Terminé' : draw ? 'Égalité' : won ? (exam ? 'Tu finis en tête' : fin ? 'La coupe est pour toi' : 'Gagné') : `${name(top[0].id)} ` + (exam ? 'finit en tête' : 'gagne' + (fin ? ' la coupe' : ''));
     setTimeout(() => { sfx(won || l.length === 1 ? 'win' : 'lose'); buzz(won ? 'heavy' : 'click'); }, 250);
     const el = h('main.screen.end', h('div', fin && !exam && h('div', { html: icon('coupe'), style: 'width:110px;height:110px;margin:0 auto 14px' }), h('h1', title), (!fin || exam) && h('h3', exam ? ' ' : full(md)), medals),
-      h('div.rank', l.map((e, i) => line(e, l, i * 90, shot(e.id), better && was && e.id === me && h('em', 'Record'), exam && e.score > 0 && h('small', APTS[best(exam[e.id])][3]), h('i', fin ? pts(e.score) : md.last ? '' : say(md, e.score)), cup && !fin && h('small', '+' + e.pts)))),
+      h('div.rank', l.map((e, i) => line(e, l, i * 90, shot(e.id), better && was && e.id === me && h('em', 'Record'), exam && e.score > 0 && h('small', APTS[best(exam[e.id])][3]), h('i', fin ? pts(e.score) : md.last ? '' : say(md, e.score)), cup && !fin && h('small' + (e.x2 ? '.x2' : ''), '+' + e.pts)))),
       cup && !fin && h('div.dots', Array.from({ length: cup.n }, (_, i) => h('u' + (i <= cup.i ? '.on' : '')))),
       exam && h('div.portrait'), owe && !exam && this.stars(owe),
       H ? h('div.stack', cup ? btn(fin ? 'Retour au salon' : cup.exam ? 'Épreuve suivante' : 'Jeu suivant', () => fin ? H.lobby() : H.next(), '.ink') : [btn('Rejouer', () => H.next(), '.ink'), h('div.row', btn('Autre jeu', () => H.lobby()), btn('Au hasard', () => H.surprise(store.get('played', []))))]) : h('div.wait', cup && !fin ? 'La suite arrive' : 'À l\'hôte de choisir la suite'));
@@ -214,8 +214,8 @@ class App {
     // En coupe, le résultat du jeu laisse la place au total : chacun glisse à son rang
     if (cup && !fin) setTimeout(() => {
       if (this.screen !== 'end' || this.last !== m) return; const R = this.client.room.players, box = el.querySelector('.rank'), was = new Map([...box.children].map(e => [e.id, e.offsetTop])), left = cup.n - cup.i - 1;
-      const t = m.rank.map(e => ({ id: e.id, got: e.pts, score: R.find(p => p.id === e.id)?.pts ?? 0 })).sort((a, b) => b.score - a.score); t.forEach((e, i) => { e.place = i && e.score === t[i - 1].score ? t[i - 1].place : i + 1; }); const lead = t.filter(e => e.place === 1);
-      box.classList.add('still'); box.replaceChildren(...t.map(e => line(e, t, 0, null, h('i', pts(e.score)), h('small', '+' + e.got)))); el.querySelector('h1').textContent = lead.length > 1 ? 'Égalité' : name(lead[0].id) + ' en tête'; el.querySelector('h3').textContent = cup.tie ? 'Un jeu pour départager' : left > 1 ? `Encore ${left} ${cup.exam ? 'épreuves' : 'jeux'}` : cup.exam ? 'Encore une épreuve' : 'Encore un jeu'; sfx('swish', { vol: .5 }); if (m.pick) this.choice(el, m);
+      const t = m.rank.map(e => ({ id: e.id, got: e.pts, x2: e.x2, score: R.find(p => p.id === e.id)?.pts ?? 0 })).sort((a, b) => b.score - a.score); t.forEach((e, i) => { e.place = i && e.score === t[i - 1].score ? t[i - 1].place : i + 1; }); const lead = t.filter(e => e.place === 1);
+      box.classList.add('still'); box.replaceChildren(...t.map(e => line(e, t, 0, null, h('i', pts(e.score)), h('small' + (e.x2 ? '.x2' : ''), '+' + e.got)))); el.querySelector('h1').textContent = lead.length > 1 ? 'Égalité' : name(lead[0].id) + ' en tête'; el.querySelector('h3').textContent = cup.tie ? 'Un jeu pour départager' : left > 1 ? `Encore ${left} ${cup.exam ? 'épreuves' : 'jeux'}` : cup.exam ? 'Encore une épreuve' : 'Encore un jeu'; sfx('swish', { vol: .5 }); if (m.pick) this.choice(el, m); if (m.x2) this.twice(el, m);
       if (!matchMedia('(prefers-reduced-motion: reduce)').matches) for (const e of box.children) e.animate([{ transform: `translateY(${(was.get(e.id) ?? e.offsetTop) - e.offsetTop}px)` }, { transform: 'none' }], { duration: 560, easing: 'cubic-bezier(.3, 1.25, .4, 1)' });
     }, 2300);
   }
@@ -225,6 +225,13 @@ class App {
     const p = m.pick, me = p.id === this.client.id, name = this.client.room.players.find(x => x.id === p.id)?.name ?? '?', say = h('p', me ? 'À toi de choisir la suite' : `${name} choisit la suite`); say.style.setProperty('--c', colorOf(p.id));
     const l = p.l.map((id, i) => { const g = byId(id); return h('button.tile', { html: icon(id, g.fam.id), disabled: !me, style: `animation-delay:${i * 80}ms`, onclick: () => { if (p.m) return; sfx('pick'); buzz('click'); this.client.send({ t: 'pick', n: m.n, m: id }); } }, h('div', g.fam.name)); }), box = h('div.choice' + (me ? '.mine' : ''), say, l);
     this.chosen = id => { p.m = id; l.forEach((e, i) => { e.disabled = true; e.classList.toggle('on', p.l[i] === id); }); box.classList.add('done'); if (!me) sfx('pop', { vol: .6 }); }; if (p.m) this.chosen(p.m); el.querySelector('.dots').before(box);
+  }
+  /** Une fois par coupe : doubler ses points au jeu suivant. Tout le monde voit qui a osé. */
+  twice(el, m) {
+    const me = this.client.id, b = h('button.twice', { onclick: () => { const on = !m.x2.on.includes(me); sfx(on ? 'done' : 'tap', { vol: .7 }); buzz(on ? 'heavy' : 'tick'); this.client.send({ t: 'twice', n: m.n, on }); } }, h('b', '×2'), h('span'));
+    let seen = new Set(); const put = first => { const on = m.x2.on.includes(me), free = m.x2.free.includes(me); b.hidden = !on && !free; b.classList.toggle('on', on); b.ariaPressed = String(on); b.lastChild.textContent = on ? 'Prochain jeu doublé' : 'Doubler le prochain jeu';
+      for (const e of el.querySelectorAll('.rank > div')) { const i = +e.id.slice(1), yes = m.x2.on.includes(i); e.querySelector('em.x2')?.remove(); if (yes) { const k = h('em.x2', '×2'); if (seen.has(i)) k.style.animation = 'none'; e.querySelector('b').after(k); if (!first && !seen.has(i) && i !== me) sfx('warn', { vol: .5 }); } } seen = new Set(m.x2.on); };
+    this.doubled = () => { m.x2 = this.last.x2; put(); }; put(true); el.querySelector('.dots').before(b);
   }
   /** La fin du grand test : la figure de chacun, et toucher un nom montre la sienne. */
   portrait(el, exam, name) {
@@ -279,7 +286,7 @@ class App {
     c.on('room', () => this.voters?.());
     c.on('room', r => { const n = r.players.filter(p => p.on).length; if (this.count !== undefined && n > this.count) { sfx('join', { vol: .8 }); buzz('click'); } else if (this.count !== undefined && n < this.count) sfx('leave', { vol: .5 }); this.count = n; if (r.phase !== 'lobby') { this.sig = null; return; } const sig = JSON.stringify([r.sel, r.cupN, r.cupIn, r.players.map(p => [p.id, p.name, p.on, p.wins, p.vote, p.lv])]); if (sig !== this.sig || this.screen !== 'lobby') { this.sig = sig; this.lobby(); } else for (const p of r.players) { const s = ui.querySelector(`[data-ping="${p.id}"]`); if (s && p.rtt) s.textContent = p.rtt + ' ms'; } });
     c.on('start', m => { if (this.game?.start.n === m.n) return; this.startGame(m); });
-    c.on('end', m => { this.results(m); }); c.on('pick', m => { if (this.last?.n === m.n) this.chosen?.(m.m); });
+    c.on('end', m => { this.results(m); }); c.on('pick', m => { if (this.last?.n === m.n) this.chosen?.(m.m); }); c.on('twice', m => { if (this.last?.n === m.n) { this.last.x2 = m.x2; this.doubled?.(); } });
     c.on('cut', () => { ui.querySelector('.lost')?.remove(); const w = h('div.lost', 'Reconnexion'), name = c.room?.players.find(p => p.via === 'local')?.name; ui.append(w); this.finder.start(); setTimeout(() => { if (name) w.replaceChildren(h('p', 'On attend ' + name), h('small', 'La partie reprend dès son retour.'), btn('Quitter', () => this.quit(true))); }, 7000); }); c.on('back', () => { ui.querySelector('.lost')?.remove(); this.finder.stop(); });
     c.on('no', why => { this.quit(true); this.toast(WHY[why] ?? 'Partie terminée.'); });
   }

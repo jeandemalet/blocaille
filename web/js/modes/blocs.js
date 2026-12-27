@@ -1,39 +1,85 @@
-import { BlockView, blockBot, BlockSim, Board, SHAPES } from './blocks.js';
-import { T, COL, SLOT, block, text, rrect, BOMB } from '../core/theme.js';
+import { BlockView, blockBot, BlockSim, RareSim, Board, SHAPES } from './blocks.js';
+import { T, COL, SLOT, block, text, rrect, BOMB, onColor } from '../core/theme.js';
+import { chord } from '../core/audio.js';
 import { bestMove, piece } from '../core/pieces.js';
-import { rng, mix } from '../core/util.js';
+import { rng, mix, clamp, ease, deck } from '../core/util.js';
 
 const lerp = (a, b, k) => a + (b - a) * k;
 const every = (v, f) => { const d = v.draw; v.draw = function (c, dt, t) { f(t, dt); d.call(v, c); }; return v; };
 const middle = v => ({ x: v.x + v.cell * v.b.w / 2, y: v.y + v.cell * v.b.h / 2 });
 
-/* ---------- Course ---------- */
+/* ---------- Course ----------
+ * Chacun sa grille, le même départ et les mêmes pièces pour tous. Un défi commun court toujours : le premier qui le réussit le prend. */
+const row1 = e => e.rows.length, col1 = e => e.cols.length, far = l => l.some(v => v === 0 || v === 7), mid2 = l => l.some(v => v === 3 || v === 4);
+/** Les défis : ce qu'il faut faire, et les cases allumées de son petit dessin de quatre sur quatre. */
+const DARES = [
+  ['Deux lignes d\'un coup', e => e.n > 1, '....####....####'], ['Une colonne', e => col1(e) > 0, '.#...#...#...#..'], ['Une ligne couchée', e => row1(e) > 0, '....####........'], ['Une ligne et une colonne', e => row1(e) && col1(e), '.#..####.#...#..'],
+  ['Une ligne au bord', e => far(e.rows) || far(e.cols), '####............'], ['Une ligne au milieu', e => mid2(e.rows) || mid2(e.cols), '....####........'], ['Trois lignes à la suite', e => e.combo > 2, '#...##..###.####'], ['Un bloc rare', e => e.rare.length > 0, '.....#..........', 1],
+  ['Deux colonnes d\'un coup', e => col1(e) > 1, '#.#.#.#.#.#.#.#.'], ['Quatre lignes à la suite', e => e.combo > 3, '#...##..###.####'],
+];
+const PRIME = [40, 50, 60, 70, 80, 90], RUSH = 15;
+/** Les défis d'une manche, tirés au sac : deux faciles, puis de plus en plus durs. */
+const dares = seed => { const l = deck(seed, DARES.length, 6, 7730).reverse(), hard = i => [0, 3, 6, 8, 9].includes(i) ? 1 : 0; return [...l.slice(0, 6).sort((a, b) => hard(a) - hard(b)), ...l.slice(6)]; };
 export const course = {
-  id: 'course', name: 'Course', rule: 'Mêmes pièces pour tous. Le plus de points gagne.', secs: 90, mini: [8, 8],
-  client(g) {
-    const sim = new BlockSim(g.seed);
-    const v = new BlockView(g, {
-      sim, placed(r) { const p = v.mid(r.put); g.score(sim.score); g.gain(r.gain, p.x, p.y); g.snap(sim.b.str()); },
-      stuck() { g.fx.text(middle(v).x, middle(v).y, 'Bloqué', { size: 38, dur: 1.6 }); v.wreck(sim.reset()); g.snap(sim.b.str()); },
-    });
-    return v;
+  id: 'course', name: 'Course', rule: 'Pose tes pièces, finis des lignes. Un défi court pour tous : le premier le prend.', secs: 90, mini: [8, 8], aim: true, trio: true,
+  how: 'Même départ et mêmes pièces pour tous, mais jamais les mêmes d\'une partie à l\'autre. Le défi du haut va au premier qui le réussit, et la prime monte. Les blocs noirs agissent quand leur ligne part : l\'étoile double les points, la bombe souffle autour, l\'éclair envoie quatre pierres à un autre. Les quinze dernières secondes comptent double.',
+  server(s) {
+    const l = dares(s.seed); let n = -1, open = false, next = 1.5, till = 0;
+    return { on(id, d) { if (d.w !== n || !open) return; open = false; next = s.t() + 1.6; s.all({ won: id, n }); }, tick(t) { if (open && t > till) { open = false; next = t + .4; s.all({ won: -1, n }); } if (!open && t > next && t < s.secs - 5) { n++; open = true; till = t + 24; s.all({ n, k: l[n % l.length], v: PRIME[Math.min(n, 5)] }); } } };
   },
-  bot: b => blockBot(b),
-};
-
-/* ---------- Dans le noir ---------- */
-export const noir = {
-  id: 'noir', name: 'Dans le noir', rule: 'Les blocs posés disparaissent. Souviens-toi où ils sont.', secs: 80, mini: [8, 8],
   client(g) {
-    const sim = new BlockSim(g.seed); let lost = 0; const show = ms => v.seen.fill(performance.now() + ms), pts = () => g.score(Math.max(0, sim.score - lost));
+    const sim = new RareSim(g.seed); let dare = null, taken = null, rush = false;
+    const pts = () => { g.score(sim.score); g.snap(sim.b.str()); };
     const v = new BlockView(g, {
-      sim, dark: true, placed(r) { const p = v.mid(r.put); pts(); g.gain(r.gain, p.x, p.y); if (r.n) show(200); g.snap(sim.b.str()); },
-      stuck() { g.fx.text(middle(v).x, middle(v).y, 'Bloqué', { size: 38, dur: 1.6 }); v.wreck(sim.reset()); g.snap(sim.b.str()); },
+      sim, top: 40, placed(r) {
+        const p = v.mid(r.put); g.gain(r.gain, p.x, p.y); pts(); for (const e of r.rare) spark(g, v, e, 4); if (dare && !dare.sent && DARES[dare.k][1](r)) { dare.sent = true; g.send({ w: dare.n }); }
+      },
+      stuck() { g.fx.text(middle(v).x, middle(v).y, 'Bloqué', { size: 38, dur: 1.6 }); v.wreck(sim.reset(), 1.8); pts(); },
+      over(c, now) {
+        const h = 32, w = Math.min(v.cell * 8 + 12, 420), x = v.x + v.cell * 4 - w / 2, y = v.y - 6 - h - 7; if (taken) { const u = clamp((now - taken.t) / 160, 0, 1), id = taken.id; c.fillStyle = COL[SLOT[id]]; rrect(c, x + w * (1 - u) / 2, y, w * u, h, 10); c.fill(); if (u === 1) text(c, `${id === g.id ? 'À toi' : g.name(id)}  +${taken.v}`, x + w / 2, y + h / 2 + 1, 16, onColor(id), { w: 800, max: w - 20 }); if (now - taken.t > 1500) taken = null; return; }
+        if (!dare) { if (sim.fam && g.t() < 2) { c.fillStyle = T.ink; rrect(c, x, y, w, h, 10); c.fill(); text(c, sim.fam[0], x + w / 2, y + h / 2 + 1, 16, T.bg, { w: 700 }); } return; } const k = ease.out(clamp((now - dare.t) / 260, 0, 1)), D = DARES[dare.k]; c.save(); c.globalAlpha = k; c.translate((1 - k) * 26, 0); c.fillStyle = T.panel; rrect(c, x, y, w, h, 10); c.fill(); const q = 5.5; for (let i = 0; i < 16; i++) { c.fillStyle = D[2][i] === '#' ? D[3] ? T.ink : COL[SLOT[g.id]] : T.cell; rrect(c, x + 6 + i % 4 * q, y + 5 + (i >> 2) * q, q - .8, q - .8, 1.2); c.fill(); } text(c, D[0], x + 36, y + h / 2 + 1, 15, T.ink, { w: 700, al: 'left', max: w - 100 }); text(c, '+' + dare.v * (rush ? 2 : 1), x + w - 10, y + h / 2 + 1, 17, T.ink, { w: 800, al: 'right' }); c.restore();
+      },
     });
+    v.on = (f, d) => {
+      if (d.a) return pelt(g, v, sim, d.a, f); if (d.k !== undefined) { dare = { ...d, t: performance.now() }; g.sfx('join', { vol: .35 }); return; }
+      if (d.won === undefined || dare?.n !== d.n) return; if (d.won < 0) { dare = null; return; } const val = dare.v * (rush ? 2 : 1); taken = { id: d.won, v: val, t: performance.now() }; dare = null; if (d.won === g.id) { sim.score += val; pts(); chord(5, 4, .8); g.buzz('heavy'); g.fx.ring(v.x + v.cell * 4, v.y - 24, 90, SLOT[g.id]); } else g.sfx('steal', { vol: .5 });
+    };
+    return every(v, t => { if (!rush && t > g.secs - RUSH && g.live()) { rush = true; sim.k = 2; g.side = 'Points doublés'; g.fx.text(middle(v).x, middle(v).y, 'Tout compte double', { size: 30, dur: 1.6 }); g.sfx('warn', { vol: .6 }); g.buzz('twice'); } });
+  },
+  bot(b) {
+    const sim = new RareSim(b.seed); let dare = null, k = b.id; return blockBot(b, {
+      sim, played(r) { for (const e of r.rare) if (e.k === 'choc') { const l = b.foes(); if (l.length) b.to(l[k++ % l.length], { a: 4 }); } if (dare && DARES[dare.k][1](r)) b.send({ w: dare.n }); }, tick(t) { if (t > b.secs - RUSH) sim.k = 2; }, bonus: f => { const e = f.n ? sim.guess(f) : null; return e ? (dare && DARES[dare.k][1](e) ? 60 : 0) * b.level + e.rare.length * 25 * b.level : 0; },
+      on(f, d) { if (d.a) { sim.stones(d.a, b.rng); b.snap(sim.b.str()); } if (d.k !== undefined) dare = d; if (d.won !== undefined && dare?.n === d.n) { if (d.won === b.id) { sim.score += dare.v * sim.k; b.score(sim.score); } dare = null; } },
+    });
+  },
+};
+/** Un bloc rare vient de partir : son effet, et l'éclair qui vise un autre. */
+const spark = (g, v, { k, i }, n) => {
+  const p = v.at(i), x = p.x + v.cell / 2, y = p.y + v.cell / 2; if (k === 'or') { g.fx.text(x, y - 20, 'x2', { size: 34, color: COL[3] }); g.fx.burst(x, y, 3, 14, 280, 9); g.sfx('zap', { vol: .5, rate: 1.4 }); } if (k === 'feu') { g.fx.ring(x, y, v.cell * 2, 1); g.fx.burst(x, y, 1, 16, 340, 10); g.fx.shake(14); g.sfx('boom', { vol: .6 }); g.buzz('fall'); }
+  if (k === 'choc') { const to = g.foe(); g.sfx('zap', { vol: .7 }); if (to != null) { g.to(to, { a: n }); const e = g.foeAt(to); g.fx.fly(x, y, e.x, e.y, 8, n); } }
+};
+/** Des pierres arrivent dans ma grille. */
+const pelt = (g, v, sim, n, f) => { const l = sim.stones(n, g.rng); if (!l.length) return; v.land(l); const p = g.foeAt(f), m = v.mid(l); g.fx.fly(p.x, p.y, m.x, m.y, 8, n); g.sfx('hit'); g.fx.shake(4 + l.length); g.buzz('heavy'); g.snap(sim.b.str()); if (v.drag) { v.drag.to = null; v.aim(); } if (performance.now() > v.frozen) v.check(); };
+
+/* ---------- Dans le noir ----------
+ * Un dessin à retenir, puis la nuit. Chaque ligne pose chez un autre une pierre qu'il ne voit qu'un instant. */
+export const noir = {
+  id: 'noir', name: 'Dans le noir', rule: 'Les blocs posés disparaissent. Souviens-toi où ils sont.', secs: 80, mini: [8, 8], aim: true,
+  how: 'Retiens le dessin de départ pendant le décompte : il s\'efface, mais il reste là. Poser sur un bloc caché coûte cinq points et montre la grille un instant. Chaque ligne envoie une pierre à un autre, qui ne la voit qu\'en la recevant. L\'œil montre tout pendant trois secondes, l\'éclair envoie quatre pierres.',
+  client(g) {
+    const sim = new RareSim(g.seed, { kinds: ['oeil', 'choc', 'oeil', 'or'], often: .55, max: 20 }); let lost = 0; const show = ms => v.seen.fill(performance.now() + ms), pts = () => { g.score(Math.max(0, sim.score - lost)); g.snap(sim.b.str()); };
+    const v = new BlockView(g, {
+      sim, dark: true, placed(r) {
+        const p = v.mid(r.put); pts(); g.gain(r.gain, p.x, p.y); if (r.n) show(200); for (const e of r.rare) { if (e.k === 'oeil') { show(3000); g.sfx('zap', { vol: .5, rate: .8 }); const m = middle(v); g.fx.ring(m.x, m.y, v.cell * 5, 3); } else spark(g, v, e, 4); }
+        if (r.n) { const to = g.foe(); if (to != null) { g.to(to, { a: Math.min(3, r.n) }); const e = g.foeAt(to); g.fx.fly(p.x, p.y, e.x, e.y, 8, r.n); } }
+      },
+      stuck() { g.fx.text(middle(v).x, middle(v).y, 'Bloqué', { size: 38, dur: 1.6 }); v.wreck(sim.reset()); pts(); },
+    });
+    show(Math.max(0, -g.t()) * 1000 + 1200); v.on = (f, d) => { if (d.a) pelt(g, v, sim, d.a, f); };
     v.missed = () => { lost += 5; show(500); g.sfx('bad'); g.buzz('twice'); g.fx.shake(8); const m = middle(v); g.gain(-5, m.x, m.y, { color: COL[1], size: 34 }); pts(); };
     return v;
   },
-  bot: b => blockBot(b, { pace: 1.35 }),
+  bot(b) { const sim = new RareSim(b.seed, { kinds: ['oeil', 'choc', 'oeil', 'or'], often: .55, max: 20 }); let k = b.id; return blockBot(b, { sim, pace: 1.35, played(r) { const l = b.foes(), n = Math.min(3, r.n) + r.rare.filter(e => e.k === 'choc').length * 4; if (n && l.length) b.to(l[k++ % l.length], { a: n }); }, on(f, d) { if (d.a) { sim.stones(d.a, b.rng); b.snap(sim.b.str()); } } }); },
 };
 
 /* ---------- Attaque ---------- */

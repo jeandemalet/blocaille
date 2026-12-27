@@ -40,6 +40,7 @@ export class Host extends Emitter {
     else if (m.t === 'name') { p.name = clean(m.name); this.sync(); }
     else if (m.t === 'note') this.note(p, m);
     else if (m.t === 'pick') this.pick(p, m);
+    else if (m.t === 'twice') this.twice(p, m);
     else if (m.t === 'rtt') p.rtt = Math.round(+m.v) || 0;
     else if (m.t === 'bye') this.drop(p.id);
   }
@@ -58,6 +59,13 @@ export class Host extends Emitter {
     const o = this.phase === 'end' && this.cup && this.end.pick; if (!o || m.n !== this.end.n || o.id !== p.id || o.m || !o.l.includes(m.m)) return;
     o.m = this.cup.modes[this.cup.i + 1] = m.m; this.all({ t: 'pick', n: m.n, m: m.m });
   }
+  /** Une fois par coupe, chacun peut doubler ses points au jeu suivant ; il change d'avis tant que ce jeu n'a pas commencé. */
+  twice(p, m) {
+    const C = this.cup; if (this.phase !== 'end' || !C || !this.end.x2 || m.n !== this.end.n) return; const was = C.twice[p.id], to = C.i + 1; if (was !== undefined && was !== to) return;
+    if (m.on) C.twice[p.id] = to; else delete C.twice[p.id]; this.end.x2 = this.doubles(); this.all({ t: 'twice', n: m.n, x2: this.end.x2 });
+  }
+  /** Qui double au prochain jeu, et qui a encore son double en main. */
+  doubles() { const C = this.cup, l = this.players.filter(p => p.on || p.bot).map(p => p.id); return { on: l.filter(i => C.twice[i] === C.i + 1), free: l.filter(i => C.twice[i] === undefined) }; }
   /** Tous ceux qui sont là ont donné leur note. */
   noted() { return this.players.every(p => p.bot || !p.on || p.noted || !this.end?.rank.some(e => e.id === p.id)); }
   hello(link, l, m) {
@@ -91,7 +99,7 @@ export class Host extends Emitter {
   tell(p, o) { p.link?.send(JSON.stringify(o)); }
   all(o, but = -1) { const s = JSON.stringify(o); for (const p of this.players) if (p.link && p.id !== but) p.link.send(s); }
   sync() {
-    this.all({ t: 'room', code: this.code, solo: this.solo, phase: this.phase, sel: this.sel, cupN: this.cupN, cupIn: this.cupIn, cup: this.cup && { i: this.cup.i, n: this.cup.modes.length, tie: !!this.cup.only, exam: !!this.cup.exam, gold: this.cup.i === this.cup.gold }, players: this.players.map(p => ({ id: p.id, name: p.name, bot: !!p.bot, lv: p.lv ?? 1, on: !!p.on || !!p.bot, wins: p.wins, pts: p.pts, vote: p.vote ?? null, noted: !!p.noted, via: p.via, rtt: p.rtt ?? 0 })) });
+    this.all({ t: 'room', code: this.code, solo: this.solo, phase: this.phase, sel: this.sel, cupN: this.cupN, cupIn: this.cupIn, cup: this.cup && { i: this.cup.i, n: this.cup.modes.length, tie: !!this.cup.only, exam: !!this.cup.exam, gold: this.cup.i === this.cup.gold, x2: Object.keys(this.cup.twice).map(Number).filter(i => this.cup.twice[i] === this.cup.i) }, players: this.players.map(p => ({ id: p.id, name: p.name, bot: !!p.bot, lv: p.lv ?? 1, on: !!p.on || !!p.bot, wins: p.wins, pts: p.pts, vote: p.vote ?? null, noted: !!p.noted, via: p.via, rtt: p.rtt ?? 0 })) });
     this.emit('room');
   }
   // Commandes de l'hôte
@@ -105,7 +113,7 @@ export class Host extends Emitter {
   play() {
     if (this.round) return;
     const exam = !this.cupN && byId(this.sel).series;
-    if (this.cupN || exam) { for (const p of [...this.players, ...this.past.values()]) p.pts = 0; this.cup = { i: 0, exam, got: {}, modes: exam ? papers(rng(newSeed()), exam, MODES) : this.draw() }; if (!exam && this.cupN > 2) this.cup.gold = 1 + Math.random() * (this.cupN - 1) | 0; // un jeu de la coupe compte double, on l'apprend en y arrivant
+    if (this.cupN || exam) { for (const p of [...this.players, ...this.past.values()]) p.pts = 0; this.cup = { i: 0, exam, got: {}, twice: {}, modes: exam ? papers(rng(newSeed()), exam, MODES) : this.draw() }; if (!exam && this.cupN > 2) this.cup.gold = 1 + Math.random() * (this.cupN - 1) | 0; // un jeu de la coupe compte double, on l'apprend en y arrivant
       this.launch(this.cup.modes[0]); }
     else { this.cup = null; this.launch(this.sel); }
   }
@@ -123,14 +131,15 @@ export class Host extends Emitter {
     const mode = this.round?.mode.id, seed = this.round?.seed; this.round = null; this.phase = 'end'; let last = false;
     if (this.cup) {
       if (this.cup.exam) for (const e of end) { const m = byId(mode); e.pts = grade(m, e.score, seed); ((this.cup.got[e.id] ??= {})[m.apt] ??= []).push(e.pts); } // une épreuve vaut 100 points, quel que soit le rang
-      if (this.cup.i === this.cup.gold) for (const e of end) e.pts *= 2;
+      if (this.cup.i === this.cup.gold) for (const e of end) e.pts *= 2; for (const e of end) if (this.cup.twice[e.id] === this.cup.i) { e.pts *= 2; e.x2 = 1; }
       for (const e of end) { const p = this.players.find(p => p.id === e.id); if (p) p.pts += e.pts; }
       last = this.cup.i >= this.cup.modes.length - 1; const top = Math.max(...this.players.map(p => p.pts)), tie = this.players.filter(p => p.pts === top && (p.on || p.bot));
       if (last && !this.cup.exam && !this.cup.only && tie.length > 1 && tie.some(p => !p.bot)) { this.cup.only = tie.map(p => p.id); this.cup.modes.push(this.draw(1, tie.length)[0]); last = false; } // à égalité en tête, un dernier jeu entre eux
     }
     else for (const e of end) { const p = this.players.find(p => p.id === e.id); if (p && e.place === 1 && end.length > 1 && !end.every(x => x.place === 1)) p.wins++; }
+    const C = this.cup, more = C && !last && !C.exam && !C.only; if (more) for (const p of this.players) if (p.bot && C.twice[p.id] === undefined && Math.random() < 1 / (C.modes.length - C.i)) C.twice[p.id] = C.i + 1; // un robot joue son double un jour ou l'autre
     this.done.set(this.rounds, { m: mode, who: end.map(e => this.players.find(p => p.id === e.id)?.pid) }); if (this.done.size > 20) this.done.delete(this.done.keys().next().value);
-    this.sync(); this.all(this.end = { t: 'end', n: this.rounds, m: mode, rank: end, last, wait: this.cup && !last ? 7000 : 0, pick: this.cup && !last ? this.offer(end) : null, ...last && this.cup.exam && { apt: Object.fromEntries(Object.entries(this.cup.got).map(([i, g]) => [i, means(g)])) } }); // les points d'abord : le classement de la coupe les lit
+    this.sync(); this.all(this.end = { t: 'end', n: this.rounds, m: mode, rank: end, last, wait: this.cup && !last ? 7000 : 0, pick: this.cup && !last ? this.offer(end) : null, ...more && { x2: this.doubles() }, ...last && this.cup.exam && { apt: Object.fromEntries(Object.entries(this.cup.got).map(([i, g]) => [i, means(g)])) } }); // les points d'abord : le classement de la coupe les lit
     if (this.cup && !last) { let k = 0; const go = () => this.noted() && !(this.end.pick && !this.end.pick.m) || ++k > 8 ? this.next() : this.auto = setTimeout(go, 1000); this.auto = setTimeout(go, 7000); } // la suite attend un peu les notes et le choix
   }
   /** Un autre jeu sans repasser par le salon : jamais un des derniers joués ; à trois, une fois sur deux un jeu fait pour trois. */

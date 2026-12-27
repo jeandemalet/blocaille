@@ -21,7 +21,7 @@ with sync_playwright() as p:
     # La manche finit pendant une coupure, puis quelqu'un arrive devant le classement, en partie simple et en coupe
     for cup in (0, 3):
         A.evaluate("k=>{app.sheetOff();app.host.select('soleil');if(k)app.host.setCup(k);app.host.play()}", cup); B.wait_for_function("app.game&&app.game.t()>.5", timeout=20000)
-        B.evaluate("(()=>{const again=app.client.again; app.client.again=async()=>{await new Promise(r=>setTimeout(r,3500));app.client.again=again;return again()}; app.client.cut()})()"); A.evaluate("app.host.round.close(0)"); A.wait_for_function("app.screen==='end'", timeout=9000)
+        B.evaluate("(()=>{const again=app.client.again; app.client.again=async()=>{await new Promise(r=>setTimeout(r,3500));app.client.again=again;return again()}; app.client.cut()})()"); A.evaluate("app.host.round.close(0)"); A.wait_for_function("app.screen==='end'", timeout=9000); A.evaluate("clearTimeout(app.host.auto)") # sinon la coupe passe à la suite pendant l'arrivée
         try: B.wait_for_function("app.screen==='end'", timeout=12000)
         except Exception: errors.append('resté dans la manche finie')
         n = B.evaluate("document.querySelectorAll('.screen').length"); B.evaluate("app.client.cut()"); B.wait_for_function("app.client?.state==='on'&&app.client.id>=0", timeout=25000); B.wait_for_timeout(300)
