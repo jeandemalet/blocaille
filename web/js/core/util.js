@@ -47,3 +47,6 @@ export class Emitter {
 
 export const inRect = (p, r, m = 0) => p.x >= r.x - m && p.x <= r.x + r.w + m && p.y >= r.y - m && p.y <= r.y + r.h + m;
 export const plural = (n, a, b = a + 's') => `${n} ${Math.abs(n) > 1 ? b : a}`;
+/** Ce que vaut la i-ième question de n : une dorée, tirée au sort et jamais dans les deux premières, vaut triple ; la dernière vaut double. */
+export const prime = (seed, n, i) => i === 2 + rng(mix(seed, 7700)).int(n - 3) ? 3 : i === n - 1 ? 2 : 1;
+export const primeSay = (seed, n, i) => ['', `${i + 1} sur ${n}`, 'Compte double', 'Compte triple'][prime(seed, n, i)];

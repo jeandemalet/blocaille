@@ -21,7 +21,7 @@ export const turns = G => ({
   server(s) {
     const n = G.n ?? 5; let k = -1, q, got = {}, open = false, until = 0;
     const ask = () => { if (++k >= n) return s.end(.5); q = G.make(draw(s.seed, SALT, k), k); got = {}; open = true; until = s.t() + (G.time ?? 12) + (G.wait?.(q) ?? 0) + .8; s.all({ k }); };
-    const show = () => { open = false; const p = {}; for (const i of s.ids) { p[i] = pts(G, q, got[i]); s.add(i, p[i]); } s.all({ k, r: got, p }); s.after(G.show ?? SHOW, ask); };
+    const show = () => { open = false; const p = {}, two = k === n - 1 ? 2 : 1; for (const i of s.ids) { p[i] = pts(G, q, got[i]) * two; s.add(i, p[i]); } s.all({ k, r: got, p }); s.after(G.show ?? SHOW, ask); };
     return { tick(t) { if (k < 0) ask(); else if (open && (t > until || s.alive().every(i => got[i] !== undefined))) show(); }, on(id, d) { if (open && d.k === k && d.a !== undefined && got[id] === undefined) { got[id] = d.a; s.all({ k, h: id }); } } };
   },
   bot(b) {
@@ -38,7 +38,7 @@ export class Turns {
     const g = this.g, n = performance.now(); if (f !== -1 || d.k === undefined) return;
     if (d.h !== undefined) { if (d.k === this.k) { this.hop[d.h] = n; if (d.h !== g.id) g.sfx('pick', { vol: .35 }); } return; }
     if (d.r) { this.phase = 'show'; this.r = d.r; this.p = d.p; this.ts = n; this.rang = 0; this.rank = [...g.ids].sort((a, b) => d.p[b] - d.p[a]); g.sfx('swish'); if (g.area) this.layout(); return; }
-    this.k = d.k; this.q = this.G.make(draw(g.seed, SALT, d.k), d.k); this.t = n; this.phase = 'play'; this.hop = {}; this.st = {}; this.a = this.G.start?.(this.q); g.side = `${d.k + 1} sur ${this.G.n ?? 5}`; g.sfx('swish', { vol: .4 }); if (g.area) this.layout();
+    this.k = d.k; this.q = this.G.make(draw(g.seed, SALT, d.k), d.k); this.t = n; this.phase = 'play'; this.hop = {}; this.st = {}; this.a = this.G.start?.(this.q); this.two = d.k + 1 === (this.G.n ?? 5) ? 2 : 1; g.side = this.two > 1 ? 'Compte double' : `${d.k + 1} sur ${this.G.n ?? 5}`; g.sfx('swish', { vol: .4 }); if (g.area) this.layout();
   }
   layout() {
     const A = this.g.area, lie = A.w > A.h * 1.15, top = 46; let R = { x: A.x + 14, y: A.y + top + 14, w: A.w - 28, h: A.h - top - 14 - 34 }; this.R = { ...R, h: R.h + 34 }; this.okB = null;
@@ -71,7 +71,7 @@ export class Turns {
       const r = i / cols | 0, inRow = r === rows - 1 ? N - r * cols : cols, x = R.x + (R.w - inRow * (s + 12) + 12) / 2 + i % cols * (s + 12), y = y0 + r * (s + foot + 12), k = ease.back(clamp((a - i * .06) / .3, 0, 1)), go = clamp((a - .35 - i * .06) / .9, 0, 1), end = a > 1.35 + i * .06, win = end && top > 0 && this.p[id] === top, v = Math.round(this.p[id] * clamp((a - .5 - i * .06) / .85, 0, 1)); if (k <= 0) return;
       c.save(); c.translate(x + s / 2, y + s / 2); c.scale(k, k); c.translate(-s / 2, -s / 2); if (win) box(c, -4, -4, s + 8, s + 8, 15, COL[SLOT[id]]); box(c, 0, 0, s, s, 12, T.panel); c.save(); c.beginPath(); c.roundRect(0, 0, s, s, 12); c.clip(); c.scale(s / 100, s / 100); const A = this.r[id]; if (A === undefined) text(c, 'Rien', 50, 51, 15, T.sub, { w: 600 }); else G.plate(c, q, A, ease.io(go), SLOT[id]); c.restore(); c.restore();
       const Y = y + s + foot / 2 + 2; block(c, x + 2, Y - m / 2, m, SLOT[id]); text(c, id === g.id ? 'Toi' : g.name(id), x + m + 9, Y + 1, m * .72, T.sub, { al: 'left', w: 600, max: s - m - 9 - m * 2.1 }); text(c, String(v), x + s - 2, Y + 1, m * (win ? 1.32 : 1.15), T.ink, { al: 'right', w: 800 });
-      if (id === g.id && end && !this.rang) { this.rang = 1; const p = this.p[id]; if (p) { g.note(Math.round(p / 100 * 12)); if (win && N > 1) { g.note(Math.round(p / 100 * 12) + 2, { when: .09 }); g.buzz('heavy'); g.fx.burst(x + s / 2, y + s / 2, SLOT[id], 18, 320, 10); } else g.buzz('click'); } else g.sfx('bad', { vol: .6 }); }
+      if (id === g.id && end && !this.rang) { this.rang = 1; const p = this.p[id] / this.two; if (p) { g.note(Math.round(p / 100 * 12)); if (win && N > 1) { g.note(Math.round(p / 100 * 12) + 2, { when: .09 }); g.buzz('heavy'); g.fx.burst(x + s / 2, y + s / 2, SLOT[id], 18, 320, 10); } else g.buzz('click'); } else g.sfx('bad', { vol: .6 }); }
     });
   }
 }

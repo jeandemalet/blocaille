@@ -10,12 +10,12 @@ http.server.ThreadingHTTPServer.request_queue_size = 128
 srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Q, directory=str(ROOT))); threading.Thread(target=srv.serve_forever, daemon=True).start(); url = f'http://localhost:{srv.server_port}/'
 # Ce qui doit être identique chez tous : le terrain commun, les scores, les éliminés.
 SEEN = """()=>{const g=app.game,v=g.view,o={s:g.scores,o:[...g.outs].sort()},L=v.L?.a??v.land?.a; if(L)o.terrain=[...L].join(''); if(v.food)o.repas=[...v.food.keys()].sort((a,b)=>a-b).join(' '); if(Array.isArray(v.L))o.ville=v.L.filter(e=>e.t).map(e=>e.i).join(' ');
- if(v.b?.a&&g.mode.id==='melee')o.grille=[...v.b.a].join(''); if(v.own)o.cases=JSON.stringify([...v.own]); if(v.cells&&!v.b)o.cases=JSON.stringify(v.cells); if(v.open)o.ouvertes=JSON.stringify([...v.open]); return o}"""
+ if(v.b?.a&&g.mode.id==='melee')o.grille=[...v.b.a].join(''); if(v.own)o.cases=JSON.stringify([...v.own]); if(v.cells&&!v.b)o.cases=JSON.stringify(v.cells); if(v.open?.[Symbol.iterator])o.ouvertes=JSON.stringify([...v.open]); return o}"""
 with sync_playwright() as p:
     b = p.chromium.launch(args=['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist'])
     def phone(name):
         c = b.new_context(viewport={'width': 390, 'height': 800}, has_touch=True); c.add_init_script(f"localStorage.setItem('blocaille.name','\"{name}\"')"); g = c.new_page(); g.on('pageerror', lambda e: errors.append(name + ' ' + str(e.stack)[:500])); g.goto(url); return g
-    A = phone('Ada'); A.wait_for_timeout(500); A.evaluate('app.create()'); A.wait_for_timeout(900); B = phone('Bob'); B.wait_for_timeout(500); B.evaluate('c=>{app.join(c)}', A.evaluate('app.client.code')); B.wait_for_function("app.screen==='lobby'", timeout=25000); A.evaluate('app.sheetOff();app.host.addBot()')
+    A = phone('Ada'); A.wait_for_function("typeof app!=='undefined'",timeout=30000); A.evaluate('app.create()'); A.wait_for_timeout(900); B = phone('Bob'); B.wait_for_function("typeof app!=='undefined'",timeout=30000); B.evaluate('c=>{app.join(c)}', A.evaluate('app.client.code')); B.wait_for_function("app.screen==='lobby'", timeout=25000); A.evaluate('app.sheetOff();app.host.addBot()')
     for m in sys.argv[1:] or ['melee', 'pioche', 'territoire', 'serpents', 'trou', 'demineur', 'dix-cible', 'remparts', 'cascade']:
         A.evaluate("m=>{app.host.select(m);app.host.play()}", m); B.wait_for_function("app.game&&app.game.t()>1.5", timeout=20000)
         def play(g, n):

@@ -1,5 +1,5 @@
 // De quoi dessiner les vignettes animées des jeux : un carré de 100 sur 100, t en secondes.
-import { T, COL, rrect, shade } from './theme.js';
+import { T, COL, rrect, shade, text } from './theme.js';
 import { clamp, ease, lerp } from './util.js';
 
 export const k01 = (t, a, b) => clamp((t - a) / (b - a), 0, 1), io = (t, a, b) => ease.io(k01(t, a, b)), pop = (t, a, d = .25) => t < a ? 0 : ease.back(k01(t, a, a + d));
@@ -17,3 +17,5 @@ export const tri = (i, r, y = 54) => { const a = Math.PI / 2 + i * Math.PI * 2 /
 export const cube = (c, x, y, s, h, col, r = 2) => { const f = typeof col === 'string' ? col : COL[col]; box(c, x - s / 2, y - s / 2, s, s, r, shade(f, -.35)); box(c, x - s / 2, y - s / 2 - h / 2, s, s, r, shade(f, -.35)); box(c, x - s / 2, y - s / 2 - h, s, s, r, f); };
 /** Deux yeux qui regardent vers (dx, dy). */
 export const eyes = (c, x, y, r, dx = 0, dy = 0, shut = false) => { for (const q of [-1, 1]) { if (shut) { line(c, '#16181D', r * .3, [x + q * r - r * .5, y], [x + q * r + r * .5, y]); continue; } dot(c, x + q * r, y, r * .72, '#fff'); dot(c, x + q * r + dx * r * .26, y + dy * r * .26, r * .38, '#16181D'); } };
+/** La pastille d'une question qui compte double (rouge) ou triple (dorée). */
+export function badge(c, x, y, v, k = 1) { if (v < 2 || k <= 0) return; c.save(); c.translate(x, y); c.scale(k, k); box(c, -17, -13, 34, 26, 9, COL[v > 2 ? 3 : 1]); text(c, '×' + v, 0, 1, 17, v > 2 ? '#16181D' : '#fff', { w: 800 }); c.restore(); }

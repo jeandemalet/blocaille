@@ -1,11 +1,11 @@
 // Sur la carte : une ville ou un lieu, une carte muette, et chacun plante son épingle. Le plus près marque le plus. La France, l'Europe, ou un coin du monde.
 import { T, COL, SLOT, onColor, block, rrect, text } from '../core/theme.js';
-import { rng, mix, sac, clamp, lerp, ease } from '../core/util.js';
+import { rng, mix, sac, clamp, lerp, ease, prime, primeSay } from '../core/util.js';
 import { nums, EUROPE, MONDE, VUES } from '../core/cartes.js';
 import { FRANCE, VILLES_EUROPE, VILLES_MONDE } from '../core/villes.js';
 import { chord } from '../core/audio.js';
 import { p as P, l as L } from '../core/art.js';
-import { box, line } from '../core/mini.js';
+import { box, line, badge } from '../core/mini.js';
 
 const N = 8, SECS = 9, SHOW = 4.2, RAD = Math.PI / 180, KM = 111.2;
 /** Le contour, en longitude et latitude : la côte depuis Dunkerque, puis les frontières. */
@@ -40,7 +40,7 @@ const carte = (id, label, name, key, rule, how, art) => { const M = MAPS[key]; r
   server(s) {
     const Q = deal(s.seed, M); let i = -1, a = {}, end = 0, calm = 0, on = false; const live = () => s.alive();
     const next = () => { if (++i >= N || !live().length) { on = false; return s.end(.2); } a = {}; calm = 0; end = Math.max(s.now(), s.at) + SECS * 1000 + (i ? 300 : 900); on = true; s.all({ i, end }); };
-    const close = () => { on = false; const l = live(), p = {}; for (const id of l) if (a[id]) p[id] = worth(km(a[id], Q[i]), M); s.all({ i, a, p }); s.after(.9, () => { for (const id in p) if (p[id]) s.add(+id, p[id]); }); s.after(SHOW, next); };
+    const close = () => { on = false; const l = live(), p = {}; for (const id of l) if (a[id]) p[id] = worth(km(a[id], Q[i]), M) * prime(s.seed, N, i); s.all({ i, a, p }); s.after(.9, () => { for (const id in p) if (p[id]) s.add(+id, p[id]); }); s.after(SHOW, next); };
     return { init: next, lost(id) { delete a[id]; }, on(id, d) { if (!on || d.i !== i || !Array.isArray(d.p) || !d.p.every(Number.isFinite) || s.now() > end + 300) return; const was = a[id]; a[id] = { x: clamp(d.p[0], -180, 200), y: clamp(d.p[1], -70, 80) }; calm = s.now(); if (!was) s.all({ d: id }); }, tick() { if (!on) return; const n = s.now(); if (n > end + 250 || calm && n > calm + 1600 && live().every(id => a[id])) close(); } };
   },
   client: g => new Atlas(g, M),
@@ -61,7 +61,7 @@ export function land(c, F, M, col, water) {
 /** L'épingle d'un joueur : la pointe en (x, y). */
 function pin(c, x, y, s, slot, a = 1) { c.save(); c.globalAlpha *= a; c.translate(x, y); c.fillStyle = COL[slot]; c.beginPath(); c.moveTo(0, 0); c.bezierCurveTo(-s * .16, -s * .4, -s * .42, -s * .55, -s * .42, -s * .85); c.arc(0, -s * .85, s * .42, Math.PI, 0); c.bezierCurveTo(s * .42, -s * .55, s * .16, -s * .4, 0, 0); c.fill(); c.restore(); block(c, x - s * .24, y - s * 1.09, s * .48, slot); }
 
-const HOW = far => `Huit lieux, des connus et des retors, jamais les mêmes d'une partie à l'autre. Garde le doigt posé pour ajuster : l'épingle se tient juste au-dessus. Pile dessus, dix points ; à ${far} kilomètres, plus rien. Tu peux changer d'avis tant que le temps n'est pas écoulé.`;
+const HOW = far => `Huit lieux, des connus et des retors, jamais les mêmes d'une partie à l'autre. Garde le doigt posé pour ajuster : l'épingle se tient juste au-dessus. Pile dessus, dix points ; à ${far} kilomètres, plus rien. Tu peux changer d'avis tant que le temps n'est pas écoulé. Un lieu doré, on ne sait jamais lequel, vaut triple, et le dernier double.`;
 const ART = P('M4 5L10 2.500L15 5L21 3L22 15L16 18L10 15.500L3 18Z', 'G') + P('M12 23C8.500 17.500 7 15 7 12.200A5 5 0 0 1 17 12.200C17 15 15.500 17.500 12 23Z', 'R') + L('M12 12H12.010', 'W', 3.6);
 export const surcarte = [
   carte('surcarte', 'La France', 'Sur la carte', 'france', 'Une ville, une carte muette. Plante ton épingle au plus près.', HOW('trois cents'), ART),
@@ -74,7 +74,7 @@ class Atlas {
   get land() { const A = this.g.area; return A.w > A.h * 1.1; }
   frame() { const A = this.g.area, land = this.land, top = land ? 8 : 92, w = land ? A.w * .62 : A.w - 12, h = A.h - top - (land ? 8 : 14); return frame(boxOf(this.M, this.Q[Math.max(0, this.i)]), land ? A.x + A.w - w - 6 : A.x + 6, A.y + top, w, h, land ? .5 : .4); }
   on(f, d) {
-    if (f !== -1) return; const g = this.g, now = performance.now(); if (d.end !== undefined) { Object.assign(this, { i: d.i, end: d.end, me: null, res: null, born: now, held: false, lift: 0 }); this.done.clear(); g.side = `${d.i + 1} sur ${N}`; g.sfx('flag', { vol: .5 }); return; }
+    if (f !== -1) return; const g = this.g, now = performance.now(); if (d.end !== undefined) { Object.assign(this, { i: d.i, end: d.end, me: null, res: null, born: now, held: false, lift: 0 }); this.done.clear(); this.x = prime(g.seed, N, d.i); g.side = primeSay(g.seed, N, d.i); g.sfx(this.x > 1 ? 'warn' : 'flag', { vol: .5 }); return; }
     if (d.d !== undefined) { this.done.add(d.d); if (d.d !== g.id) g.sfx('tap', { vol: .3 }); } if (d.p) { this.res = { ...d, at: now }; this.held = false; g.sfx('swish', { vol: .6 }); }
   }
   put(p) { const F = this.frame(); this.me = back(F, clamp(p.x, F.x, F.x + F.w), clamp(p.y - this.lift, F.y, F.y + F.h)); }
@@ -87,13 +87,14 @@ class Atlas {
     if (this.held && left < .2 && !res) { this.held = false; this.say(); }
     if (this.pilot && !res && !this.me && t > 0 && left < SECS - 2.5) { this.me = { x: q.x + F.w / F.s * .045, y: q.y - F.w / F.s * .03 }; this.say(); }
     const ty = L ? A.y + A.h * .3 : A.y + 26; c.font = '800 34px Lexend, sans-serif'; const fs = Math.min(34, 34 * tw / Math.max(1, c.measureText(q.n).width)) * (.7 + .3 * u); text(c, q.n, tx, ty, fs, T.ink, { w: 800 });
+    badge(c, tx - Math.min(tw, 260) / 2 + (L ? 17 : -26), L ? ty - 38 : ty + 32, this.x, u);
     if (!res) { const bw = Math.min(tw, 260), k = clamp(left / SECS, 0, 1), sec = Math.ceil(left); box(c, tx - bw / 2, ty + 28, bw, 8, 4, T.cell); if (k > .02) box(c, tx - bw / 2, ty + 28, Math.max(8, bw * k), 8, 4, left < 3 ? COL[1] : T.ink); if (sec !== this.sec) { this.sec = sec; if (sec > 0 && sec < 4 && g.live()) g.sfx('tick', { vol: .5 }); } const o = [...this.done].filter(i => g.ids.includes(i)); o.forEach((id, i) => block(c, tx - o.length * 13 + i * 26 + 3, ty + 46, 20, SLOT[id])); if (!this.me && g.plays && this.i === 0 && t > .5) text(c, 'Touche la carte', F.x + F.w / 2, F.y + F.h * .52, 18, T.sub, { w: 700 }); }
     if (this.me && !res) { const p = at(F, this.me); pin(c, p.x, p.y, 40, SLOT[g.id]); c.fillStyle = T.ink; c.beginPath(); c.arc(p.x, p.y, 2.5, 0, 7); c.fill(); }
     if (res) this.reveal(c, F, q, now, tx, ty, tw);
   }
   reveal(c, F, q, now, tx, ty, tw) {
     const g = this.g, r = this.res, e = now - r.at, o = at(F, q), ids = Object.keys(r.a).map(Number).sort((a, b) => km(r.a[a], q) - km(r.a[b], q)), k = ease.io(clamp((e - 500) / 450, 0, 1)); for (const id of [...ids].reverse()) { const p = at(F, r.a[id]), u = ease.back(clamp((e - 60 * ids.indexOf(id)) / 240, 0, 1)); if (k > 0) { c.strokeStyle = g.color(id); c.lineWidth = 3; c.lineCap = 'round'; c.beginPath(); c.moveTo(p.x, p.y); c.lineTo(lerp(p.x, o.x, k), lerp(p.y, o.y, k)); c.stroke(); } pin(c, p.x, p.y, (id === g.id ? 38 : 30) * u, SLOT[id]); }
-    const b = ease.back(clamp((e - 380) / 280, 0, 1)); if (b > 0) { c.fillStyle = T.bg; c.beginPath(); c.arc(o.x, o.y, 10 * b, 0, 7); c.fill(); c.fillStyle = T.ink; c.beginPath(); c.arc(o.x, o.y, 6.5 * b, 0, 7); c.fill(); if (!r.rung) { r.rung = true; const v = r.p[g.id]; if (v) { const p = at(F, r.a[g.id]); g.gain(v, p.x, p.y - 56, { size: 24 + v * 2 }); } if (v > 7) { chord(3, 6, .9); g.buzz('heavy'); g.fx.burst(o.x, o.y, SLOT[g.id], 16, 280, 8); } else g.sfx(v ? 'done' : 'drop', { vol: .5 }); } }
+    const b = ease.back(clamp((e - 380) / 280, 0, 1)); if (b > 0) { c.fillStyle = T.bg; c.beginPath(); c.arc(o.x, o.y, 10 * b, 0, 7); c.fill(); c.fillStyle = T.ink; c.beginPath(); c.arc(o.x, o.y, 6.5 * b, 0, 7); c.fill(); if (!r.rung) { r.rung = true; const v = r.p[g.id]; if (v) { const p = at(F, r.a[g.id]); g.gain(v, p.x, p.y - 56, { size: 24 + Math.min(12, v) * 2 }); } if (v > 7 * this.x) { chord(3, 6, .9); g.buzz('heavy'); g.fx.burst(o.x, o.y, SLOT[g.id], 16, 280, 8); } else g.sfx(v ? 'done' : 'drop', { vol: .5 }); } }
     if (e < 700) return; const l = ids.slice(0, this.land ? 6 : 3), w = this.land ? Math.min(tw, 230) : Math.min(tw, 380), h = this.land ? 34 : 24, y0 = ty + 30; l.forEach((id, i) => { const a = ease.out(clamp((e - 700 - i * 90) / 220, 0, 1)), d = Math.round(km(r.a[id], q)), land = this.land, cw = land ? w : w / l.length, x = land ? tx - w / 2 : tx - w / 2 + i * cw, y = land ? y0 + i * h : y0 + 8; c.globalAlpha = a; if (land) { block(c, x, y, 24, SLOT[id]); text(c, d <= this.M.free ? 'Pile dessus' : d + ' km', x + 34, y + 13, 18, T.ink, { w: 800, al: 'left' }); text(c, '+' + (r.p[id] ?? 0), x + w, y + 13, 18, g.color(id), { w: 800, al: 'right' }); } else { const s = d <= this.M.free ? 'Pile' : d + ' km'; c.font = '800 17px Lexend, sans-serif'; const m = c.measureText(s).width + 30, X = x + (cw - m) / 2; block(c, X, y - 2, 22, SLOT[id]); text(c, s, X + 30, y + 10, 17, T.ink, { w: 800, al: 'left' }); } c.globalAlpha = 1; });
   }
 }

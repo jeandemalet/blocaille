@@ -1,9 +1,9 @@
 // La frise : un événement, une ligne du temps, et chacun pose son jeton à la bonne année. Le plus près marque le plus.
 import { T, COL, SLOT, block, rrect, text } from '../core/theme.js';
-import { rng, mix, sac, clamp, lerp, ease } from '../core/util.js';
+import { rng, mix, sac, clamp, lerp, ease, prime, primeSay } from '../core/util.js';
 import { chord } from '../core/audio.js';
 import { q as Q, l as L } from '../core/art.js';
-import { box, line, dot } from '../core/mini.js';
+import { box, line, dot, badge } from '../core/mini.js';
 import { DATES } from '../core/dates.js';
 import { lines } from './savoir.js';
 
@@ -33,13 +33,13 @@ const frise = (id, label, name, key, rule, how) => { const M = LINES[key]; retur
   server(s) {
     const R = deal(s.seed, M); let i = -1, a = {}, end = 0, calm = 0, on = false; const live = () => s.alive();
     const next = () => { if (++i >= N || !live().length) { on = false; return s.end(.2); } a = {}; calm = 0; end = Math.max(s.now(), s.at) + SECS * 1000 + (i ? 300 : 900); on = true; s.all({ i, end }); };
-    const close = () => { on = false; const p = {}; for (const id of live()) if (a[id] !== undefined) p[id] = worth(M, a[id], R[i][1]); s.all({ i, a, p }); s.after(.9, () => { for (const id in p) if (p[id]) s.add(+id, p[id]); }); s.after(SHOW, next); };
+    const close = () => { on = false; const p = {}; for (const id of live()) if (a[id] !== undefined) p[id] = worth(M, a[id], R[i][1]) * prime(s.seed, N, i); s.all({ i, a, p }); s.after(.9, () => { for (const id in p) if (p[id]) s.add(+id, p[id]); }); s.after(SHOW, next); };
     return { init: next, lost(id) { delete a[id]; }, on(id, d) { if (!on || d.i !== i || !Number.isFinite(d.a) || s.now() > end + 300) return; const was = a[id]; a[id] = clamp(Math.round(d.a), M.marks[0][0], 2025); calm = s.now(); if (was === undefined) s.all({ d: id }); }, tick() { if (!on) return; const n = s.now(); if (n > end + 250 || calm && n > calm + 1700 && live().every(id => a[id] !== undefined)) close(); } };
   },
   client: g => new Frieze(g, M),
   bot(b) { const R = deal(b.seed, M); let jobs = []; return { on(_, d) { if (d.end === undefined) return; const y = R[d.i][1], t0 = Math.max(b.now(), b.at), e = (b.rng() + b.rng() + b.rng() - 1.5) * lerp(.2, .06, b.level), a = yearAt(M, clamp(posOf(M, y) + e, 0, 1)); jobs = [[t0 + 1700 + b.rng() * 4200, () => b.send({ i: d.i, a })]]; }, tick() { while (jobs[0] && b.now() > jobs[0][0]) jobs.shift()[1](); } }; },
 }; };
-const HOW = 'Huit événements, jamais les mêmes d\'une partie à l\'autre. Glisse le doigt le long de la ligne, l\'année suit. Pile dessus, dix points, et de moins en moins à mesure qu\'on s\'éloigne. Tu peux changer d\'avis tant que le temps n\'est pas écoulé.';
+const HOW = 'Huit événements, jamais les mêmes d\'une partie à l\'autre. Glisse le doigt le long de la ligne, l\'année suit. Pile dessus, dix points, et de moins en moins à mesure qu\'on s\'éloigne. Tu peux changer d\'avis tant que le temps n\'est pas écoulé. Un événement doré, on ne sait jamais lequel, vaut triple, et le dernier double.';
 export const frises = [
   frise('frise', 'L\'histoire', 'La frise', 'histoire', 'Un événement, une ligne du temps. Pose ton jeton à la bonne année.', HOW),
   frise('frise-siecle', 'Depuis 1850', 'La frise, depuis 1850', 'siecle', 'Un événement depuis 1850. Pose ton jeton à la bonne année.', HOW),
@@ -50,7 +50,7 @@ class Frieze {
   get land() { const A = this.g.area; return A.w > A.h * 1.1; }
   frame() { const A = this.g.area, lie = this.land, w = lie ? A.w * .56 : A.w, x0 = lie ? A.x + A.w - w : A.x, top = lie ? 18 : 118; return { x: x0 + 76, y: A.y + top, w: w - 90, h: A.h - top - (lie ? 18 : 26), x0, W: w }; }
   on(f, d) {
-    if (f !== -1) return; const g = this.g, now = performance.now(); if (d.end !== undefined) { Object.assign(this, { i: d.i, end: d.end, me: null, res: null, born: now, held: false }); this.done.clear(); g.side = `${d.i + 1} sur ${N}`; g.sfx('flag', { vol: .5 }); return; }
+    if (f !== -1) return; const g = this.g, now = performance.now(); if (d.end !== undefined) { Object.assign(this, { i: d.i, end: d.end, me: null, res: null, born: now, held: false }); this.done.clear(); this.x = prime(g.seed, N, d.i); g.side = primeSay(g.seed, N, d.i); g.sfx(this.x > 1 ? 'warn' : 'flag', { vol: .5 }); return; }
     if (d.d !== undefined) { this.done.add(d.d); if (d.d !== g.id) g.sfx('tap', { vol: .3 }); } if (d.p) { this.res = { ...d, at: now }; this.held = false; g.sfx('swish', { vol: .6 }); }
   }
   put(p) { const F = this.frame(), y = yearAt(this.M, clamp((p.y - F.y) / F.h, 0, 1)); if (y !== this.me && performance.now() - (this.tk ?? 0) > 45) { this.tk = performance.now(); this.g.sfx('tick', { vol: .18, rate: 1.4 }); } this.me = y; }
@@ -62,6 +62,7 @@ class Frieze {
     const g = this.g, A = g.area, now = performance.now(); if (this.i < 0) return; const F = this.frame(), [name, year] = this.R[this.i], M = this.M, left = (this.end - g.now()) / 1000, res = this.res, lie = this.land, tw = lie ? A.w - F.W - 24 : A.w - 24, tx = lie ? A.x + 8 + tw / 2 : A.x + A.w / 2, u = ease.back(clamp((now - this.born) / 300, 0, 1)), at = y => F.y + F.h * posOf(M, y);
     if (this.held && left < .2 && !res) { this.held = false; this.say(); } if (this.pilot && !res && this.me === null && t > 0 && left < SECS - 2.5) { this.me = yearAt(M, clamp(posOf(M, year) + .035, 0, 1)); this.say(); }
     const ty = lie ? A.y + A.h * .26 : A.y + 34, { z, l } = lines(c, name, tw, lie ? 90 : 62, 30); l.forEach((e, i) => text(c, e, tx, ty + (i - (l.length - 1) / 2) * z * 1.14, z * (.75 + .25 * u), T.ink, { w: 800 })); const by = lie ? ty + 62 : A.y + 76;
+    badge(c, tx - Math.min(tw, 260) / 2 - (lie ? -17 : 26), lie ? by - 28 - z : by + 4, this.x, u);
     if (!res) { const bw = Math.min(tw, 260), k = clamp(left / SECS, 0, 1), sec = Math.ceil(left); box(c, tx - bw / 2, by, bw, 8, 4, T.cell); if (k > .02) box(c, tx - bw / 2, by, Math.max(8, bw * k), 8, 4, left < 3 ? COL[1] : T.ink); if (sec !== this.sec) { this.sec = sec; if (sec > 0 && sec < 4 && g.live()) g.sfx('tick', { vol: .5 }); } const o = [...this.done].filter(i => g.ids.includes(i)); o.forEach((id, i) => block(c, lie ? tx - o.length * 13 + i * 26 + 3 : F.x0 + F.W - 28 - i * 25, lie ? by + 22 : by + 15, 20, SLOT[id])); }
     rail(c, F, M, 14, 26); if (this.me === null && !res && g.plays && this.i === 0 && t > .5) text(c, 'Glisse le long de la ligne', F.x + F.w / 2 + 16, F.y + F.h * .5, 18, T.sub, { w: 700, max: F.w - 30 });
     if (this.me !== null && !res) { const Y = at(this.me), s = say(this.me), X = F.x + 13; line(c, g.color(g.id), 3, [X, Y], [X + 58, Y]); dot(c, X, Y, 5, g.color(g.id)); block(c, X + 48, Y - 17, 34, SLOT[g.id]); c.font = '800 34px Lexend, sans-serif'; const w = c.measureText(s).width, x = X + 96, fs = Math.min(34, 34 * (F.x0 + F.W - 10 - x) / w); text(c, s, x, clamp(Y, F.y + 4, F.y + F.h - 4) + 1, fs, T.ink, { w: 800, al: 'left' }); }
@@ -73,7 +74,7 @@ class Frieze {
     // chacun à sa place, écarté des autres et de la ligne quand ils se touchent
     for (let k = 0; k < 24; k++) for (let i = 0; i < show.length; i++) { const a = show[i], n = show[i + 1]; if (n && n.y - a.y < H) { const q = (H - n.y + a.y) / 2; a.y -= q; n.y += q; } a.y = clamp(a.y, F.y + 8 + i * H * .5, F.y + F.h - 8); }
     for (const { id, y } of show) { const n = ids.indexOf(id), u = ease.back(clamp((e - 60 * n) / 240, 0, 1)), real = at(r.a[id]), d = Math.abs(r.a[id] - year), k = ease.out(clamp((e - 700 - n * 90) / 220, 0, 1)), z = 26 * u; line(c, g.color(id), 2.4, [X, real], [X + 30, y]); dot(c, X, real, 4, g.color(id)); rrect(c, X + 26, y - 15, end - X - 26, 30, 8); c.globalAlpha = .9 * u; c.fillStyle = T.panel; c.fill(); c.globalAlpha = 1; block(c, X + 30, y - z / 2, z, SLOT[id]); if (k > 0) { c.globalAlpha = k; text(c, apart(d), X + 64, y + 1, 17, T.ink, { w: 700, al: 'left', max: end - X - 118 }); text(c, '+' + (r.p[id] ?? 0), end - 8, y + 1, 18, T.ink, { w: 800, al: 'right' }); c.globalAlpha = 1; } }
-    if (b > 0 && !r.rung) { r.rung = true; const v = r.p[g.id]; if (v > 7) { chord(3, 6, .9); g.buzz('heavy'); g.fx.burst(X, Y, SLOT[g.id], 16, 280, 8); } else g.sfx(v ? 'done' : 'drop', { vol: .5 }); if (v) g.gain(v, end - 40, Y - 30, { size: 24 + v * 2 }); }
+    if (b > 0 && !r.rung) { r.rung = true; const v = r.p[g.id]; if (v > 7 * this.x) { chord(3, 6, .9); g.buzz('heavy'); g.fx.burst(X, Y, SLOT[g.id], 16, 280, 8); } else g.sfx(v ? 'done' : 'drop', { vol: .5 }); if (v) g.gain(v, end - 40, Y - 30, { size: 24 + Math.min(12, v) * 2 }); }
   }
 }
 export { LINES, posOf, yearAt, worth };
