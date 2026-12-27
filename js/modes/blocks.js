@@ -1,13 +1,52 @@
 import { T, COL, block, rrect, text, BOMB } from '../core/theme.js';
-import { Board, BlockSim, SHAPES, bestMove } from '../core/pieces.js';
-import { ease, clamp, inRect, lerp } from '../core/util.js';
+import { Board, BlockSim, SHAPES, bestMove, hand, piece } from '../core/pieces.js';
+import { ease, clamp, inRect, lerp, rng, mix, drawn } from '../core/util.js';
 import { chord } from '../core/audio.js';
+
+/* ---------- Les blocs rares ----------
+ * Une case d'une pièce porte un signe. Il agit quand sa ligne disparaît : étoile, points doublés ; bombe, tout saute autour ; éclair, des pierres chez un autre ; œil, la grille cachée se montre. */
+export function rune(c, k, x, y, q, z = 1, a = 1) {
+  if (z <= 0 || a <= 0) return; block(c, x, y, q, BOMB, z, a); c.save(); c.globalAlpha *= a; c.translate(x + q / 2, y + q / 2); c.scale(q * z / 24, q * z / 24); c.lineCap = c.lineJoin = 'round';
+  if (k === 'or') { c.fillStyle = COL[3]; c.strokeStyle = COL[3]; c.lineWidth = 1.6; c.beginPath(); for (let i = 0; i < 10; i++) { const r = i % 2 ? 3.4 : 7.4, b = -Math.PI / 2 + i * Math.PI / 5; c.lineTo(Math.cos(b) * r, Math.sin(b) * r + .6); } c.closePath(); c.fill(); c.stroke(); }
+  else if (k === 'feu') { c.fillStyle = COL[1]; c.beginPath(); c.arc(-.8, 1.6, 6, 0, 7); c.fill(); c.strokeStyle = COL[7]; c.lineWidth = 2.2; c.beginPath(); c.moveTo(3.2, -2.8); c.quadraticCurveTo(4.6, -6.6, 7.4, -5.8); c.stroke(); }
+  else if (k === 'choc') { c.fillStyle = COL[5]; c.strokeStyle = COL[5]; c.lineWidth = 1.4; c.beginPath(); for (const [u, v] of [[2.4, -8], [-5.4, 1.4], [-.4, 1.4], [-2.4, 8], [5.4, -1.6], [.4, -1.6]]) c.lineTo(u, v); c.closePath(); c.fill(); c.stroke(); }
+  else { c.strokeStyle = COL[3]; c.lineWidth = 2; c.beginPath(); c.moveTo(-8, 0); c.quadraticCurveTo(0, -9, 8, 0); c.quadraticCurveTo(0, 9, -8, 0); c.stroke(); c.fillStyle = COL[3]; c.beginPath(); c.arc(0, 0, 2.7, 0, 7); c.fill(); }
+  c.restore();
+}
+/** Les dessins de départ, une ligne par octet. */
+const START = '003C424242423C00 00667E7E3C180000 AA5500000000AA55 C3810000000081C3 80C06030180C0603 8142241818244281 2424240000242424 00242400423C0000 10387C1010100000 0000000000DBB66D 0000000010387CFE E7810000000081E7 0F010100008080F0 1824428142241800 005A005A005A005A 3C4299A1A199423C 0000183C3C180000 6666000000006666'.split(' ');
+/** Les pioches d'une manche : trois fois sur sept la pioche ordinaire, sinon une famille de formes. */
+const bar = s => s.w === 1 || s.h === 1, FAMILY = [null, ['Rien que des barres', bar], null, ['Rien que des petites', s => s.n <= 3], ['Rien que des coudes', s => s.n < s.w * s.h], null, ['Rien que du lourd', s => s.n >= 4]];
+const linesOf = (b, cells) => { const on = new Set(cells), rows = [], cols = []; for (let y = 0; y < b.h; y++) { let f = true; for (let x = 0; x < b.w && f; x++) f = on.has(y * b.w + x); if (f) rows.push(y); } for (let x = 0; x < b.w; x++) { let f = true; for (let y = 0; y < b.h && f; y++) f = on.has(y * b.w + x); if (f) cols.push(x); } return { rows, cols }; };
+/** Une grille qui ne commence jamais pareil : un dessin de départ, une famille de pièces, et des blocs rares. */
+export class RareSim extends BlockSim {
+  constructor(seed, { kinds = ['or', 'feu', 'choc'], often = .5, max = 64 } = {}) {
+    super(seed); this.kinds = kinds; this.often = often; this.x = new Map(); this.k = 1; const r = rng(mix(seed, 7710)), l = START.filter(s => [...s].reduce((n, h) => n + [0, 1, 1, 2, 1, 2, 2, 3, 1, 2, 2, 3, 2, 3, 3, 4][parseInt(h, 16)], 0) <= max), s = l[drawn(seed, l.length, 1, 7711)[0]], a = r.shuffle([1, 2, 3, 4, 5, 6, 7]), side = r() < .5, up = r() < .5;
+    this.fam = FAMILY[drawn(seed, FAMILY.length, 1, 7712)[0]]; for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) if (parseInt(s.slice(y * 2, y * 2 + 2), 16) >> 7 - x & 1) this.b.a[(up ? 7 - y : y) * 8 + (side ? 7 - x : x)] = a[(x < 4) === (y < 4) ? 0 : 1];
+    const on = [...this.b.a.keys()].filter(i => this.b.a[i]); this.x.set(r.pick(on), kinds[r.int(kinds.length)]); this.tray = this.deal(0);
+  }
+  /** La i-ième poignée, la même pour tous. */
+  deal(i) {
+    const l = hand(this.seed, i), r = rng(mix(this.seed, 7720 + i)), f = this.fam?.[1]; if (f) { for (let j = 0; j < 3; j++) { const p = piece(r, f); l[j] = p; } if (l.every(p => SHAPES[p.s].n > 3)) l[r.int(3)] = piece(r, s => s.n <= 3); }
+    const go = r() < this.often, j = r.int(3), k = this.kinds[r.int(this.kinds.length)], u = r(); if (go && i) l[j].x = { k, at: Math.floor(u * SHAPES[l[j].s].n) }; return l;
+  }
+  lay(p, r, c) {
+    const s = SHAPES[p.s], w = this.b.w, f = this.b.preview(s, r, c), was = this.score; if (p.x) { const [y, x] = s.cells[p.x.at]; this.x.set((r + y) * w + c + x, p.x.k); }
+    const res = super.lay(p, r, c); Object.assign(res, linesOf(this.b, f.cells), { rare: [] }); let twice = 1, more = 0;
+    for (let j = 0; j < res.gone.length; j++) { const i = res.gone[j].i, k = this.x.get(i); if (!k) continue; this.x.delete(i); res.rare.push({ k, i }); if (k === 'or') twice *= 2; if (k === 'feu') { const l = [], X = i % w, Y = i / w | 0; for (let v = Y - 1; v <= Y + 1; v++) for (let u = X - 1; u <= X + 1; u++) if (u >= 0 && v >= 0 && u < w && v < w) l.push(v * w + u); const g = this.b.wipe(l); more += 10 + g.length * 5; res.gone.push(...g); } }
+    res.clean ||= res.n > 0 && !this.b.filled; res.gain = (res.gain + more) * twice * this.k; this.score = was + res.gain; return res;
+  }
+  play(slot, r, c) { const res = this.lay(this.tray[slot], r, c); this.tray[slot] = null; if (this.tray.every(x => !x)) { this.tray = this.deal(this.i++); res.dealt = true; } return res; }
+  reset() { const l = this.b.wipe(this.b.a.keys()); this.x.clear(); this.tray = this.deal(this.i++); this.combo = 0; this.miss = 0; return l; }
+  /** Ce que donnerait une pose, pour un robot. */
+  guess(f) { return { n: f.n, ...linesOf(this.b, f.cells), combo: f.n ? this.combo + 1 : 0, rare: f.cells.filter(i => this.x.has(i)).map(i => ({ k: this.x.get(i), i })) }; }
+}
 
 /** Grille de blocs jouée au doigt. Les modes la règlent par des rappels :
  *  tray() pièces de la réserve, ask(slot, r, c) pose soumise à l'arbitre, placed(res), stuck(). */
 export class BlockView {
-  constructor(g, { board, sim, slots = 3, tray, ask, placed, stuck, dark = false, tint = null, over, under, head = 0 } = {}) {
-    Object.assign(this, { g, sim, slots, ask, placed, isStuck: stuck, dark, tint, over, under, head }); this.b = board ?? sim.b; this.tray = tray ?? (() => sim.tray);
+  constructor(g, { board, sim, slots = 3, tray, ask, placed, stuck, dark = false, tint = null, over, under, head = 0, top = 0 } = {}) {
+    Object.assign(this, { g, sim, slots, ask, placed, isStuck: stuck, dark, tint, over, under, head: head + top, top }); this.b = board ?? sim.b; this.tray = tray ?? (() => sim.tray);
     const n = this.b.w * this.b.h; this.put = new Float64Array(n); this.seen = new Float64Array(n); this.dying = []; this.drag = null; this.back = null; this.wait = null; this.frozen = 0; this.dealt = performance.now(); this.hint = null; this.layout();
   }
   layout() {
@@ -16,8 +55,8 @@ export class BlockView {
       const tw = clamp(A.w * .26, 92, 190), gap = 16, hd = this.head, cell = Math.floor(Math.min((A.w - tw - gap - 16) / b.w, (A.h - 12 - hd) / b.h, 84) * 4) / 4, w = cell * b.w, h = cell * b.h; this.cell = cell;
       this.x = Math.max(8, (A.w - w - gap - tw) / 2); this.y = A.y + 6 + hd + Math.max(0, A.h - 12 - hd - h) / 2; this.tx = this.x + w + gap; this.ty = this.y; this.sw = tw; this.th = h / this.slots; this.mini = Math.min(cell * .64, tw / 5.2, this.th / (this.slots > 3 ? 4.6 : 5.1)); return;
     }
-    const th = clamp(A.h * .26, 92, 176), gap = 14, cell = Math.floor(Math.min((A.w - 26) / b.w, (A.h - th - gap - 8) / b.h, 74) * 4) / 4;
-    const w = cell * b.w, h = cell * b.h, free = Math.max(0, A.h - h - gap - th); this.cell = cell; this.x = (A.w - w) / 2 + A.x; this.y = A.y + 4 + free * .4;
+    const th = clamp(A.h * .26, 92, 176), gap = 14, up = this.top, cell = Math.floor(Math.min((A.w - 26) / b.w, (A.h - th - gap - 8 - up) / b.h, 74) * 4) / 4;
+    const w = cell * b.w, h = cell * b.h, free = Math.max(0, A.h - h - gap - th - up); this.cell = cell; this.x = (A.w - w) / 2 + A.x; this.y = A.y + 4 + up + free * .4;
     this.ty = this.y + h + gap + free * .12; this.th = th; const sw = Math.min(A.w - 12, w + 20) / this.slots; this.sw = sw; this.tx = A.x + (A.w - sw * this.slots) / 2; this.mini = Math.min(cell * .64, sw / 5.2, th / 5.1);
   }
   at(i) { return { x: this.x + i % this.b.w * this.cell, y: this.y + (i / this.b.w | 0) * this.cell }; }
@@ -73,21 +112,23 @@ export class BlockView {
     this.frozen = now + secs * 1000; this.dealt = this.frozen; this.g.sfx('crash'); this.g.buzz('fall'); this.g.fx.shake(12); this.stopT = [now, this.frozen];
   }
   land(l) { const now = performance.now(); for (const i of l) { this.put[i] = now; this.seen[i] = now; } }
+  /** Un robot joue à ma place, pour les photos de contrôle. */
+  drive(now) { const s = this.sim; if (now < (this.pn ?? 0) || now < this.frozen || this.drag) return; this.pn = now + 650; const m = bestMove(s.b, s.tray, this.g.rng, .05); if (!m) return; const res = s.play(m.slot, m.r, m.c); if (res.dealt) this.dealt = now; this.show(res); this.placed?.(res); this.check(); }
   draw(c) {
-    const { b, cell: q, x: X, y: Y } = this, now = performance.now(), g = this.g, W = q * b.w, H = q * b.h;
+    const { b, cell: q, x: X, y: Y } = this, now = performance.now(), g = this.g, W = q * b.w, H = q * b.h; if (this.pilot && this.sim && !this.ask && g.live()) this.drive(now);
     c.fillStyle = T.panel; rrect(c, X - 6, Y - 6, W + 12, H + 12, 12); c.fill(); this.under?.(c, now);
     const d = this.drag, to = d?.to ?? this.wait, glow = new Set(to && !this.dark ? to.f?.cells : []), gc = (d ?? this.wait)?.pc.col;
     for (let i = 0; i < b.a.length; i++) {
       const x = X + i % b.w * q, y = Y + (i / b.w | 0) * q, v = b.a[i]; let a = 1; if (this.dark && v) a = clamp(1.4 - (now - this.seen[i]) / 700, 0, 1);
       if (!v || a < 1) { c.fillStyle = T.cell; rrect(c, x + 1.4, y + 1.4, q - 2.8, q - 2.8, q * .13); c.fill(); }
-      if (v && a) { const k = clamp((now - this.put[i]) / 190, 0, 1); block(c, x, y, q, glow.has(i) ? (this.tint ?? gc) : v, k < 1 ? .72 + .28 * ease.back(k) : 1, a); }
+      if (v && a) { const k = clamp((now - this.put[i]) / 190, 0, 1), z = k < 1 ? .72 + .28 * ease.back(k) : 1, x9 = this.sim?.x?.get(i); if (x9) rune(c, x9, x, y, q, z, a); else block(c, x, y, q, glow.has(i) ? (this.tint ?? gc) : v, z, a); }
     }
     this.dying = this.dying.filter(e => { const k = (now - e.t) / 230; if (k >= 1) return false; const p = this.at(e.i); block(c, p.x, p.y, q, e.col, k <= 0 ? 1 : k < .25 ? 1 + k * .5 : 1.12 * (1 - (k - .25) / .75)); return true; });
-    if (to) { const s = SHAPES[(d ?? this.wait).pc.s], a = this.wait ? 1 : .42; for (const [r, k] of s.cells) block(c, X + (to.c + k) * q, Y + (to.r + r) * q, q, this.tint ?? gc, 1, a); }
+    if (to) { const s = SHAPES[(d ?? this.wait).pc.s], a = this.wait ? 1 : .42; const w = (d ?? this.wait).pc.x; s.cells.forEach(([r, k], i) => w?.at === i ? rune(c, w.k, X + (to.c + k) * q, Y + (to.r + r) * q, q, 1, a) : block(c, X + (to.c + k) * q, Y + (to.r + r) * q, q, this.tint ?? gc, 1, a)); }
     this.over?.(c, now);
     this.reserve(c, now);
     if (now < this.frozen && this.stopT) { const k = clamp((this.frozen - now) / (this.stopT[1] - this.stopT[0]), 0, 1); c.lineWidth = 9; c.strokeStyle = T.cell; c.beginPath(); c.arc(X + W / 2, Y + H / 2, 34, 0, 7); c.stroke(); c.strokeStyle = COL[1]; c.beginPath(); c.arc(X + W / 2, Y + H / 2, 34, -Math.PI / 2, -Math.PI / 2 + 6.283 * k); c.stroke(); }
-    if (d) { const h = this.held(), s = SHAPES[d.pc.s]; for (const [r, k] of s.cells) block(c, h.x + k * h.q, h.y + r * h.q, h.q, this.tint ?? d.pc.col, .97); }
+    if (d) { const h = this.held(), s = SHAPES[d.pc.s]; s.cells.forEach(([r, k], i) => d.pc.x?.at === i ? rune(c, d.pc.x.k, h.x + k * h.q, h.y + r * h.q, h.q, .97) : block(c, h.x + k * h.q, h.y + r * h.q, h.q, this.tint ?? d.pc.col, .97)); }
   }
   reserve(c, now) {
     const l = this.tray(), can = this.g.live() || this.g.t() < 0;
@@ -96,8 +137,8 @@ export class BlockView {
       const s = SHAPES[p.s], q = this.mini, born = Math.max(this.dealt, p.born ?? 0) + (p.born ? 0 : i * 55), k = ease.back(clamp((now - born) / 260, 0, 1)); if (now < born) continue;
       const e = this.slot(i); let x = e.x + e.w / 2 - s.w * q / 2, y = e.y + e.h / 2 - s.h * q / 2, z = q; const bk = this.back;
       if (bk?.i === i) { const f = ease.out(clamp((now - bk.t) / 170, 0, 1)); x = lerp(bk.x, x, f); y = lerp(bk.y, y, f); z = lerp(bk.q, q, f); if (f >= 1) this.back = null; }
-      const ok = this.dark || this.b.any(s), cx = x + s.w * z / 2, cy = y + s.h * z / 2;
-      for (const [r, m] of s.cells) block(c, cx + (m - s.w / 2) * z * k, cy + (r - s.h / 2) * z * k, z * k, this.tint ?? p.col, 1, ok || !can ? 1 : .34);
+      const ok = this.dark || (this.okay ? this.okay(p) : this.b.any(s)), cx = x + s.w * z / 2, cy = y + s.h * z / 2;
+      s.cells.forEach(([r, m], j) => { const u = cx + (m - s.w / 2) * z * k, v = cy + (r - s.h / 2) * z * k, a = ok || !can ? 1 : .34; p.x?.at === j ? rune(c, p.x.k, u, v, z * k, 1, a) : block(c, u, v, z * k, this.tint ?? p.col, 1, a); });
       this.mark?.(c, i, cx, e.y + e.h - 2);
     }
   }
