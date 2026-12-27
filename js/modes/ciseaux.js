@@ -9,28 +9,29 @@ const H = 150, hue = v => 1 + v % 7, ink = h => h === 3 || h === 4 ? '#16181D' :
 
 /* ---------- Ciseaux ----------
  * Des rubans de chiffres descendent vers la broyeuse. Un trait du doigt coupe : ce qui tombe doit faire dix. */
-const TW = 23, TH = 16.5, SAW = 139, WAYS = [[30, 70], [19, 50, 81]];
+const TW = 23, TH = 16.5, SAW = 139, WAYS = [[30, 70], [19, 50, 81]], FIN = 60;
 class Ciseaux extends Play {
-  constructor(seed) { super(seed, 7401); this.H = H; this.rb3 = 0; this.rush = -9; this.l = [0, 1, 2].map(i => ({ i, y: 52 - i * 22, x: WAYS[0][i] ?? 81, v: [], cuts: [], r: rng(mix(seed, 7410 + i)), n: 0, jam: -9 })); this.bits = []; this.trail = []; this.P = null; this.wait = 1.4; for (const b of this.l) this.feed(b); }
-  /** cuts : la longueur de chaque morceau qui fait dix, dans l'ordre. */
-  feed(b) { while (b.v.length < 14) { const { r } = b, k = b.n++ < 2 ? 2 : 2 + r.int(b.n < 5 ? 2 : 3), l = []; let left = 10; for (let i = 0; i < k - 1; i++) { const v = clamp(1 + r.int(Math.min(8, left - (k - 1 - i))), 1, 9); l.push(v); left -= v; } l.push(left); b.v.push(...r.shuffle(l)); b.cuts.push(k); } }
+  constructor(seed) { super(seed, 7401); this.H = H; this.rb3 = 0; this.rush = -9; this.l = [0, 1, 2].map(i => ({ i, y: 52 - i * 22, x: WAYS[0][i] ?? 81, v: [], cuts: [], to: [], r: rng(mix(seed, 7410 + i)), n: 0, jam: -9 })); this.bits = []; this.trail = []; this.P = null; this.wait = 1.4; for (const b of this.l) this.feed(b); }
+  /** cuts : la longueur de chaque morceau, dans l'ordre ; to : ce qu'il doit faire. Les deux premiers rubans font toujours dix, le troisième porte son propre nombre, qui change à chaque morceau. */
+  feed(b) { while (b.v.length < 14) { const { r } = b, k = b.n++ < 2 ? 2 : 2 + r.int(b.n < 5 ? 2 : 3), to = b.i === 2 ? r.pick([7, 8, 9, 11, 12, 13, 14, 15]) : 10; let l, left; do { l = []; left = to; for (let i = 0; i < k - 1; i++) { const v = clamp(1 + r.int(Math.min(9, Math.max(1, left - (k - 1 - i)))), 1, 9); l.push(v); left -= v; } } while (left < 1 || left > 9); l.push(left); b.to.push(to); b.v.push(...r.shuffle(l)); b.cuts.push(k); } }
   get on() { return this.t < 22 ? 2 : 3; }
   recv(k) { this.rush = Math.max(this.t, this.rush) + 2.5 + k * 1.5; this.ev.push(['say', 'Plus vite', 50, 40, 1]); }
   step(dt) {
-    const t = this.t += dt, n = this.on; this.rb3 = clamp((t - 22) / .8, 0, 1); this.bits = this.bits.filter(b => t - b.t < 1.1); if (this.out) return; const base = lerp(8, 17, Math.min(1, t / 60)) * (t < this.rush ? 1.8 : 1);
+    const t = this.t += dt, n = this.on; if (t > FIN && !this.late) { this.late = t; this.ev.push(['say', 'Tout compte double', 50, 62, 1], ['sfx', 'go', { vol: .5 }, 'heavy']); } this.rb3 = clamp((t - 22) / .8, 0, 1); this.bits = this.bits.filter(b => t - b.t < 1.1); if (this.out) return; const base = lerp(8, 17, Math.min(1, t / 60)) * (t < this.rush ? 1.8 : 1);
     for (const b of this.l) { if (b.i >= n) continue; b.x = lerp(WAYS[0][b.i] ?? 104, WAYS[1][b.i], ease.io(this.rb3)); b.y += base * (1 + 3.4 * clamp(1 - b.y / 100, 0, 1)) * dt; if (b.y < SAW) continue; const k = this.drop(b), h = this.cutOff(b, k); this.combo = 0; this.add(-2, b.x, SAW - 14); this.bits.push({ ...h, saw: true }); this.ev.push(['burst', hue(h.l[0]), b.x, SAW - 3, 16, 260, 8], ['sfx', 'crash', { vol: .5, rate: 1.3 }, 'twice'], ['shake', 8]); }
   }
   drop(b) { return b.cuts[0]; }
   /** Les k premiers chiffres s'en vont. */
-  cutOff(b, k) { const h = { x: b.x, y: b.y, l: b.v.splice(0, k), t: this.t, d: this.r() < .5 ? -1 : 1 }; b.y -= k * TH; b.cuts.shift(); this.feed(b); return h; }
+  cutOff(b, k) { const h = { x: b.x, y: b.y, l: b.v.splice(0, k), t: this.t, d: this.r() < .5 ? -1 : 1 }; b.y -= k * TH; b.cuts.shift(); b.to.shift(); b.toT = this.t; this.feed(b); return h; }
+  pay(v, x, y) { this.add(v * (this.late ? 2 : 1), x, y); }
   cut(b, y) {
     const j = Math.round((b.y - y) / TH); if (j < 1 || j > b.v.length || b.y - j * TH < -4 || this.out) return false; let n = 0; for (let i = 0; i < j; i++) n += b.v[i]; const Y = b.y - j * TH;
-    if (n !== 10) { b.jam = this.t; b.bad = j; this.combo = 0; this.stun = this.t + .7; this.ev.push(['say', String(n), b.x, Y, 1], ['sfx', 'bad', {}, 'twice']); return false; }
-    const h = this.cutOff(b, j); this.bits.push(h); this.combo++; this.add(j + Math.min(5, this.combo >> 1), b.x, Y + j * TH / 2); this.ev.push(['note', 2 + Math.min(12, this.combo)], ['sfx', 'slice', { vol: .6, rate: 1.1 }, 'click'], ['ring', hue(h.l[0]), b.x, Y + j * TH / 2, 60]); if (this.combo % 5 === 0) this.ev.push(['send', this.combo > 9 ? 2 : 1]); return true;
+    if (n !== b.to[0]) { b.jam = this.t; b.bad = j; this.combo = 0; this.stun = this.t + .7; this.ev.push(['say', String(n), b.x, Y, 1], ['sfx', 'bad', {}, 'twice']); return false; }
+    const h = this.cutOff(b, j); this.bits.push(h); this.combo++; this.pay(j + Math.min(5, this.combo >> 1) + (b.i === 2 ? 1 : 0), b.x, Y + j * TH / 2); this.ev.push(['note', 2 + Math.min(12, this.combo)], ['sfx', 'slice', { vol: .6, rate: 1.1 }, 'click'], ['ring', hue(h.l[0]), b.x, Y + j * TH / 2, 60]); if (this.combo % 5 === 0) this.ev.push(['send', this.combo > 9 ? 2 : 1]); return true;
   }
   down(x, y, id) { this.P = { id, x, y, X: x, Y: y, n: 0, ok: 0 }; this.trail = [[x, y, this.t]]; }
   move(x, y, id) {
-    const p = this.P; if (!p || p.id !== id) return; this.trail.push([x, y, this.t]); if (this.trail.length > 24) this.trail.shift(); for (const b of this.l) { if (b.i >= this.on || (p.x - b.x) * (x - b.x) > 0 || x === p.x) continue; const k = (b.x - p.x) / (x - p.x); p.n++; if (this.cut(b, p.y + (y - p.y) * k)) p.ok++; if (p.ok === 2) { p.ok = 0; this.add(5, 50, y - 10); this.ev.push(['say', 'Double', 50, Math.max(16, y - 22)]); } } p.x = x; p.y = y;
+    const p = this.P; if (!p || p.id !== id) return; this.trail.push([x, y, this.t]); if (this.trail.length > 24) this.trail.shift(); for (const b of this.l) { if (b.i >= this.on || (p.x - b.x) * (x - b.x) > 0 || x === p.x) continue; const k = (b.x - p.x) / (x - p.x); p.n++; if (this.cut(b, p.y + (y - p.y) * k)) p.ok++; if (p.ok === 2) { p.ok = 0; this.pay(5, 50, y - 10); this.ev.push(['say', 'Double', 50, Math.max(16, y - 22)]); } } p.x = x; p.y = y;
   }
   up(x, y, id) { const p = this.P; this.P = null; if (!p || p.id !== id || p.n || Math.hypot(x - p.X, y - p.Y) > 5) return; const b = this.l.find(b => b.i < this.on && Math.abs(b.x - x) < TW / 2 + 3); if (b) this.cut(b, y); }
   auto() {
@@ -47,13 +48,13 @@ class CiseauxView extends Stand {
     // La broyeuse, au bas, tourne plus vite quand un ruban s'approche
     for (let i = 0; i < 9; i++) { const x = i * 12.5, a = s.t * (hot ? 7 : 2.4) * (i % 2 ? -1 : 1); c.save(); c.translate(x, SAW + 5); c.rotate(a); c.fillStyle = hot ? COL[1] : i % 2 ? T.sub : shade(T.dark ? '#5A606C' : '#A9AFBA', -.1); c.beginPath(); for (let j = 0; j < 16; j++) { const r = j % 2 ? 7.6 : 5.6, q = j / 16 * Math.PI * 2; c.lineTo(Math.cos(q) * r, Math.sin(q) * r); } c.fill(); dot(c, 0, 0, 1.7, T.panel); c.restore(); } box(c, -2, SAW + 7.5, 104, 10, 0, T.ink);
     for (const b of s.bits) { const u = s.t - b.t, n = b.l.length; if (b.saw) { if (u > .35) continue; c.save(); c.beginPath(); c.rect(0, 0, 100, SAW + 4); c.clip(); c.translate(0, u * 200); b.l.forEach((v, i) => this.tile(c, b.x + Math.sin(u * 70 + i) * 1.4, b.y - (i + 1) * TH, v)); c.restore(); continue; } const cy = b.y - n * TH / 2, k = 1 - clamp((u - .55) / .5, 0, 1); c.save(); c.globalAlpha = k; c.translate(b.x + b.d * u * 26, cy - u * 34 + u * u * 190); c.rotate(b.d * u * 2.6); c.scale(1 + Math.sin(Math.min(1, u * 5) * Math.PI) * .12, 1); b.l.forEach((v, i) => { this.tile(c, 0, n * TH / 2 - (i + 1) * TH, v, i === 0, i === n - 1); if (i) this.seam(c, 0, n * TH / 2 - i * TH); }); c.restore(); }
-    box(c, -2, -2, 104, 8, 0, T.ink); for (const b of s.l) if (b.i < s.on) box(c, b.x - TW / 2 - 2.5, 1.6, TW + 5, 6.6, 2.4, s.t < s.rush ? COL[1] : T.ink); const l = s.trail.filter(p => s.t - p[2] < .16); if (l.length > 1) { for (let i = 1; i < l.length; i++) line(c, T.ink, .6 + i / l.length * 1.8, l[i - 1], l[i]); }
+    box(c, -2, -2, 104, 8, 0, T.ink); for (const b of s.l) if (b.i < s.on) { const o = b.i === 2, z = o ? 1 + .25 * Math.max(0, 1 - (s.t - (b.toT ?? -9)) * 4) : 1, h = 12.5 * z; box(c, b.x - TW / 2 - 2.5, 1.6, TW + 5, h, 3.4, s.t < s.rush ? COL[1] : o ? COL[3] : T.ink); text(c, String(b.to[0]), b.x, 1.6 + h / 2 + .4, 9 * z, s.t < s.rush ? '#fff' : o ? '#16181D' : T.bg, { w: 800 }); } if (s.late) text(c, 'x2', 34.5, 18, 6, COL[1], { w: 800 }); const l = s.trail.filter(p => s.t - p[2] < .16); if (l.length > 1) { for (let i = 1; i < l.length; i++) line(c, T.ink, .6 + i / l.length * 1.8, l[i - 1], l[i]); }
     if (s.t < 3 && !this.demo) text(c, 'Coupe ce qui fait dix', 50, 118, 6.6, T.ink, { w: 700 });
   }
 }
 export const ciseaux = stand({
   id: 'ciseaux', name: 'Ciseaux', cat: 'calcul', secs: 75, aim: true, rule: 'Coupe chaque ruban au bon endroit : le bout qui tombe doit faire dix.',
-  how: 'Passe le doigt en travers du ruban, entre deux chiffres. Tout ce qui est en dessous s\'en va, et ça doit faire dix pile. Deux rubans coupés d\'un seul geste, c\'est cinq points de plus. Cinq bonnes coupes d\'affilée accélèrent les rubans d\'un autre.',
+  how: 'Passe le doigt en travers du ruban, entre deux chiffres. Tout ce qui est en dessous s\'en va, et ça doit faire dix pile. Deux rubans coupés d\'un seul geste, c\'est cinq points de plus. Cinq bonnes coupes d\'affilée accélèrent les rubans d\'un autre. Un troisième ruban arrive en route : lui, il porte son propre nombre, qui change à chaque coupe. La fin compte double.',
   art: Q(8, 1, 8, 'Y', 1) + Q(8, 9, 8, 'O', 1) + Q(8, 18, 8, 'B', 1) + L('M2 20L21 14M2 14.500L21 19.500', 'K', 1.8) + O(2.6, 21.4, 1.8, 'R') + O(2.6, 13, 1.8, 'R'), demo: booth(Ciseaux, CiseauxView, { seed: 8, from: 6, secs: 7, top: 0 }),
 }, Ciseaux, CiseauxView);
 

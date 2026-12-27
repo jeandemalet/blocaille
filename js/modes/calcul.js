@@ -4,7 +4,8 @@ import { chord } from '../core/audio.js';
 import { C, q as Q, o as O, l as L, p as P } from '../core/art.js';
 import { k01, io, pop, slot, tip } from '../core/mini.js';
 import { Quiz, paced, key, cell, panel, press, row, fit, inset, at, box, dot, line, now, since, born, inkOn } from '../core/kit.js';
-import { shot, struck } from './coups.js';
+import { Rush, shot, struck } from './coups.js';
+export { signe } from './signe.js';
 
 const num = (c, x, y, q, v, col = T.cell, ink = T.ink, k = 1) => cell(c, x, y, q, v, { col, ink, k });
 export const big = (x, y, s, c, z = 11) => `<text x="${x}" y="${y}" font-family="Lexend" font-weight="800" font-size="${z}" text-anchor="middle" fill="${C[c] ?? c}">${s}</text>`;
@@ -14,99 +15,124 @@ export const skip = (c, ink) => { c.fillStyle = ink; for (const x of [-8, 2]) { 
 /** Grand panneau : le nombre à atteindre. */
 export const sign = (c, x, y, s, t, k = 1, h = 62) => { const z = h * (.75 + .25 * k); c.font = `800 ${z * .62}px Lexend, sans-serif`; const w = Math.max(z * 1.5, c.measureText(s).width + z * .7); box(c, x - w / 2, y - z / 2, w, z, 14, T.ink); text(c, s, x, y + 2, z * .62, T.bg, { w: 800 }); };
 
-/* ---------- Compte rond ----------
- * Trois ou quatre nombres, quatre signes, une cible. */
-const OPS = ['+', '−', '×', '÷'], apply = (a, b, o) => o === 0 ? a + b : o === 1 ? Math.abs(a - b) || null : o === 2 ? a * b : a % b === 0 ? a / b : b % a === 0 ? b / a : null;
-const compteQ = (r, i) => { const n = i < 3 ? 3 : 4; for (; ;) { const a = Array.from({ length: n }, () => r() < .06 && i > 3 ? 25 : 1 + r.int(10)); let l = [...a]; while (l && l.length > 1) { r.shuffle(l); const x = l.pop(), y = l.pop(), v = apply(x, y, r() < .15 ? 3 : r.int(3)); if (!v || v > 150) l = null; else l.push(v); } if (l && l[0] > 9 && l[0] < (i < 3 ? 40 : 100) && !a.includes(l[0]) && !a.some((x, m) => a.some((y, n) => n > m && [0, 1, 2, 3].some(o => apply(x, y, o) === l[0])))) return { a, w: l[0] }; } };
+/* ---------- Le compte ----------
+ * Cinq nombres, quatre signes, et trois cibles à la fois : la facile, la moyenne et la grosse. Les nombres reviennent après chaque cible. */
+const OPS = ['+', '−', '×', '÷'], apply = (a, b, o) => o === 0 ? a + b : o === 1 ? Math.abs(a - b) || null : o === 2 ? a * b : a % b === 0 ? a / b : b % a === 0 ? b / a : null, AIMS = [2, 4, 8], CSECS = 100;
+/** Tout ce qu'on peut fabriquer avec chaque groupe de deux, trois ou quatre nombres, et de combien de façons. */
+const made = a => { const n = a.length, at = Array.from({ length: 1 << n }, () => new Map()), bits = m => { let k = 0; for (; m; m &= m - 1) k++; return k; }; a.forEach((v, i) => at[1 << i].set(v, 1)); const by = [0, 1, 2, 3, 4].map(() => new Map()); for (let m = 1; m < 1 << n; m++) { const k = bits(m); if (k > 4) continue; if (k > 1) for (let s = (m - 1) & m; s > m >> 1 || s > (m ^ s); s = (s - 1) & m) for (const [x, p] of at[s]) for (const [y, q] of at[m ^ s]) for (let o = 0; o < 4; o++) { const v = apply(x, y, o); if (v && v < 160) at[m].set(v, Math.min(99, (at[m].get(v) ?? 0) + p * q)); } for (const [v, w] of at[m]) by[k].set(v, (by[k].get(v) ?? 0) + w); } return by; };
+export const compteQ = (r, i) => {
+  for (let t = 0; t < 40; t++) {
+    const a = Array.from({ length: i < 2 ? 4 : 5 }, () => 1 + r.int(10)); if (i > 1 && r() < .35) a[0] = r.pick([15, 20, 25, 50]); r.shuffle(a); const by = made(a), few = [null, null, 1, 3, 4], ok = k => [...by[k]].filter(([v, w]) => v > [0, 0, 9, 9, 14][k] && v < [0, 0, 60, 100, 130][k] && w >= few[k] && !a.includes(v) && (k < 3 || !by[2].has(v)) && (k < 4 || !by[3].has(v))).map(e => e[0]), l = [2, 3, 4].map(ok); if (l.some(e => !e.length)) continue;
+    return { a, aims: l.map((e, j) => ({ w: r.pick(e), p: AIMS[j] })), gold: r() < .5 ? r.int(a.length) : -1 };
+  } return { a: [2, 5, 7, 10], aims: [{ w: 12, p: 2 }, { w: 34, p: 4 }, { w: 51, p: 8 }], gold: -1 };
+};
 export const compte = {
-  id: 'compte', name: 'Le compte', rule: 'Un nombre, un signe, un nombre : fabrique la cible.', secs: 90,
-  how: 'Tout le monde reçoit les mêmes nombres et la même cible. Touche un nombre, un signe, puis un autre nombre : ils fusionnent. Continue jusqu\'à tomber juste. On peut revenir en arrière ou passer.',
+  id: 'compte', name: 'Le compte', rule: 'Fusionne tes nombres pour fabriquer une des trois cibles.', secs: CSECS, aim: true, trio: true,
+  how: 'Tout le monde reçoit les mêmes nombres et les mêmes cibles. Touche un nombre, un signe, puis un autre nombre : ils fusionnent. Deux nombres suffisent pour la première cible, il en faut trois pour la deuxième et quatre pour la grosse : deux, quatre et huit points. Une cible faite, tes nombres reviennent. Fais les trois et c\'est six de plus, ou passe à la suite quand tu veux. Le nombre doré ajoute deux points s\'il sert. La grosse cible pose un cadenas sur un nombre d\'un autre, et la fin compte double.',
   art: Q(1.5, 1.5, 9.5, 'B', 2) + Q(13, 1.5, 9.5, 'O', 2) + L('M12 14.500V21.500M8.500 18H15.500', 'K', 2.6),
-  demo: [3.8, (c, t) => { sign(c, 50, 15, '24', t, 1, 24); const a = io(t, .9, 1.3), b = io(t, 2.1, 2.5), m = t > 1.3, f = t > 2.5; if (!f) { if (!m) { num(c, lerp(12, 44, a), 34, 27, 5, COL[2], '#fff'); num(c, 44, 34, 27, 3, COL[2], '#fff'); } else num(c, lerp(44, 30, b), lerp(34, 64, b), 27, 8, COL[7], '#fff', pop(t, 1.3)); num(c, 30, 64, 27, 3, COL[2], '#fff'); } else num(c, 27, 60, 34, 24, COL[1], '#fff', pop(t, 2.5)); text(c, m ? '×' : '+', 84, 72, 22, T.ink, { w: 800 }); }],
-  client: g => new Compte(g), bot: paced(6, 13, 5.5, { miss: .1 }),
+  demo: [4.6, (c, t) => { const a = io(t, .9, 1.3), b = io(t, 2.1, 2.5), m = t > 1.3, f = t > 2.5; [['15', 2], ['24', 4], ['62', 8]].forEach(([s, p], i) => { const on = f && i === 1; box(c, 5 + i * 31, 4, 28, 21, 6, on ? COL[2] : T.ink); text(c, s, 19 + i * 31, 15.5, 12, on ? '#fff' : T.bg, { w: 800 }); }); if (!f) { if (!m) { num(c, lerp(12, 44, a), 34, 27, 5, COL[2], '#fff'); num(c, 44, 34, 27, 3, COL[2], '#fff'); } else num(c, lerp(44, 30, b), lerp(34, 64, b), 27, 8, COL[7], '#fff', pop(t, 1.3)); num(c, 30, 64, 27, 3, COL[2], '#fff'); } else num(c, 27, 60, 34, 24, COL[1], '#fff', pop(t, 2.5)); text(c, f ? '+4' : m ? '×' : '+', 84, 72, 22, T.ink, { w: 800 }); }],
+  client: g => new Compte(g),
+  bot(b) {
+    let i = 0, left = [2, 4, 8], n = 0, p = 0, at = 1e9, late = 0; const plan = t => { p = left[Math.min(left.length - 1, Math.floor(b.rng() * (.7 + b.level) * left.length))]; at = t + { 2: 6.5, 4: 11, 8: 18 }[p] * lerp(1.35, .55, b.level) * (.65 + b.rng() * .7); };
+    return { on(_, d) { if (d?.a) late += 1.5; }, tick(t) { if (at === 1e9) plan(t + 1.5); if (late) { at += late; late = 0; } if (t < at || !b.live()) return; if (b.rng() < .1 * (1.4 - b.level)) { at = t + 2; return; } const x = t > CSECS - 15 ? 2 : 1; n += p * x; left = left.filter(v => v !== p); if (p === 8) { const f = b.foes(); if (f.length) b.to(b.rng.pick(f), { a: 1 }); } if (!left.length) n += 6 * x; b.score(n); if (!left.length || b.rng() < .35) { left = [2, 4, 8]; i++; } plan(t); } };
+  },
 };
 class Compte extends Quiz {
-  constructor(g) { super(g, compteQ, { goal: 8, wait: 420 }); }
-  fresh() { this.l = this.q.a.map((v, i) => ({ v, i, t: this.t + i * 50 })); this.sel = this.op = null; this.old = []; }
+  constructor(g) { super(g, compteQ, { goal: 60, wait: 420 }); this.rush = new Rush(g, CSECS); this.lock = null; }
+  fresh() { this.done = [0, 0, 0]; this.reset(); this.lock = null; }
+  /** Les nombres reviennent à leur place, prêts pour une autre cible. */
+  reset(d = 0) { this.l = this.q.a.map((v, i) => ({ v, i, t: now() + d + i * 45, gold: i === this.q.gold })); this.sel = this.op = null; this.old = []; }
   place() {
-    const b = this.box, lie = b.w > b.h * 1.2, n = this.q.a.length; if (lie) { const s = Math.min((b.w * .6 - 20) / n, b.h * .42, 110); this.pos = this.q.a.map((_, i) => ({ x: b.x + b.w * .38 + i * s, y: b.y + b.h * .08, w: s - 8, h: s - 8 })); this.ops = row(4, b.x + b.w * .38, b.y + b.h * .62, s * n - 8, Math.min(70, b.h * .26)); this.aim = { x: b.x + b.w * .18, y: b.y + b.h * .3, h: 84 }; this.but = row(2, b.x + b.w * .05, b.y + b.h * .62, b.w * .26, Math.min(56, b.h * .24)); return; }
-    const s = Math.min((b.w - 40) / 2, (b.h - 250) / 2, 132), h = 84 + 2 * s + 64 + 66, y = b.y + Math.max(0, (b.h - h) * .4), x = b.x + b.w / 2 - s; this.aim = { x: b.x + b.w / 2, y: y + 36, h: 68 }; this.pos = this.q.a.map((_, i) => ({ x: n === 3 && i === 2 ? x + s / 2 + 4 : x + (i % 2) * s + 4, y: y + 84 + (i >> 1) * s, w: s - 8, h: s - 8 })); const w = Math.min(b.w - 32, 340); this.ops = row(4, b.x + (b.w - w) / 2, y + 88 + 2 * s, w, 60); this.but = row(2, b.x + (b.w - w) / 2, y + 160 + 2 * s, w, 50);
+    const b = this.box, lie = b.w > b.h * 1.2, n = this.q.a.length, C = 3; if (lie) { const w = Math.min(150, b.w * .26), h = Math.min(62, (b.h - 90) / 3 - 8), s = Math.min((b.w - w - 34) / C, (b.h - 84) / 2, 118), x = b.x + w + 24 + (b.w - w - 34 - s * C) / 2; this.aim = [0, 1, 2].map(i => ({ x: b.x + 10, y: b.y + 4 + i * (h + 8), w, h })); this.but = row(2, b.x + 10, b.y + b.h - 58, w, 50); this.pos = this.q.a.map((_, i) => ({ x: x + (i < C ? i : i - C + (2 * C - n) / 2) * s, y: b.y + 2 + (i / C | 0) * s, w: s - 8, h: s - 8 })); this.ops = row(4, x, b.y + b.h - 72, s * C - 8, 64); return; }
+    const w = Math.min(b.w - 28, 420), x = b.x + (b.w - w) / 2, s = clamp(Math.min(w / C, (b.h - 218) / 2), 58, 128), h = 66 + 2 * s + 70 + 60, y = b.y + Math.max(0, (b.h - h) * .4), X = b.x + (b.w - s * C) / 2; this.aim = row(3, x, y, w, 58, 10); this.pos = this.q.a.map((_, i) => ({ x: X + (i < C ? i : i - C + (2 * C - n) / 2) * s + 4, y: y + 72 + (i / C | 0) * s, w: s - 8, h: s - 8 })); this.ops = row(4, x, y + 74 + 2 * s, w, 60); this.but = row(2, x, y + 144 + 2 * s, w, 50);
   }
+  /** Un cadenas tombe sur un nombre qu'on tient encore. */
+  on(f, d) { if (!d?.a) return; const l = this.l.filter(e => !e.hot && e !== this.sel), e = l[Math.random() * l.length | 0] ?? this.l[0], p = this.pos[e.i]; this.lock = { e, t: now(), end: now() + 8000 }; struck(this.g, f, { x: p.x + p.w / 2, y: p.y + p.h / 2 }, 'Cadenas !'); }
+  get chained() { return this.lock && now() < this.lock.end ? this.lock.e : null; }
   down(p) {
     if (this.busy) return; const g = this.g, o = press(this.ops, p); if (o) { const i = this.ops.indexOf(o); this.op = this.op === i ? null : i; g.sfx('tap'); g.buzz('tick'); return; }
-    const u = press(this.but, p); if (u === this.but[0]) { const e = this.old.pop(); if (e) { this.l = e; this.sel = this.op = null; g.sfx('swish', { vol: .5 }); } return; } if (u) { this.wrong(2200); this.next(); return; }
-    const i = this.l.findIndex(e => { const b = this.pos[e.i]; return p.x > b.x - 4 && p.x < b.x + b.w + 4 && p.y > b.y - 4 && p.y < b.y + b.h + 4; }); if (i < 0) return; const e = this.l[i]; g.buzz('tick');
-    if (this.sel === null || this.op === null || this.sel === e) { this.sel = this.sel === e ? null : e; g.sfx('pick', { vol: .7 }); return; }
-    const v = apply(this.sel.v, e.v, this.op); if (v === null || v > 9999) { g.sfx('bad', { vol: .7 }); this.op = null; g.fx.shake(5); return; }
-    this.old.push(this.l); this.l = this.l.filter(x => x !== e && x !== this.sel); const m = { v, i: e.i, t: now(), hot: 1 }, b = this.pos[e.i]; this.l.push(m); this.sel = m; this.op = null; g.sfx('place'); g.buzz('click'); g.fx.burst(b.x + b.w / 2, b.y + b.h / 2, 7, 8, 200, 9); if (v === this.q.w) { m.ok = 1; chord(3, 4, .7); this.right(); }
+    const u = press(this.but, p); if (u === this.but[0]) { const e = this.old.pop(); if (e) { this.l = e; this.sel = this.op = null; g.sfx('swish', { vol: .5 }); } return; } if (u) { this.pass(); return; }
+    const i = this.l.findIndex(e => { const b = this.pos[e.i]; return p.x > b.x - 4 && p.x < b.x + b.w + 4 && p.y > b.y - 4 && p.y < b.y + b.h + 4; }); if (i >= 0) this.touch(this.l[i]);
   }
-  paint(c, b, dt, n, k) {
-    sign(c, this.aim.x, this.aim.y, String(this.q.w), 0, k, this.aim.h); for (const e of this.l) { const p = this.pos[e.i], z = born(e.t), on = this.sel === e; c.save(); c.translate(p.x + p.w / 2, p.y + p.h / 2); c.scale(z, z); key(c, { x: -p.w / 2, y: -p.h / 2, w: p.w, h: p.h }, String(e.v), { col: e.ok ? COL[1] : on ? T.ink : e.hot ? COL[7] : COL[2], ink: on && !e.ok ? T.bg : '#fff', size: p.h * .42, r: 16 }); c.restore(); }
-    this.ops.forEach((o, i) => key(c, o, OPS[i], { col: this.op === i ? T.ink : T.panel, ink: this.op === i ? T.bg : T.ink, size: 32, off: this.sel === null })); key(c, this.but[0], back, { off: !this.old.length }); key(c, this.but[1], skip);
+  /** Passer coûte un instant, sauf si on a déjà fait une cible de cette donne. */
+  pass() { const free = this.done.some(v => v); if (!free) { this.stop = now() + 1200; this.long = 1200; } this.combo = 0; this.g.sfx('pass', { vol: .7 }); this.next(); }
+  touch(e) {
+    const g = this.g; if (e === this.chained) { g.sfx('bad', { vol: .5 }); this.lock.no = now(); return; } g.buzz('tick'); if (this.sel === null || this.op === null || this.sel === e) { this.sel = this.sel === e ? null : e; g.sfx('pick', { vol: .7 }); return; }
+    const v = apply(this.sel.v, e.v, this.op); if (v === null || v > 9999) { g.sfx('bad', { vol: .7 }); this.op = null; g.fx.shake(5); return; }
+    this.old.push(this.l); this.l = this.l.filter(x => x !== e && x !== this.sel); const m = { v, i: e.i, t: now(), hot: 1, gold: e.gold || this.sel.gold }, b = this.pos[e.i]; this.l.push(m); this.sel = m; this.op = null; g.sfx('place'); g.buzz('click'); g.fx.burst(b.x + b.w / 2, b.y + b.h / 2, m.gold ? 3 : 7, 8, 200, 9); const k = this.q.aims.findIndex((o, j) => o.w === v && !this.done[j]); if (k >= 0) this.win(k, m, b);
+  }
+  win(k, m, b) {
+    const g = this.g, o = this.q.aims[k], x = this.rush.k, A = this.aim[k], v = (o.p + (m.gold ? 2 : 0)) * x, all = this.done.every((d, j) => d || j === k); this.done[k] = now(); m.ok = 1; this.n += v; g.score(this.n); g.gain(v, A.x + A.w / 2, A.y + 4, { size: 30 + o.p * 2 }); g.fx.burst(A.x + A.w / 2, A.y + A.h / 2, m.gold ? 3 : 2, 8 + o.p * 2, 260, 9); chord(3 + k * 2, 3 + k, .8); g.buzz('heavy'); this.combo++; if (k === 2) shot(g, { x: b.x + b.w / 2, y: b.y + b.h / 2 });
+    if (all) { this.n += 6 * x; g.score(this.n); g.fx.text(g.W / 2, this.pos[0].y + this.pos[0].h * .7, 'Les trois !', { size: 34, dur: 1.2, color: COL[2] }); g.gain(6 * x, g.W / 2, this.pos[0].y + this.pos[0].h * .7 + 40, { size: 34 }); g.sfx('done', { vol: .7 }); this.won = now(); } else { this.keep = { m, t: now() }; this.reset(330); }
+  }
+  /** Le robot des photos : il cherche un chemin vers la plus grosse cible qui reste. */
+  drive(n) {
+    if (n < (this.pn ?? 0)) return; this.pn = n + 520; if (this.todo?.length) return this.todo.shift()(); const L = this.l.filter(e => e !== this.chained), seek = (l, w, d) => { if (!d) return null; for (const x of l) for (const y of l) if (x !== y) for (let o = 0; o < 4; o++) { const v = apply(x.v, y.v, o); if (!v || v > 400) continue; const m = { v }; if (v === w) return [[x, y, o, m]]; const s = seek([...l.filter(e => e !== x && e !== y), m], w, d - 1); if (s) return [[x, y, o, m], ...s]; } return null; };
+    const k = this.done.findIndex(d => !d), s = seek(L, this.q.aims[k].w, k + 1); if (!s) return this.pass(); this.todo = s.flatMap(([x, y, o, m]) => { const real = e => e.real ?? e; return [() => { if (this.sel !== real(x)) { this.sel = null; this.touch(real(x)); } }, () => { this.op = o; }, () => { this.touch(real(y)); m.real = this.sel ?? this.l.at(-1); }]; });
+  }
+  paint(c, b, dt, n, k, t) {
+    const g = this.g; this.rush.look(t); if (this.pilot && g.live() && !this.busy) this.drive(n);
+    this.q.aims.forEach((o, i) => { const a = this.aim[i], d = this.done[i], z = k * (d ? .9 + .1 * born(d, 300) : 1); c.save(); c.translate(a.x + a.w / 2, a.y + a.h / 2); c.scale(z, z); box(c, -a.w / 2, -a.h / 2, a.w, a.h, 15, d ? COL[2] : T.ink); text(c, String(o.w), -a.w * (o.w > 99 ? .14 : .1), 1, a.h * (o.w > 99 ? .46 : .54), d ? '#fff' : T.bg, { w: 800 }); const s = Math.min(24, a.h * .4); box(c, a.w / 2 - s - 7, a.h / 2 - s - 7, s, s, s * .3, d ? 'rgba(255,255,255,.25)' : COL[3]); text(c, d ? '✓' : String(o.p), a.w / 2 - s / 2 - 7, a.h / 2 - s / 2 - 6, s * .66, d ? '#fff' : '#16181D', { w: 800 }); c.restore(); });
+    const tile = (e, x, y, w, h, z, on) => { c.save(); c.translate(x + w / 2, y + h / 2); c.scale(z, z); key(c, { x: -w / 2, y: -h / 2, w, h }, String(e.v), { col: e.ok ? COL[1] : on ? T.ink : e.gold ? COL[3] : e.hot ? COL[7] : COL[2], ink: on && !e.ok ? T.bg : e.gold && !e.ok ? '#16181D' : '#fff', size: h * .42, r: 16 }); c.restore(); }, held = this.chained;
+    if (this.keep && n - this.keep.t < 420) { const e = this.keep.m, p = this.pos[e.i], u = (n - this.keep.t) / 420; c.globalAlpha = 1 - u; tile(e, p.x, p.y, p.w, p.h, 1 + u * .3); c.globalAlpha = 1; }
+    for (const e of this.l) { const p = this.pos[e.i], z = born(e.t); if (n < e.t) continue; tile(e, p.x + (e === held && n - (this.lock.no ?? 0) < 250 ? Math.sin(n / 14) * 4 : 0), p.y, p.w, p.h, z, this.sel === e); if (e === held) { const x = p.x + p.w / 2, y = p.y + p.h / 2, s = p.h * .5; c.globalAlpha = .55; box(c, p.x, p.y, p.w, p.h, 16, T.bg); c.globalAlpha = 1; c.strokeStyle = T.sub; c.lineWidth = s * .16; c.beginPath(); c.arc(x, y - s * .12, s * .3, Math.PI, 0); c.stroke(); box(c, x - s * .46, y - s * .12, s * .92, s * .7, s * .16, T.ink); const left = (this.lock.end - n) / 8000; box(c, x - s * .3, y + s * .16, s * .6 * left, s * .12, s * .06, T.bg); } }
+    this.ops.forEach((o, i) => key(c, o, OPS[i], { col: this.op === i ? T.ink : T.panel, ink: this.op === i ? T.bg : T.ink, size: 32, off: this.sel === null })); key(c, this.but[0], back, { off: !this.old.length }); key(c, this.but[1], skip); this.rush.draw(c, g.W - 24, this.pos[0].y - 4, 22);
   }
 }
 
 /* ---------- Serpentin ----------
- * Un chemin de cases voisines dont la somme fait la cible. Plus il est long, plus il rapporte. */
-const SW = 6, SH = 7, near = (a, b) => a !== b && Math.abs(a % SW - b % SW) < 2 && Math.abs((a / SW | 0) - (b / SW | 0)) < 2;
-class PathSim {
-  constructor(seed) { this.r = rng(mix(seed, 850)); this.a = Array.from({ length: SW * SH }, () => this.pick()); this.score = 0; this.aim(); }
-  pick() { return 1 + Math.min(this.r.int(9), this.r.int(11)); }
-  walk(r, n) { const l = [r.int(SW * SH)]; while (l.length < n) { const o = []; for (let i = 0; i < SW * SH; i++) if (near(i, l.at(-1)) && !l.includes(i)) o.push(i); if (!o.length) break; l.push(r.pick(o)); } return l; }
-  sum(l) { return l.reduce((a, i) => a + this.a[i], 0); }
-  aim() { let w; do w = this.sum(this.walk(this.r, 4 + this.r.int(3))); while (w < 12 || w > 32 || w === this.want); this.want = w; }
-  find(r, len) { let b = null; for (let i = 0; i < 260; i++) { const l = this.walk(r, len); let s = 0; for (let j = 0; j < l.length; j++) { s += this.a[l[j]]; if (s === this.want && j && (!b || j + 1 > b.length)) b = l.slice(0, j + 1); if (s >= this.want) break; } } return b; }
-  take(l) { const n = l.length, v = n * (n - 1) / 2; this.score += v; const fall = new Array(SW * SH).fill(0); for (const i of l) this.a[i] = 0; for (let x = 0; x < SW; x++) { let y = SH - 1; for (let j = SH - 1; j >= 0; j--) if (this.a[j * SW + x]) { const v = this.a[j * SW + x]; this.a[j * SW + x] = 0; this.a[y * SW + x] = v; fall[y * SW + x] = y - j; y--; } const k = y + 1; for (; y >= 0; y--) { this.a[y * SW + x] = this.pick(); fall[y * SW + x] = k; } } this.aim(); return { v, fall }; }
-  str() { return this.a.map(v => 1 + v % 7).join(''); }
+ * Un chemin de cases voisines dont la somme fait une des deux cibles. Des cases rouges retirent, des cases violettes doublent ce qu'on porte. */
+const SW = 6, SH = 7, PSECS = 80, near = (a, b) => a !== b && Math.abs(a % SW - b % SW) < 2 && Math.abs((a / SW | 0) - (b / SW | 0)) < 2, PLUS = [0, 7];
+export class PathSim {
+  constructor(seed) { this.r = rng(mix(seed, 850)); this.rb = rng(mix(seed, 852)); this.rc = rng(mix(seed, 853)); this.n = 0; this.a = []; while (this.a.length < SW * SH) this.a.push(this.pick()); this.score = 0; this.want = [0, 0]; this.aim(0); this.aim(1); }
+  /** Une case neuve : un chiffre, un rouge qui se retire, un « fois deux », et parfois de l'or. Les surprises arrivent peu à peu. */
+  pick() { const k = this.r(), v = 1 + Math.min(this.r.int(9), this.r.int(11)), late = this.n++ > 60 ? 1 : .5; return k < .1 * late && this.a.filter(e => e?.v < 0).length < 7 ? { v: -Math.min(5, v) } : k < .15 * late ? { x: 2 } : { v, gold: k > .955 }; }
+  walk(r, n) { const l = []; let i; do i = r.int(SW * SH); while (this.a[i].stone && r() < .98); l.push(i); while (l.length < n) { const o = [], x = i % SW, y = i / SW | 0; for (let Y = Math.max(0, y - 1); Y <= Math.min(SH - 1, y + 1); Y++) for (let X = Math.max(0, x - 1); X <= Math.min(SW - 1, x + 1); X++) { const j = Y * SW + X; if (j !== i && !this.a[j].stone && !l.includes(j)) o.push(j); } if (!o.length) break; l.push(i = r.pick(o)); } return l; }
+  plus(s, i) { const e = this.a[i]; return e.x ? s * 2 : s + (e.v ?? 0); }
+  sum(l) { return l.reduce((s, i) => this.plus(s, i), 0); }
+  /** La cible k, prise sur un vrai chemin de la grille : la petite, puis la grande qui rapporte sept de plus. */
+  aim(k) { const [lo, hi, n] = k ? [26, 50, 6] : [10, 22, 4]; let w = 0; for (let t = 0; t < 400; t++) { w = this.sum(this.walk(this.r, n + this.r.int(3))); if (w >= lo && w <= hi && !this.want.includes(w)) break; w = 0; } this.want[k] = w || lo + this.r.int(hi - lo); }
+  /** Une cible que des pierres ou un éboulement ont rendue impossible est remplacée. */
+  check() { for (const k of [0, 1]) { let ok = false; for (let t = 0; t < 400 && !ok; t++) { let s = 0; const l = this.walk(this.rc, k ? 9 : 6); for (let j = 0; j < l.length && !ok; j++) { s = this.plus(s, l[j]); ok = j > 0 && s === this.want[k]; } } if (!ok) { this.want[k] = 0; this.aim(k); } } }
+  find(r, len) { let b = null, top = 0; for (let i = 0; i < 220; i++) { const l = this.walk(r, len); let s = 0; for (let j = 0; j < l.length; j++) { s = this.plus(s, l[j]); const k = this.want.indexOf(s); if (k >= 0 && j) { const p = this.pay(l.slice(0, j + 1), k); if (p > top) { top = p; b = l.slice(0, j + 1); } } } } return b; }
+  pay(l, k) { const n = l.length; return n * (n - 1) / 2 + PLUS[k] + l.filter(i => this.a[i].gold).length * 5; }
+  recv() { const o = [...this.a.keys()].filter(i => !this.a[i].stone), l = this.rb.shuffle(o).slice(0, Math.min(2, Math.max(0, o.length - 33))); for (const i of l) this.a[i] = { stone: 1 }; this.check(); return l; }
+  take(l, mult = 1) {
+    const k = this.want.indexOf(this.sum(l)), v = this.pay(l, k) * mult; this.score += v; const fall = new Array(SW * SH).fill(0), broke = []; for (const i of l) { this.a[i] = null; } for (const i of l) for (let j = 0; j < SW * SH; j++) if (this.a[j]?.stone && near(i, j)) { this.a[j] = null; broke.push(j); }
+    for (let x = 0; x < SW; x++) { let y = SH - 1; for (let j = SH - 1; j >= 0; j--) if (this.a[j * SW + x]) { const e = this.a[j * SW + x]; this.a[j * SW + x] = null; this.a[y * SW + x] = e; fall[y * SW + x] = y - j; y--; } const m = y + 1; for (; y >= 0; y--) { this.a[y * SW + x] = this.pick(); fall[y * SW + x] = m; } } this.want[k] = 0; this.aim(k); this.check(); return { v, fall, broke, k, hit: l.length > 5 };
+  }
+  str() { return this.a.map(e => e.stone ? 8 : e.gold ? 3 : e.x ? 6 : e.v < 0 ? 1 : [2, 5, 7][e.v % 3]).join(''); }
 }
 export const serpentin = {
-  id: 'serpentin', name: 'Serpentin', rule: 'Trace un chemin dont la somme fait la cible. Plus il est long, plus il rapporte.', secs: 80, mini: [SW, SH],
-  how: 'Glisse le doigt de case en case, dans tous les sens, pour que la somme tombe pile sur la cible. Deux cases rapportent un point, cinq en rapportent dix. Les cases prises disparaissent, le reste tombe et la cible change.',
+  id: 'serpentin', name: 'Serpentin', rule: 'Trace un chemin dont la somme fait une des deux cibles. Plus il est long, plus il rapporte.', secs: PSECS, mini: [SW, SH], aim: true, trio: true,
+  how: 'Glisse le doigt de case en case, dans tous les sens, pour que la somme tombe pile sur une cible. Deux cases rapportent un point, cinq en rapportent dix, et la grande cible sept de plus. Une case rouge se retire, une case violette double ce que tu portes déjà : garde-la pour la fin. L\'or vaut cinq points. Un chemin de six cases fait tomber deux pierres chez un autre ; elles se cassent quand un chemin passe à côté. La fin compte double.',
   art: Q(1.5, 1.5, 6.4, 'L') + Q(8.8, 1.5, 6.4, 'L') + Q(8.8, 8.800, 6.4, 'L') + Q(16.1, 8.8, 6.4, 'L') + Q(16.1, 16.1, 6.4, 'L') + L('M4.700 4.700H12V12H19.300V19', 'K', 2),
-  demo: [3.4, (c, t) => { sign(c, 50, 13, '18', t, 1, 21); const A = [4, 2, 7, 1, 3, 6, 5, 8, 2], P = [1, 0, 3, 4, 7], k = Math.min(5, Math.floor(k01(t, .4, 2) * 5.6)), won = t > 2.2; for (let i = 0; i < 9; i++) { const j = P.indexOf(i), on = j >= 0 && j < k; num(c, 14 + i % 3 * 24, 27 + (i / 3 | 0) * 24, 24, A[i], on ? COL[won ? 2 : 5] : T.cell, on ? '#fff' : T.ink, on && won ? 1 - k01(t, 2.4, 2.7) : 1); } if (k > 1 && !won) line(c, '#ffffff99', 3, ...P.slice(0, k).map(i => [26 + i % 3 * 24, 39 + (i / 3 | 0) * 24])); if (k && !won) { const i = P[k - 1]; tip(c, 26 + i % 3 * 24, 39 + (i / 3 | 0) * 24); } }],
+  demo: [3.6, (c, t) => { sign(c, 33, 13, '11', t, 1, 20); sign(c, 67, 13, '24', t, 1, 20); const A = [4, 2, 7, '×2', 3, 6, 5, 8, 2], l = [2, 1, 4, 3], won = t > 2.2, m = Math.min(4, Math.floor(k01(t, .4, 1.9) * 4.6)); for (let i = 0; i < 9; i++) { const j = l.indexOf(i), on = j >= 0 && j < m; num(c, 14 + i % 3 * 24, 27 + (i / 3 | 0) * 24, 24, A[i], on ? COL[won ? 2 : 5] : i === 3 ? COL[6] : T.cell, on || i === 3 ? '#fff' : T.ink, on && won ? 1 - k01(t, 2.4, 2.7) : 1); } if (m > 1 && !won) line(c, '#ffffff99', 3, ...l.slice(0, m).map(i => [26 + i % 3 * 24, 39 + (i / 3 | 0) * 24])); if (m && !won) { const i = l[m - 1]; tip(c, 26 + i % 3 * 24, 39 + (i / 3 | 0) * 24); } }],
   client: g => new Path(g),
-  bot(b) { const s = new PathSim(b.seed); let at = 3; return { tick(t) { if (t < at || !b.live()) return; at = t + 6.4 - b.level * 3.2 + b.rng() * 2; const l = s.find(b.rng, 4 + Math.round(b.level * 3)); if (l) { s.take(l); b.score(s.score); b.snap(s.str()); } } }; },
+  bot(b) { const s = new PathSim(b.seed); let at = 3; return { on(_, d) { if (d?.a) { s.recv(); b.snap(s.str()); } }, tick(t) { if (t < at || !b.live()) return; at = t + 6.8 - b.level * 3.3 + b.rng() * 2; const l = s.find(b.rng, 4 + Math.round(b.level * 3)); if (l) { const r = s.take(l, t > PSECS - 15 ? 2 : 1); b.score(s.score); b.snap(s.str()); if (r.hit) { const f = b.foes(); if (f.length) b.to(b.rng.pick(f), { a: 1 }); } } } }; },
 };
 class Path {
-  constructor(g) { this.g = g; this.s = new PathSim(g.seed); this.l = null; this.t = now(); this.wt = this.t; this.fall = null; g.snap(this.s.str()); }
-  layout() { const A = this.g.area, lie = !!this.g.bar; if (lie) { this.G = fit({ x: A.x + 100, y: A.y, w: A.w - 110, h: A.h }, SW, SH); this.o = { x: this.G.x - 66, y: A.y + A.h / 2 }; } else { this.G = fit({ x: A.x + 14, y: A.y + 74, w: A.w - 28, h: A.h - 84 }, SW, SH, 74, .3); this.o = { x: A.w / 2, y: this.G.y - 44 }; } }
+  constructor(g) { this.g = g; this.s = new PathSim(g.seed); this.l = null; this.t = now(); this.wt = [this.t, this.t]; this.fall = null; this.rush = new Rush(g, PSECS); g.snap(this.s.str()); }
+  layout() { const A = this.g.area, lie = this.lie = !!this.g.bar; if (lie) { this.G = fit({ x: A.x + 120, y: A.y, w: A.w - 130, h: A.h }, SW, SH); this.o = [0, 1].map(i => ({ x: this.G.x - 70, y: A.y + A.h * (.3 + i * .32) })); } else { this.G = fit({ x: A.x + 14, y: A.y + 74, w: A.w - 28, h: A.h - 84 }, SW, SH, 74, .3); this.o = [0, 1].map(i => ({ x: A.w / 2 + (i ? 58 : -58), y: this.G.y - 44 })); } }
   hit(p, m) { const { x, y } = at(this.G, p), q = this.G.q; if (x < 0 || y < 0 || x >= SW || y >= SH) return -1; if (m && Math.hypot(p.x - this.G.x - (x + .5) * q, p.y - this.G.y - (y + .5) * q) > q * .44) return -1; return y * SW + x; }
-  down(p) { const i = this.hit(p); if (i < 0 || this.l) return; this.l = [i]; this.id = p.id; this.g.sfx('tap', { vol: .5 }); this.g.buzz('tick'); }
-  move(p) { if (!this.l || p.id !== this.id) return; const i = this.hit(p, true), l = this.l; if (i < 0 || i === l.at(-1)) return; if (i === l.at(-2)) { l.pop(); this.g.sfx('tap', { vol: .3, rate: .8 }); } else if (near(i, l.at(-1)) && !l.includes(i)) { l.push(i); const ok = this.s.sum(l) === this.s.want; this.g.note(l.length - 1, { vol: .45 }); this.g.buzz(ok ? 'click' : 'tick'); } }
-  up(p) {
-    if (!this.l || p.id !== this.id) return; const l = this.l, s = this.s, g = this.g, q = this.G.q; this.l = null; if (l.length < 2 || s.sum(l) !== s.want) { if (l.length > 1) g.sfx('tap', { rate: .7, vol: .6 }); return; }
-    for (const i of l) g.fx.burst(this.G.x + (i % SW + .5) * q, this.G.y + ((i / SW | 0) + .5) * q, 1 + s.a[i] % 7, 6, 210, q * .2); const e = l.at(-1), r = s.take(l); this.fall = r.fall; this.t = this.wt = now(); g.score(s.score); g.gain(r.v, this.G.x + (e % SW + .5) * q, this.G.y + (e / SW | 0) * q, { size: 24 + l.length * 3 }); chord(l.length, l.length, .8); g.sfx('pop'); g.buzz('heavy'); g.snap(s.str());
+  mid(i) { const q = this.G.q; return { x: this.G.x + (i % SW + .5) * q, y: this.G.y + ((i / SW | 0) + .5) * q }; }
+  on(f, d) { if (!d?.a) return; const g = this.g, l = this.s.recv(); this.l = null; this.fall = null; for (const i of l) { this.s.a[i].t = now(); const p = this.mid(i); struck(g, f, p, i === l[0] ? 'Des pierres !' : ''); g.fx.burst(p.x, p.y, 8, 10, 230, this.G.q * .18); } g.fx.shake(8); g.snap(this.s.str()); }
+  down(p) { const i = this.hit(p); if (i < 0 || this.l || this.s.a[i].stone) return; this.l = [i]; this.id = p.id; this.g.sfx('tap', { vol: .5 }); this.g.buzz('tick'); }
+  move(p) { if (!this.l || p.id !== this.id) return; const i = this.hit(p, true), l = this.l; if (i < 0 || i === l.at(-1)) return; if (i === l.at(-2)) { l.pop(); this.g.sfx('tap', { vol: .3, rate: .8 }); } else if (near(i, l.at(-1)) && !l.includes(i) && !this.s.a[i].stone) { l.push(i); const ok = this.s.want.includes(this.s.sum(l)); this.g.note(l.length - 1, { vol: .45 }); if (this.s.a[i].x) this.g.sfx('zap', { vol: .35 }); this.g.buzz(ok ? 'click' : 'tick'); } }
+  up(p) { if (!this.l || p.id !== this.id) return; const l = this.l; this.l = null; this.close(l); }
+  close(l) {
+    const s = this.s, g = this.g, q = this.G.q, k = s.want.indexOf(s.sum(l)); if (l.length < 2 || k < 0) { if (l.length > 1) g.sfx('tap', { rate: .7, vol: .6 }); return; }
+    for (const i of l) { const p = this.mid(i), e = s.a[i]; g.fx.burst(p.x, p.y, e.gold ? 3 : e.x ? 6 : e.v < 0 ? 1 : 5, e.gold ? 14 : 6, 210, q * .2); } const e = this.mid(l.at(-1)), r = s.take(l, this.rush.k); this.fall = r.fall; this.t = now(); this.wt[r.k] = now(); for (const i of r.broke) { const p = this.mid(i); g.fx.burst(p.x, p.y, 8, 9, 240, q * .18); } if (r.broke.length) g.sfx('hit', { vol: .5 }); g.score(s.score); g.gain(r.v, e.x, e.y - q * .5, { size: 24 + l.length * 3 }); chord(l.length, l.length, .8); g.sfx('pop'); g.buzz('heavy'); g.snap(s.str()); if (r.k) g.fx.ring(this.o[1].x, this.o[1].y, 70, 3); if (r.hit) shot(g, e);
   }
   cancel() { this.l = null; }
   draw(c, dt, t) {
-    const { G, s, l } = this, q = G.q, n = l ? s.sum(l) : 0, ok = n === s.want, over = n > s.want, k = since(this.t, 300); panel(c, G); sign(c, this.o.x, this.o.y, String(s.want), 0, born(this.wt), 60);
-    s.a.forEach((v, i) => { const x = i % SW, y = i / SW | 0, on = l?.includes(i), d = this.fall ? this.fall[i] * q * (1 - ease.out(k)) : 0; if (y * q - d < -q * .6) return; num(c, G.x + x * q, G.y + y * q - d, q, v, on ? (ok ? COL[2] : over ? COL[1] : T.ink) : T.cell, on ? (ok || over ? '#fff' : T.bg) : T.ink); });
-    if (l) { const P = l.map(i => [G.x + (i % SW + .5) * q, G.y + ((i / SW | 0) + .5) * q]); c.globalAlpha = .35; if (P.length > 1) line(c, ok || over ? '#fff' : T.bg, q * .1, ...P); c.globalAlpha = 1; const [x, y] = P.at(-1), by = y - q * .95; box(c, x - 27, by - 19, 54, 38, 11, ok ? COL[2] : over ? COL[1] : T.ink); text(c, String(n), x, by + 1, 22, ok || over ? '#fff' : T.bg, { w: 800 }); }
-  }
-}
-
-/* ---------- Le bon signe ---------- */
-const val = (n, o) => { const l = [n[0]]; o.forEach((s, i) => { const b = n[i + 1]; if (s > 1) { const a = l.pop(); l.push(s === 2 ? a * b : a / b); } else l.push(s ? -b : b); }); return l.reduce((a, b) => a + b, 0); };
-const flat = (n, o) => o.reduce((a, s, i) => s === 0 ? a + n[i + 1] : s === 1 ? a - n[i + 1] : s === 2 ? a * n[i + 1] : a / n[i + 1], n[0]);
-const signeQ = (r, i) => { const m = i < 7 ? 1 : 2; for (; ;) { const o = Array.from({ length: m }, () => r.int(4)), n = Array.from({ length: m + 1 }, () => 1 + r.int(9)); if (o[0] === 3) n[0] *= n[1]; const v = val(n, o); if (v !== flat(n, o) || v !== Math.round(v) || v < 0 || v > 90) continue; let k = 0; for (let a = 0; a < 4 ** m; a++) if (val(n, [a % 4, a >> 2].slice(0, m)) === v) k++; if (k === 1) return { n, o, v }; } };
-export const signe = {
-  id: 'signe', name: 'Le bon signe', rule: 'Il manque un signe : lequel ?', secs: 60,
-  how: 'Une opération dont les signes ont disparu. Plus, moins, fois ou divisé : touche le bon. Après quelques-unes, il en manque deux. Une erreur coûte une seconde.',
-  art: big(5, 16, '6', 'K', 13) + Q(9, 7, 7, 'R', 2) + big(20, 16, '3', 'K', 13),
-  demo: [3, (c, t) => { const a = t > 1.5; text(c, '6', 11, 38, 24, T.ink, { w: 800 }); text(c, '3', 53, 38, 24, T.ink, { w: 800 }); text(c, '= 18', 80, 38, 17, T.ink, { w: 800 }); box(c, 21, 27, 22, 22, 5, a ? COL[2] : T.cell); if (a) text(c, '×', 32, 38, 18, '#fff', { w: 800 }); OPS.forEach((o, i) => { box(c, 9 + i * 21, 66, 19, 19, 5, a && i === 2 ? COL[2] : T.panel); text(c, o, 18.5 + i * 21, 76, 14, a && i === 2 ? '#fff' : T.ink, { w: 800 }); }); if (t > .6 && t < 1.9) tip(c, 60.5, 79, k01(t, 1.2, 1.45)); }],
-  client: g => new Signe(g), bot: paced(1.6, 4.2, 1.7),
-};
-class Signe extends Quiz {
-  constructor(g) { super(g, signeQ, { goal: 22, wait: 300 }); }
-  fresh() { this.a = []; }
-  place() { const b = this.box, w = Math.min(b.w - 28, 440), h = clamp((w - 24) / 4, 60, Math.min(100, b.h * .36)); this.but = row(4, b.x + (b.w - w) / 2, b.y + b.h - h - Math.max(14, (b.h - h) * .12), w, h); }
-  down(p) { if (this.busy) return; const b = press(this.but, p); if (b) this.put(this.but.indexOf(b)); }
-  key(e) { const i = '+-*/'.indexOf(e.key); if (i >= 0 && !this.busy) this.put(i); }
-  put(i) { const k = this.a.length; if (this.q.o[k] !== i) { this.bad = [k, i]; this.wrong(); return; } this.a.push(i); this.at = now(); if (this.a.length === this.q.o.length) this.right(); else { this.g.sfx('place', { vol: .6 }); this.g.buzz('click'); } }
-  paint(c, b, dt, n, k) {
-    const { q } = this, m = q.o.length, cx = b.x + b.w / 2, cy = (b.y + this.but[0].y) / 2, s = Math.min(b.w / (m * 2 + 4.2), 84, b.h * .3), w = s * (m * 2 + 3), stuck = n < this.stop; let x = cx - w / 2 + s / 2; c.globalAlpha = k; const Y = cy + (1 - k) * 30;
-    q.n.forEach((v, i) => { text(c, String(v), x, Y, s * .78, T.ink, { w: 800, max: s }); x += s; if (i < m) { const done = i < this.a.length, bad = stuck && this.bad[0] === i, now = i === this.a.length; box(c, x - s * .42, Y - s * .42, s * .84, s * .84, s * .18, done ? COL[2] : bad ? COL[1] : T.cell); if (now && !bad) { c.strokeStyle = T.sub; c.lineWidth = 2.5; rrect(c, x - s * .42, Y - s * .42, s * .84, s * .84, s * .18); c.stroke(); } if (done || bad) text(c, OPS[done ? this.a[i] : this.bad[1]], x, Y + 1, s * .6, '#fff', { w: 800 }); x += s; } });
-    text(c, '=', x, Y, s * .7, T.sub, { w: 800 }); text(c, String(q.v), x + s, Y, s * .78, this.won ? COL[2] : T.ink, { w: 800, max: s * 1.1 }); c.globalAlpha = 1; this.but.forEach((o, i) => key(c, o, OPS[i], { col: COL[[2, 1, 3, 5][i]], ink: inkOn([2, 1, 3, 5][i]), size: o.h * .5 }));
+    const { G, s, l, g } = this, q = G.q, n = l ? s.sum(l) : 0, ok = l?.length > 1 && s.want.includes(n), over = n > Math.max(...s.want), k = since(this.t, 300); this.rush.look(t); if (this.pilot && g.live() && !l && now() > (this.pn ?? 0)) { this.pn = now() + 2600; const m = s.find(this.pr ??= rng(7), 7); if (m) this.close(m); }
+    panel(c, G); s.want.forEach((w, i) => { const o = this.o[i], z = born(this.wt[i]), on = ok && n === w, h = 58 * (.8 + .2 * z), W = 92; box(c, o.x - W / 2, o.y - h / 2, W, h, 15, on ? COL[2] : T.ink); text(c, String(w), o.x, o.y + 2, 34 * (.8 + .2 * z), on ? '#fff' : T.bg, { w: 800 }); if (i) { box(c, o.x + W / 2 - 22, o.y - h / 2 - 9, 30, 21, 7, COL[3]); text(c, '+7', o.x + W / 2 - 7, o.y - h / 2 + 2, 13, '#16181D', { w: 800 }); } });
+    s.a.forEach((e, i) => {
+      const x = i % SW, y = i / SW | 0, on = l?.includes(i), d = this.fall ? this.fall[i] * q * (1 - ease.out(k)) : 0; if (y * q - d < -q * .6) return; const X = G.x + x * q, Y = G.y + y * q - d; if (e.stone) { const z = born(e.t, 240); num(c, X, Y, q, '', COL[8], T.ink, z); line(c, T.bg, q * .05, [X + q * .3, Y + q * .2], [X + q * .52, Y + q * .42], [X + q * .4, Y + q * .58], [X + q * .66, Y + q * .82]); return; }
+      const col = on ? ok ? COL[2] : over ? COL[1] : T.ink : e.x ? COL[6] : e.gold ? COL[3] : T.cell, ink = on ? ok || over ? '#fff' : T.bg : e.x ? '#fff' : e.gold ? '#16181D' : e.v < 0 ? COL[1] : T.ink; num(c, X, Y, q, e.x ? '×2' : e.v < 0 ? '−' + -e.v : e.v, col, ink);
+    });
+    if (l) { const P = l.map(i => { const p = this.mid(i); return [p.x, p.y]; }); c.globalAlpha = .35; if (P.length > 1) line(c, ok || over ? '#fff' : T.bg, q * .1, ...P); c.globalAlpha = 1; const [x, y] = P.at(-1), by = y - q * .95; box(c, x - 27, by - 19, 54, 38, 11, ok ? COL[2] : over ? COL[1] : T.ink); text(c, String(n), x, by + 1, 22, ok || over ? '#fff' : T.bg, { w: 800 }); } this.rush.draw(c, this.lie ? this.o[0].x : g.W - 24, this.lie ? this.o[1].y + 56 : this.o[0].y, 24);
   }
 }
 
@@ -209,22 +235,63 @@ class Monnaie extends Quiz {
   }
 }
 
-/* ---------- Ratures ---------- */
-const raturesQ = (r, i) => { const n = i < 3 ? 3 : i < 7 ? 4 : 5; for (; ;) { const a = Array.from({ length: n * n }, () => 1 + r.int(9)), m = a.map(() => r() < .6), S = (k, f) => a.reduce((s, v, j) => s + (f(j) === k && m[j] ? v : 0), 0), R = [], K = []; for (let j = 0; j < n; j++) { R.push(S(j, j => j / n | 0)); K.push(S(j, j => j % n)); } if (R.every(v => v) && K.every(v => v) && m.some(v => !v)) return { n, a, m, R, K, v: n === 3 ? 2 : n === 4 ? 4 : 6 }; } };
+/* ---------- Ratures ----------
+ * Avant chaque grille on choisit : une petite vite faite, une grande qui rapporte, une contre la montre qui vaut double ou rien. */
+const RSECS = 120, WORTH = { 3: 3, 4: 7, 5: 13 }, HASTE = { 3: 13, 4: 26, 5: 46 }, TWIST = { plain: '', haste: 'vite, ou rien', veil: 'deux totaux cachés' };
+/** La i-ième offre, la même pour tous : trois tailles, dont une ou deux avec leur piège. */
+const offer = (seed, i) => { const r = rng(mix(seed, 9400 + i)), l = [3, 4, 5].map(n => ({ n, kind: 'plain', k: r.int(1e9) })), a = r.int(3), b = (a + 1 + r.int(2)) % 3; if (i > 0) { l[a].kind = r() < .6 ? 'haste' : 'veil'; if (r() < .45) l[b].kind = l[a].kind === 'haste' ? 'veil' : 'haste'; } for (const e of l) e.v = Math.round(WORTH[e.n] * (e.kind === 'haste' ? 2 : e.kind === 'veil' ? 1.5 : 1)); return l; };
+const raturesQ = ({ n, kind, k, v }) => { const r = rng(k); for (; ;) { const a = Array.from({ length: n * n }, () => 1 + r.int(9)), m = a.map(() => r() < .6), S = (k, f) => a.reduce((s, v, j) => s + (f(j) === k && m[j] ? v : 0), 0), R = [], K = []; for (let j = 0; j < n; j++) { R.push(S(j, j => j / n | 0)); K.push(S(j, j => j % n)); } if (R.every(v => v) && K.every(v => v) && m.some(v => !v)) return { n, a, m, R, K, v, kind, hidR: kind === 'veil' ? r.int(n) : -1, hidK: kind === 'veil' ? r.int(n) : -1 }; } };
 /** Ce que les autres voient : les cases barrées, en miroir pour qu'on ne copie pas. */
-const barred = (n, f) => { let s = ''; for (let i = 0; i < n * n; i++) s += f((i / n | 0) * n + n - 1 - i % n) ? 1 : 0; return s; }, ratSee = (b, i, f) => { const q = raturesQ(rng(mix(b.seed, 9000 + i)), i), l = q.m.map((v, j) => v ? -1 : j).filter(j => j >= 0), on = new Set(l.slice(0, Math.floor(f * l.length))); return barred(q.n, j => on.has(j)); };
+const barred = (n, f) => { let s = ''; for (let i = 0; i < n * n; i++) s += f((i / n | 0) * n + n - 1 - i % n) ? 1 : 0; return s; };
 export const ratures = {
-  mini: [], cells: true, id: 'ratures', name: 'Ratures', rule: 'Barre des nombres : chaque ligne et chaque colonne doit faire son total.', secs: 120,
-  how: 'Autour de la grille, le total de chaque ligne et de chaque colonne. Touche les nombres en trop pour les barrer. Quand tous les totaux sont bons, une grille plus grande arrive.',
+  mini: [], cells: true, id: 'ratures', name: 'Ratures', rule: 'Choisis ta grille, puis barre des nombres : chaque ligne et chaque colonne fait son total.', secs: RSECS, aim: true, trio: true,
+  how: 'Tout le monde a les mêmes grilles au choix. La petite vaut trois points, la moyenne sept, la grande treize. Celle au chrono vaut double, mais finie trop tard elle ne vaut plus rien ; celle aux totaux cachés vaut moitié plus. Touche ou balaie les nombres en trop pour les barrer. Une grille moyenne ou grande jette deux taches d\'encre sur les totaux d\'un autre. À la fin, une grille pas finie ne compte pas : choisis bien la dernière, tout compte double.',
   art: Q(1.5, 1.5, 9.8, 'L', 2) + Q(12.7, 1.5, 9.8, 'G', 2) + Q(1.5, 12.7, 9.8, 'G', 2) + Q(12.7, 12.7, 9.8, 'L', 2) + L('M14 10L21 3M3 21L10 14', 'K', 2.2),
-  demo: [3.6, (c, t) => { const A = [4, 7, 2, 5, 1, 6, 3, 8, 9], X = [1, 5, 6], R = [6, 6, 17], K = [9, 16, 11]; const k = X.filter((_, i) => t > .7 + i * .7).length; for (let i = 0; i < 9; i++) { const x = 6 + i % 3 * 22, y = 26 + (i / 3 | 0) * 22, j = X.indexOf(i), off = j >= 0 && j < k; num(c, x, y, 22, A[i], off ? T.bg : T.cell, off ? T.sub : T.ink); if (off) line(c, COL[1], 2.4, [x + 5, y + 17], [x + 17, y + 5]); } R.forEach((v, i) => text(c, v, 83, 37 + i * 22, 12, i < [0, 1, 2, 3][k] ? COL[2] : T.sub, { w: 800 })); K.forEach((v, i) => text(c, v, 17 + i * 22, 15, 12, k === 3 ? COL[2] : T.sub, { w: 800 })); if (k < 3) { const i = X[k]; tip(c, 17 + i % 3 * 22, 37 + (i / 3 | 0) * 22, k01(t, .5 + k * .7, .7 + k * .7)); } }],
-  client: g => new Ratures(g), bot: paced(9, 19, 8.5, { miss: .05, show: ratSee, v: i => i < 3 ? 2 : i < 7 ? 4 : 6 }),
+  demo: [4.8, (c, t) => { if (t < 1.1) { [[3, 3], [4, 14], [5, 13]].forEach(([n, v], i) => { const x = 4 + i * 32, on = t > .75 && i === 0; box(c, x, 24, 28, 50, 6, on ? T.ink : T.panel); for (let k = 0; k < n * n; k++) box(c, x + 4 + k % n * 20 / n, 29 + (k / n | 0) * 20 / n, 18 / n, 18 / n, 1, on ? T.bg : T.cell); text(c, '+' + v, x + 14, 63, 11, on ? T.bg : i === 1 ? COL[1] : T.ink, { w: 800 }); }); tip(c, 20, 52, k01(t, .5, .75)); return; } t -= 1.1; const A = [4, 7, 2, 5, 1, 6, 3, 8, 9], X = [1, 5, 6], R = [6, 6, 17], K = [9, 9, 11]; const k = X.filter((_, i) => t > .7 + i * .7).length; for (let i = 0; i < 9; i++) { const x = 6 + i % 3 * 22, y = 26 + (i / 3 | 0) * 22, j = X.indexOf(i), off = j >= 0 && j < k; num(c, x, y, 22, A[i], off ? T.bg : T.cell, off ? T.sub : T.ink); if (off) line(c, COL[1], 2.4, [x + 5, y + 17], [x + 17, y + 5]); } R.forEach((v, i) => text(c, v, 83, 37 + i * 22, 12, i < [0, 1, 2, 3][k] ? COL[2] : T.sub, { w: 800 })); K.forEach((v, i) => text(c, v, 17 + i * 22, 15, 12, k === 3 ? COL[2] : T.sub, { w: 800 })); if (k < 3) { const i = X[k]; tip(c, 17 + i % 3 * 22, 37 + (i / 3 | 0) * 22, k01(t, .5 + k * .7, .7 + k * .7)); } }],
+  client: g => new Ratures(g),
+  bot(b) {
+    let i = 0, n = 0, e = null, q = null, from = 0, at = 1.5, said = 0; const go = t => {
+      const l = offer(b.seed, i), left = RSECS - t, need = e => ({ 3: 11, 4: 23, 5: 42 }[e.n] * lerp(1.5, .62, b.level) * (e.kind === 'veil' ? 1.25 : 1)), ok = l.filter(e => need(e) < left * .9 && (e.kind !== 'haste' || need(e) < HASTE[e.n] * 1.05)), best = (ok.length ? ok : l.slice(0, 1)).map(e => [e.v / need(e) * (.6 + b.rng() * .8), e]).sort((p, q) => q[0] - p[0])[0][1]; e = best; q = raturesQ(e); from = t; at = t + need(e) * (.7 + b.rng() * .6);
+    };
+    return { on(_, d) { if (d?.a && e) at += 2.5; }, tick(t) { if (!e) { if (t > at) go(t); return; } if (t > said) { said = t + .5; const l = q.m.map((v, j) => v ? -1 : j).filter(j => j >= 0), on = new Set(l.slice(0, Math.floor(clamp((t - from) / (at - from), 0, 1) * l.length))); b.snap(barred(q.n, j => on.has(j))); } if (t < at || !b.live()) return; if (e.kind !== 'haste' || t - from < HASTE[e.n]) { n += e.v * (t > RSECS - 15 ? 2 : 1); b.score(n); if (e.n > 3) { const f = b.foes(); if (f.length) b.to(b.rng.pick(f), { a: 1 }); } } i++; e = null; at = t + 1.2 + b.rng(); } };
+  },
 };
 class Ratures extends Quiz {
-  constructor(g) { super(g, raturesQ, { goal: 24, wait: 600 }); }
-  fresh() { this.x = this.q.a.map(() => 0); this.tick(); if (this.i) this.g.snap(barred(this.q.n, () => 0)); }
+  constructor(g) { super(g, i => i, { goal: 40, wait: 700 }); this.rush = new Rush(g, RSECS); }
+  /** Une nouvelle offre : tant qu'on n'a pas choisi, pas de grille. */
+  fresh() { this.of = offer(this.g.seed, this.i); this.on_ = null; this.ink = null; }
+  choose(e) { const g = this.g; this.on_ = e; this.q = raturesQ(e); this.x = this.q.a.map(() => 0); this.at = Math.max(0, g.t()); this.t = now(); this.tick(); g.sfx('place'); g.buzz('click'); this.place(); g.snap(barred(this.q.n, () => 0)); }
   tick() { const { n, a, R, K } = this.q, S = f => Array.from({ length: n }, (_, k) => a.reduce((s, v, j) => s + (f(j) === k && !this.x[j] ? v : 0), 0)); this.r = S(j => j / n | 0).map((v, i) => v === R[i]); this.k = S(j => j % n).map((v, i) => v === K[i]); }
-  place() { const n = this.q.n; this.G = fit(inset(this.box, 12, 4), n + 1, n + 1, 86, .4); this.G.x += 0; this.pass = { x: this.G.x + 4, y: this.G.y + 4, w: this.G.q - 10, h: this.G.q - 8 }; }
-  down(p) { if (this.busy) return; const g = this.g, n = this.q.n; if (press([this.pass], p, 0)) { this.wrong(2500); this.next(); return; } const { x, y } = at(this.G, p); if (x < 1 || y < 1 || x > n || y > n) return; const i = (y - 1) * n + x - 1; this.x[i] = this.x[i] ? 0 : now(); g.snap(barred(n, j => this.x[j])); const was = this.r.concat(this.k).filter(v => v).length; this.tick(); const is = this.r.concat(this.k).filter(v => v).length; g.sfx(this.x[i] ? 'slice' : 'pick', { vol: .5 }); g.buzz('click'); if (is > was) g.note(is, { vol: .5 }); if (is === 2 * n) { chord(3, 5, .7); this.right(this.G.x + this.G.w / 2, this.G.y + this.G.h / 2, this.q.v); } }
-  paint(c, b, dt, m, k) { const { G, q } = this, z = G.q, n = q.n; panel(c, { x: G.x + z, y: G.y + z, w: n * z, h: n * z }, 5); for (let j = 0; j < n; j++) for (const e of [0, 1]) { const ok = (e ? this.r : this.k)[j], x = G.x + (e ? 0 : j + 1) * z, y = G.y + (e ? j + 1 : 0) * z; if (ok) box(c, x + z * .12, y + z * .2, z * .76, z * .6, z * .16, COL[2]); text(c, String((e ? q.R : q.K)[j]), x + z / 2, y + z * .52, z * .38, ok ? '#fff' : T.ink, { w: 800 }); } key(c, this.pass, skip, { r: 10 }); q.a.forEach((v, i) => { const x = G.x + (1 + i % n) * z, y = G.y + (1 + (i / n | 0)) * z, off = this.x[i]; num(c, x, y, z, v, this.won ? COL[2] : off ? T.panel : T.cell, this.won ? '#fff' : off ? T.sub : T.ink, k); if (off) { const u = ease.out(since(off, 150)), a = z * .22, d = z * .56 * u; line(c, COL[1], z * .07, [x + a, y + z - a], [x + a + d, y + z - a - d]); } }); }
+  place() {
+    const b = this.box; if (!this.on_) { const lie = b.w > b.h * 1.15, w = Math.min(b.w - 28, 520); this.cards = lie ? row(3, b.x + (b.w - w) / 2, b.y + b.h * .24, w, Math.min(b.h * .6, 210), 12) : [0, 1, 2].map(i => { const h = Math.min((b.h - 70) / 3 - 12, 128); return { x: b.x + 16, y: b.y + 56 + i * (h + 12), w: b.w - 32, h }; }); return; }
+    const n = this.q.n; this.G = fit(inset({ ...b, y: b.y + 22, h: b.h - 22 }, 12, 4), n + 1, n + 1, 86, .4); this.pass = { x: this.G.x + 4, y: this.G.y + 4, w: this.G.q - 10, h: this.G.q - 8 };
+  }
+  on(f, d) { if (!d?.a) return; const g = this.g, b = this.box; if (!this.on_) { struck(g, f, { x: b.x + b.w / 2, y: b.y + b.h * .4 }, 'À côté'); return; } const n = this.q.n, l = [...Array(2 * n).keys()].filter(i => i !== this.q.hidK && i !== n + this.q.hidR), o = [0, 1].map(() => l.splice(Math.random() * l.length | 0, 1)[0]); this.ink = { l: o, t: now(), end: now() + 7000 }; const z = this.G.q; o.forEach((i, j) => { const e = i >= n; struck(g, f, { x: this.G.x + (e ? .5 : i + 1.5) * z, y: this.G.y + (e ? i - n + 1.5 : .5) * z }, j ? '' : 'De l\'encre !'); }); }
+  cellAt(p) { const n = this.q.n, { x, y } = at(this.G, p); return x < 1 || y < 1 || x > n || y > n ? -1 : (y - 1) * n + x - 1; }
+  down(p) {
+    if (this.busy) return; if (!this.on_) { const c = press(this.cards, p, 4); if (c) this.choose(this.of[this.cards.indexOf(c)]); return; } if (press([this.pass], p, 0)) { this.wrong(1500); this.next(); return; } const i = this.cellAt(p); if (i < 0) return; this.pen = { id: p.id, to: !this.x[i], i }; this.cross(i);
+  }
+  move(p) { if (!this.pen || this.pen.id !== p.id || this.busy || !this.on_) return; const i = this.cellAt(p); if (i < 0 || i === this.pen.i) return; this.pen.i = i; if (!!this.x[i] !== this.pen.to) this.cross(i); }
+  up() { this.pen = null; } cancel() { this.pen = null; }
+  cross(i) {
+    const g = this.g, n = this.q.n; this.x[i] = this.x[i] ? 0 : now(); g.snap(barred(n, j => this.x[j])); const was = this.r.concat(this.k).filter(v => v).length; this.tick(); const is = this.r.concat(this.k).filter(v => v).length; g.sfx(this.x[i] ? 'slice' : 'pick', { vol: .5 }); g.buzz('click'); if (is > was) g.note(is, { vol: .5 });
+    if (is === 2 * n) { const e = this.on_, x = this.G.x + this.G.w / 2, y = this.G.y + this.G.h / 2, late = this.left <= 0; this.pen = null; if (late) { this.won = now(); this.combo = 0; g.sfx('tap'); g.fx.text(x, y, 'Trop tard', { size: 30 }); return; } chord(3, 5, .7); this.right(x, y, e.v * this.rush.k); if (n > 3) shot(g, { x, y }); }
+  }
+  get left() { return this.on_?.kind === 'haste' ? 1 - (Math.max(0, this.g.t()) - this.at) / HASTE[this.on_.n] : 1; }
+  paint(c, b, dt, m, k) {
+    const g = this.g; this.rush.look(g.t()); if (this.pilot && g.live() && !this.busy && m > (this.pn ?? 0)) { this.pn = m + 700; if (!this.on_) this.choose(this.of[(this.i + 1) % 3]); else { const i = this.q.m.findIndex((v, j) => !v !== !!this.x[j]); if (i >= 0) this.cross(i); } } if (!this.on_) return this.menu(c, b, m);
+    const { G, q } = this, z = G.q, n = q.n, left = this.left; if (left < 1) { const w = G.w - z; box(c, G.x + z, G.y - 17, w, 9, 4.5, T.cell); if (left > 0) box(c, G.x + z, G.y - 17, w * left, 9, 4.5, left < .3 ? COL[1] : COL[3]); if (left <= 0 && !this.dead) { this.dead = this.on_; g.sfx('bad', { vol: .6 }); g.buzz('twice'); g.fx.text(G.x + G.w / 2, G.y + G.h / 2, 'Trop tard', { size: 34, color: COL[1], dur: 1.2 }); this.combo = 0; this.next(); this.dead = null; return; } }
+    panel(c, { x: G.x + z, y: G.y + z, w: n * z, h: n * z }, 5); for (let j = 0; j < n; j++) for (const e of [0, 1]) { const veil = (e ? q.hidR : q.hidK) === j && !this.won, ok = (e ? this.r : this.k)[j] && !veil, x = G.x + (e ? 0 : j + 1) * z, y = G.y + (e ? j + 1 : 0) * z; if (ok) box(c, x + z * .12, y + z * .2, z * .76, z * .6, z * .16, COL[2]); text(c, veil ? '?' : String((e ? q.R : q.K)[j]), x + z / 2, y + z * .52, z * .38, ok ? '#fff' : veil ? T.sub : T.ink, { w: 800 }); }
+    // Une tache d'encre cache un total, puis sèche
+    if (this.ink && m < this.ink.end && !this.won) for (const i of this.ink.l) { const e = i >= n, x = G.x + (e ? .5 : i + 1.5) * z, y = G.y + (e ? i - n + 1.5 : .5) * z, u = born(this.ink.t, 260) * clamp((this.ink.end - m) / 500, 0, 1), col = T.dark ? '#59627A' : '#2A3040'; for (let p = 0; p < 9; p++) { const a = p * .7 + i, d = p ? z * (.24 + .1 * ((p * 7 + i) % 3) / 2) * u : 0; dot(c, x + Math.cos(a) * d, y + Math.sin(a) * d, z * (p ? .11 + .05 * (p % 3) : .3) * u, col); } }
+    key(c, this.pass, skip, { r: 10 }); q.a.forEach((v, i) => { const x = G.x + (1 + i % n) * z, y = G.y + (1 + (i / n | 0)) * z, off = this.x[i]; num(c, x, y, z, v, this.won ? COL[2] : off ? T.panel : T.cell, this.won ? '#fff' : off ? T.sub : T.ink, k); if (off) { const u = ease.out(since(off, 150)), a = z * .22, d = z * .56 * u; line(c, COL[1], z * .07, [x + a, y + z - a], [x + a + d, y + z - a - d]); } }); this.rush.draw(c, G.x + z * .5, G.y - 14, 20);
+  }
+  /** Les trois grilles au choix : leur taille, ce qu'elles rapportent, leur piège. */
+  menu(c, b, m) {
+    const g = this.g, lie = this.cards[0].y === this.cards[1].y; text(c, 'Laquelle ?', b.x + b.w / 2, this.cards[0].y - 28, 24, T.ink, { w: 800 }); this.rush.draw(c, b.x + b.w - 40, this.cards[0].y - 28, 24);
+    this.cards.forEach((o, i) => {
+      const e = this.of[i], u = born(this.t + i * 60, 260), hot = e.kind === 'haste', s = Math.min(lie ? o.w * .5 : o.h * .68, lie ? o.h * .46 : 90), d = 4 * since(o.t, 140); c.save(); c.translate(o.x + o.w / 2, o.y + o.h / 2); c.scale(u, u); c.translate(-o.x - o.w / 2, -o.y - o.h / 2); box(c, o.x, o.y + 5, o.w, o.h - 5, 18, shade(T.panel, T.dark ? -.4 : -.14)); box(c, o.x, o.y + 4 - d, o.w, o.h - 5, 18, T.panel);
+      const X = lie ? o.x + (o.w - s) / 2 : o.x + 18, Y = lie ? o.y + 16 : o.y + (o.h - s) / 2, z = s / e.n; for (let k = 0; k < e.n * e.n; k++) box(c, X + k % e.n * z + 1, Y + (k / e.n | 0) * z + 1, z - 2, z - 2, z * .18, (k * 7 + e.k) % 5 < 2 ? hot ? COL[1] : COL[5] : T.cell); const tx = lie ? o.x + o.w / 2 : X + s + 22, al = lie ? 'center' : 'left', y = lie ? o.y + s + 42 : o.y + o.h / 2 - (e.kind === 'plain' ? 0 : 12), n = `${e.v * this.rush.k} points`; text(c, n, tx, y, lie ? 22 : 27, T.ink, { w: 800, al }); if (e.kind !== 'plain') text(c, hot ? `en ${HASTE[e.n]} s, ou rien` : TWIST[e.kind], tx, y + (lie ? 24 : 28), lie ? 13 : 16, hot ? COL[1] : T.sub, { w: 700, al, max: lie ? o.w - 12 : o.w - s - 50 }); c.restore();
+    });
+  }
 }
