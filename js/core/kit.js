@@ -100,21 +100,34 @@ export const filled = make => {
 export const paced = (first, slow, fast, { miss = .16, stun = 1, v = 1, show } = {}) => b => { let n = 0, i = 0, at = first * (.8 + b.rng() * .4), from = 0, said = 0, was = ''; return { tick(t) { if (show && b.live() && t > said) { said = t + .3; const m = JSON.stringify(show(b, i, clamp((t - from) / (at - from), 0, 1))); if (m !== was) { was = m; b.snap(JSON.parse(m)); } } if (t < at || !b.live()) return; from = t; at = t + lerp(slow, fast, b.level) * (.7 + b.rng() * .6); if (b.rng() < miss * (1.4 - b.level)) { at += stun; return; } n += typeof v === 'function' ? v(i, b) : v; i++; b.score(n); } }; };
 
 /** Une question pour tous : le premier qui trouve marque, et la suivante arrive. */
-export const buzzer = (make, good, { gap = 1, max = 20, pts = () => 1, seed = 8000 } = {}) => s => {
-  let k = -1, q = null, open = false, until = 0; const ask = () => { q = make(draw(s.seed, seed, ++k), k); open = true; until = s.t() + max; s.all({ k }); };
-  return { tick(t) { if (k < 0) ask(); else if (open && t > until) { open = false; s.all({ e: k }); s.after(gap + .8, ask); } }, on(id, d) { if (!open || d.k !== k || !good(q, d.a)) return; open = false; const v = pts(q, d.a, until - max, s.t()); s.add(id, v); s.all({ w: id, e: k, a: d.a, v }); s.after(gap, ask); } };
+/** Une question sur trois environ réserve une surprise, jamais deux de suite, et les treize dernières secondes comptent double.
+ * or : elle vaut plus ; vol : deux points pris au premier ; der : le dernier marque triple. */
+const surprise = s => {
+  const r = rng((s.seed ^ 0x2b7d) >>> 0); let bag = [], wait = 3; return () => {
+    if (s.t() > s.secs - 13) return { x: 'fin' }; if (--wait > 0) return {}; wait = 2 + r.int(3); if (s.ids.length < 2) return { x: 'or' }; if (!bag.length) bag = r.shuffle(['or', 'vol', 'der', 'or', 'vol', 'der']);
+    const x = bag.pop(), l = s.alive(), v = l.map(i => s.score[i] ?? 0), lo = Math.min(...v), hi = Math.max(...v); return x === 'vol' && hi > 1 ? { x } : x === 'der' && hi - lo > 1 ? { x, l: l.filter((_, i) => v[i] === lo) } : { x: 'or' };
+  };
+};
+export const buzzer = (make, good, { gap = 1, max = 20, pts, seed = 8000, plain = false } = {}) => s => {
+  const extra = plain ? () => ({}) : surprise(s), rich = id => s.alive().filter(i => i !== id).sort((a, b) => (s.score[b] ?? 0) - (s.score[a] ?? 0))[0]; let k = -1, q = null, open = false, until = 0, e = {}; const ask = () => { q = make(draw(s.seed, seed, ++k), k); open = true; until = s.t() + max; e = extra(); s.all({ k, ...e }); };
+  return { tick(t) { if (k < 0) ask(); else if (open && t > until) { open = false; s.all({ e: k }); s.after(gap + .8, ask); } }, on(id, d) { if (!open || d.k !== k || !good(q, d.a)) return; open = false; let v = pts?.(q, d.a, until - max, s.t()) ?? 1, h; if (e.x === 'or') v *= pts ? 2 : 3; else if (e.x === 'fin') v *= 2; else if (e.x === 'der' && e.l.includes(id)) v *= 3; else if (e.x === 'vol') { h = rich(id); const n = Math.min(2, Math.max(0, s.score[h] ?? 0)); if (n) { s.add(h, -n); v += n; } else h = undefined; } s.add(id, v); s.all({ w: id, e: k, a: d.a, v, ...(h === undefined ? {} : { h }) }); s.after(gap, ask); } };
 };
 export class Buzz {
   constructor(g, make, good, { stun = 1500, seed = 8000 } = {}) { this.g = g; this.make = k => make(draw(g.seed, seed, k), k); this.good = good; this.stun = stun; this.k = -1; this.q = null; this.stop = 0; this.end = null; }
   on(f, d) {
-    const g = this.g; if (d.e !== undefined) { this.end = { by: d.w ?? null, a: d.a, t: performance.now() }; if (d.w === undefined) g.sfx('pass', { vol: .6 }); else { const p = this.spot?.(d.a) ?? { x: g.W / 2, y: g.area.y + 60 }, mine = d.w === g.id; g.fx.ring(p.x, p.y, 90, SLOT[d.w]); g.fx.text(p.x, p.y - 26, mine ? '+' + d.v : g.name(d.w), { size: mine ? 40 : 26, color: g.color(d.w) }); if (mine) { g.note(4); g.note(7, { when: .07 }); g.buzz('heavy'); } else g.sfx('steal', { vol: .5 }); } return; }
-    if (d.k !== undefined && d.a === undefined) { this.k = d.k; this.q = this.make(d.k); this.t = performance.now(); this.end = null; this.sent = false; this.stop = 0; g.sfx('swish', { vol: .4 }); this.fresh?.(); if (g.area) this.place?.(); }
+    const g = this.g; if (d.e !== undefined) { this.end = { by: d.w ?? null, a: d.a, t: performance.now() }; if (d.w === undefined) g.sfx('pass', { vol: .6 }); else { const p = this.spot?.(d.a) ?? { x: g.W / 2, y: g.area.y + 60 }, mine = d.w === g.id; g.fx.ring(p.x, p.y, 90, SLOT[d.w]); g.fx.text(p.x, p.y - 26, mine ? '+' + d.v : g.name(d.w), { size: mine ? 40 : 26, color: g.color(d.w) }); if (mine) { g.note(4); g.note(7, { when: .07 }); g.buzz('heavy'); } else g.sfx('steal', { vol: .5 }); if (d.h === g.id) { g.fx.text(g.W / 2, g.area.y + 96, 'Volé !', { size: 34, color: COL[1] }); g.buzz('twice'); } } return; }
+    if (d.k !== undefined && d.a === undefined) { this.k = d.k; this.q = this.make(d.k); this.t = performance.now(); this.end = null; this.sent = false; this.stop = 0; this.extra = d.x ?? null; this.low = d.l; g.sfx('swish', { vol: .4 }); if (d.x && d.x !== 'fin') g.sfx('flag', { vol: .5 }); this.fresh?.(); if (g.area) this.place?.(); }
   }
   layout() { this.box = this.g.area; this.place?.(); }
   get busy() { return !this.q || this.end || this.sent || performance.now() < this.stop; }
   /** Réponse : juste, elle part ; fausse, on attend. */
   say(a) { const g = this.g; if (this.busy) return; if (this.good(this.q, a)) { this.sent = true; g.send({ k: this.k, a }); g.sfx('place', { vol: .6 }); g.buzz('click'); } else { this.stop = performance.now() + this.stun; g.sfx('bad'); g.buzz('twice'); g.fx.shake(9); } }
-  draw(c, dt, t) { if (!this.q) return; const n = performance.now(); this.paint(c, this.box, dt, n, ease.out(clamp((n - this.t) / 240, 0, 1)), t); if (n < this.stop) { const w = Math.min(220, this.g.W * .5) * (this.stop - n) / this.stun; box(c, this.g.W / 2 - w / 2, this.box.y + this.box.h - 8, w, 6, 3, COL[1]); } }
+  /** La surprise de cette question, sous le titre. */
+  ribbon(c, n) {
+    const { g, extra: x } = this, u = ease.back(clamp((n - this.t - 90) / 260, 0, 1)); if (u <= 0) return; const [s, bg, ink] = x === 'or' ? [this.worth > 2 ? 'Dorée : trois points' : 'Dorée : compte double', COL[3], '#16181D'] : x === 'vol' ? ['Vol : deux points pris au premier', COL[1], '#fff'] : x === 'der' ? [this.low.includes(g.id) ? 'Triple pour toi' : 'Triple pour le dernier', COL[5], '#fff'] : ['Fin : tout compte double', T.ink, T.bg];
+    c.font = '700 15px Lexend, sans-serif'; const w = c.measureText(s).width + 26; c.save(); c.translate(g.W / 2, this.box.y + 57); c.scale(u, u); box(c, -w / 2, -14, w, 28, 14, bg); text(c, s, 0, 1, 15, ink, { w: 700 }); c.restore();
+  }
+  draw(c, dt, t) { if (!this.q) return; const n = performance.now(); this.paint(c, this.box, dt, n, ease.out(clamp((n - this.t) / 240, 0, 1)), t); if (this.extra) this.ribbon(c, n); if (n < this.stop) { const w = Math.min(220, this.g.W * .5) * (this.stop - n) / this.stun; box(c, this.g.W / 2 - w / 2, this.box.y + this.box.h - 8, w, 6, 3, COL[1]); } }
 }
 /** Robot d'une question commune. solve(q) donne la réponse ; slow et fast, le temps qu'il lui faut. */
 export const buzzBot = (make, solve, slow, fast, { seed = 8000, hard, hold } = {}) => b => { let k = -1, a = null, when = 1e9; return { on(_, d) { if (d.e !== undefined) { when = 1e9; return; } if (d.k === undefined) return; k = d.k; const q = make(draw(b.seed, seed, k), k); a = solve(q, b.rng); when = Math.max(0, b.t()) + (hold?.(q) ?? 0) + lerp(slow, fast, b.level) * (hard?.(q) ?? 1) * (.55 + b.rng() * .9); }, tick(t) { if (t > when && b.live()) { when = 1e9; b.send({ k, a }); } } }; };

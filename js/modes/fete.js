@@ -171,42 +171,104 @@ class Echo {
   }
 }
 
-/* ---------- Cent mètres ---------- */
-const DIST = 100, PUSH = 1.26, DRAG = .9;
+/* ---------- Cent mètres ----------
+ * Trois courses, tirées parmi quatre sortes : plat, haies, empreintes à suivre, souffle à ménager. */
+const DIST = 100, PUSH = 1.26, DRAG = .9, RACES = ['plat', 'haies', 'pas', 'souffle'], AIR = .52, PUFF = .047, REST = .36, WIND = 1.35;
+const TITLE = { plat: 'Cent mètres', haies: 'Haies', pas: 'Empreintes', souffle: 'Souffle' }, HINT = { plat: 'Un pied, puis l\'autre', haies: 'Saute avec la touche du milieu', pas: 'Suis les empreintes', souffle: 'Trop vite, et tu t\'essouffles' };
+/** Les haies d'une course, puis la suite de pieds d'une autre : les mêmes pour tous. */
+const hurdles = (seed, k) => { const r = rng(mix(seed, 7420 + k)), l = []; for (let x = 13; x < DIST - 7; x += r.range(8.5, 14)) l.push(x); return l; };
+const steps = (seed, k) => { const r = rng(mix(seed, 7440 + k)), l = [r.int(2)]; while (l.length < 160) l.push(r() < .62 ? 1 - l.at(-1) : l.at(-1)); return l; };
 export const centmetres = {
   id: 'centmetres', name: 'Cent mètres', rule: 'Tape à gauche, à droite, à gauche, à droite. Le plus vite possible.', secs: 0, referee: true, rounds: true, cat: 'adresse', trio: true,
-  how: 'Trois courses. Deux fois le même pied, et tu trébuches. Partir avant le signal coûte presque une seconde. Les premiers prennent le plus de points.',
+  how: 'Trois courses, tirées au sort. Sur le plat, un pied puis l\'autre : deux fois le même, et tu trébuches. Aux haies, une troisième touche fait sauter. Aux empreintes, tape le pied montré. Au souffle, une jauge se vide à chaque pas : à zéro, plus de jambes un instant. Juste derrière quelqu\'un, tu cours plus vite. Partir avant le signal coûte presque une seconde. La dernière course compte double.',
   art: Q(9, 3, 8, 'R', 1.800) + L('M10 12L6.500 16L9 20.500M15 12L19 15.500L22 14', 'K', 2.400) + L('M2 5.500H6M1 9.500H5', 'G', 1.800),
-  demo: [4, (c, t) => { const v = Math.min(1, t / 1.2), x = t * 40 * v; box(c, 0, 26, 100, 34, 0, shade(COL[1], .1)); for (let i = 0; i < 9; i++) { const X = ((i * 16 - x) % 144 + 144) % 144 - 22; line(c, '#fff', .8, [X, 26], [X, 60]); } line(c, '#fff', 1, [0, 43], [100, 43]); lad(c, 40 + Math.sin(t) * 6, 40, 13, 2, { run: 1, t, dx: 1 }); lad(c, 52, 57, 13, 1, { run: 1, t: t * 1.1, dx: 1 }); const f = Math.floor(t * 6) % 2; for (const i of [0, 1]) { box(c, 12 + i * 40, 68 + (f === i ? 2 : 0), 36, 24, 6, f === i ? T.ink : T.cell); if (f === i) tip(c, 30 + i * 40, 81); } }],
+  demo: [4, (c, t) => { const v = Math.min(1, t / 1.2), x = t * 40 * v, H = X => ((X - x) % 144 + 144) % 144 - 22, hop = (at, y) => { const d = H(80) - at; return Math.abs(d) < 13 ? y - 9 * (1 - (d / 13) ** 2) : y; }; box(c, 0, 26, 100, 34, 0, shade(COL[1], .1)); for (let i = 0; i < 9; i++) { const X = H(i * 16); line(c, '#fff', .8, [X, 26], [X, 60]); } line(c, '#fff', 1, [0, 43], [100, 43]); for (const y of [40, 57]) { const X = H(80); line(c, '#fff', 1.6, [X, y], [X, y - 8]); line(c, T.ink, 2.4, [X - 1.5, y - 8], [X + 1.5, y - 8]); } const a = 40 + Math.sin(t) * 6; lad(c, a, hop(a, 40), 13, 2, { run: 1, t, dx: 1 }); lad(c, 52, hop(52, 57), 13, 1, { run: 1, t: t * 1.1, dx: 1 }); const f = Math.floor(t * 6) % 2; for (const i of [0, 1]) { box(c, 12 + i * 40, 68 + (f === i ? 2 : 0), 36, 24, 6, f === i ? T.ink : T.cell); if (f === i) tip(c, 30 + i * 40, 81); } }],
   server(s) {
-    const N = s.ids.length; let k = -1, fin = {}, go = 0, first = 0, open = false; const next = () => { if (++k >= 3) return s.end(.6); fin = {}; first = 0; go = s.now() + 2100 + s.rng() * 2300; open = true; s.all({ k, go: Math.round(go) }); };
-    const close = () => { open = false; const l = Object.entries(fin).sort((a, b) => a[1] - b[1]).map(e => +e[0]); l.forEach((i, r) => s.add(i, prize(N, r) + (r ? 0 : 1))); s.all({ end: l, ms: fin }); s.after(2.6, next); };
+    const N = s.ids.length, L = s.rng.shuffle([...RACES]); if (L.indexOf('plat') === 3) L[s.rng.int(3)] = 'plat'; let k = -1, fin = {}, go = 0, first = 0, open = false; const next = () => { if (++k >= 3) return s.end(.6); fin = {}; first = 0; go = s.now() + 3000 + s.rng() * 2100; open = true; s.all({ k, go: Math.round(go), m: L[k] }); };
+    const close = () => { open = false; const l = Object.entries(fin).sort((a, b) => a[1] - b[1]).map(e => +e[0]); l.forEach((i, r) => s.add(i, (prize(N, r) + (r ? 0 : 1)) * (k === 2 ? 2 : 1))); s.all({ end: l, ms: fin }); s.after(2.6, next); };
     return { tick() { if (k < 0) return next(); if (open && (s.alive().every(i => fin[i]) || first && s.now() > first + 5000 || s.now() > go + 32000)) close(); }, on(id, d) { if (open && d.k === k && d.ms && !fin[id]) { fin[id] = clamp(+d.ms, 5000, 60000); first ||= s.now(); s.all({ f: id, r: Object.keys(fin).length, ms: fin[id] }); } } };
   },
   client: g => new Sprint(g),
-  bot(b) { let go = 1e15, k = 0, x = 0, v = 0, next = 0, old = 0, said = 0, done = true, form = 1; return { on(_, d) { if (d.go) { go = d.go; k = d.k; x = v = 0; done = false; form = .92 + b.rng() * .16; next = go + 180 + b.rng() * 160 + (b.rng() < .06 ? 850 : 0); old = b.now(); } }, tick() { if (done) return; const n = b.now(); if (n < go) return; while (old < n) { old += 16; v -= v * DRAG * .016; x += v * .016; if (old > next) { next = old + 1000 / ((5.6 + b.level * 2.2) * form) * (.8 + b.rng() * .4); v += PUSH; if (b.rng() < .012 * (1.4 - b.level)) v *= .75; } if (x >= DIST) { done = true; b.send({ k, ms: Math.round(old - go) }); break; } } if (n - said > 100) { said = n; b.cast({ p: Math.round(x * 10) / 10, v: Math.round(v * 10) / 10 }); } } }; },
+  bot(b) {
+    let R = null, go = 1e15, k = 0, next = 0, old = 0, said = 0, form = 1, miss = 0; const far = {};
+    return {
+      on(f, d) { if (f !== -1 && d.p !== undefined) { far[f] = d.p; return; } if (d.go) { go = d.go; k = d.k; R = new Run(b.seed, k, d.m); for (const i in far) far[i] = 0; form = .92 + b.rng() * .16; next = go + 180 + b.rng() * 160 + (b.rng() < .06 ? 850 : 0); old = b.now(); miss = 0; } },
+      tick() {
+        if (!R || R.fin) return; const n = b.now(); if (n < go) return; R.tow = Object.values(far).some(x => x - R.x > 1 && x - R.x < 7);
+        while (old < n && !R.fin) {
+          old += 16; R.step(.016); const h = R.H?.[R.hi]; if (h !== undefined && !R.up && h - R.x < R.v * (.24 + miss)) { R.jump(); miss = (b.rng() + b.rng() - 1) * lerp(.36, .1, b.level); }
+          if (old > next) { const slow = R.m === 'pas' ? .74 : 1; next = old + 1000 / ((5.6 + b.level * 2.2) * form * slow) * (.8 + b.rng() * .4); const save = R.m === 'souffle' && R.air < .16 && R.x < 88 && b.rng() < .4 + b.level * .6; if (!save) R.foot(b.rng() < .014 * (1.4 - b.level) ? 1 - R.want : R.want); }
+          if (R.x >= DIST) { R.fin = true; b.send({ k, ms: Math.round(old - go) }); }
+        }
+        if (n - said > 100) { said = n; b.cast(R.say()); }
+      },
+    };
+  },
 };
+/** Une course : le même calcul pour un doigt et pour un robot. */
+class Run {
+  constructor(seed, k, m) { this.m = m; this.x = 0; this.v = 0; this.t = 0; this.n = 0; this.last = -1; this.H = m === 'haies' ? hurdles(seed, k) : null; this.S = m === 'pas' ? steps(seed, k) : null; this.hi = 0; this.air = 1; this.up = 0; this.blow = 0; this.down = 0; this.tow = false; }
+  /** Le pied attendu : celui de l'empreinte, ou l'autre que le dernier. */
+  get want() { return this.S ? this.S[this.n % 160] : this.last < 0 ? 0 : 1 - this.last; }
+  get spent() { return this.t < this.blow; }
+  foot(i) { if (this.up) return ''; if (this.spent) return 'vide'; if (this.S ? i !== this.want : i === this.last) { this.v *= .72; return 'rate'; } this.last = i; this.n++; this.v += PUSH * (this.S ? 1.42 : 1); if (this.m === 'souffle') { this.air -= PUFF; if (this.air <= 0) { this.air = 0; this.blow = this.t + WIND; return 'souffle'; } } return 'pas'; }
+  jump() { if (this.up || !this.H) return false; this.up = this.t + AIR; return true; }
+  step(dt) { this.t += dt; if (this.up && this.t > this.up) this.up = 0; this.v -= this.v * (this.up ? .35 : DRAG * (this.tow ? .9 : 1)) * dt; this.x += this.v * dt; this.air = Math.min(1, this.air + REST * dt * (this.spent ? 1.5 : 1)); const h = this.H?.[this.hi]; if (h !== undefined && this.x >= h) { const ok = !!this.up; if (!ok) { this.down |= 1 << this.hi; this.v *= .32; } this.hi++; return ok ? 'saute' : 'tombe'; } }
+  say() { return { p: Math.round(this.x * 10) / 10, v: Math.round(this.v * 10) / 10, o: this.down, z: this.spent ? 1 : 0 }; }
+}
+/** Une empreinte de pied, i = 0 à gauche. */
+const print = (c, x, y, s, i, ink) => { c.save(); c.translate(x, y); c.fillStyle = ink; c.scale(i ? 1 : -1, 1); c.beginPath(); c.ellipse(0, s * .1, s * .5, s * .78, .12, 0, 7); c.fill(); for (const [x, y, r] of [[-s * .3, -s * .95, .2], [s * .06, -s * 1.06, .17], [s * .36, -s * .94, .14], [s * .56, -s * .7, .12]]) dot(c, x, y, s * r, ink); c.restore(); };
 class Sprint {
-  constructor(g) { this.g = g; this.P = Object.fromEntries(g.ids.map(i => [i, { x: 0, X: 0, v: 0, t: 0, st: 0 }])); this.k = -1; this.foot = -1; this.cam = 0; this.st = ''; this.stun = 0; }
-  layout() { const A = this.g.area, lie = A.w > A.h * 1.1, h = lie ? A.h * .42 : clamp(A.h * .34, 130, 230); this.B = [0, 1].map(i => ({ x: A.x + 6 + i * (A.w - 12) / 2 + (i ? 4 : 0), y: A.y + A.h - h, w: (A.w - 12) / 2 - 4, h })); this.R = { x: A.x, y: A.y + 44, w: A.w, h: A.h - h - 58 }; this.u = Math.max(15, A.w / 24); }
+  constructor(g) { this.g = g; this.P = Object.fromEntries(g.ids.map(i => [i, { x: 0, X: 0, v: 0, t: 0, o: 0 }])); this.k = -1; this.cam = 0; this.st = ''; this.stun = 0; this.m = 'plat'; this.run = new Run(g.seed, 0, 'plat'); }
+  layout() {
+    const A = this.g.area, lie = A.w > A.h * 1.1, h = lie ? A.h * (this.m === 'pas' ? .34 : .42) : clamp(A.h * .34, 130, 230), jump = this.m === 'haies', w = A.w - 12, j = jump ? w * .26 : 0, f = (w - j) / 2, y = A.y + A.h - h; this.B = [0, 1].map(i => ({ x: A.x + 6 + i * (f + j) + (i ? 4 : 0), y, w: f - 4, h })); this.J = jump ? { x: A.x + 6 + f + 4, y, w: j - 4, h } : null;
+    // Une bande au-dessus des touches : les empreintes à venir, ou la jauge du souffle
+    const e = this.m === 'pas' ? lie ? 56 : 96 : this.m === 'souffle' ? 34 : 0; this.E = { x: A.x + 6, y: y - e, w, h: e }; this.R = { x: A.x, y: A.y + 54, w: A.w, h: A.h - h - 68 - e }; this.u = Math.max(15, A.w / 24);
+  }
   get me() { return this.P[this.g.id]; }
   on(f, d) {
-    const g = this.g; if (d.p !== undefined && f !== -1) { const p = this.P[f]; if (p) { p.X = d.p; p.v = d.v; p.t = now(); } return; } if (d.go) { this.k = d.k; this.go = d.go; this.st = 'set'; this.foot = -1; this.beat = -1; this.end = null; for (const p of Object.values(this.P)) Object.assign(p, { x: 0, X: 0, v: 0, fin: 0, r: 0 }); g.side = `${d.k + 1} sur 3`; this.stun = 0; }
-    if (d.f !== undefined) { const p = this.P[d.f]; p.fin = d.ms; p.r = d.r; g.fx.text(g.W * .5, this.R.y + this.R.h * .3, `${g.name(d.f)} ${(d.ms / 1000).toFixed(2).replace('.', ',')} s`, { size: 21, color: g.color(d.f), dur: 1.4 }); if (d.f !== g.id) g.sfx('pop', { vol: .4 }); } if (d.end) { this.end = d.end; this.st = 'end'; if (d.end[0] === g.id) { for (let i = 0; i < 4; i++) g.note(5 + i * 2, { when: i * .08 + .001 }); } }
+    const g = this.g; if (d.p !== undefined && f !== -1) { const p = this.P[f]; if (p) { p.X = d.p; p.v = d.v; p.o = d.o; p.z = d.z; p.t = now(); } return; }
+    if (d.go) { this.k = d.k; this.go = d.go; this.m = d.m; this.run = new Run(g.seed, d.k, d.m); this.st = 'set'; this.beat = -1; this.end = null; for (const p of Object.values(this.P)) Object.assign(p, { x: 0, X: 0, v: 0, fin: 0, r: 0, o: 0, z: 0 }); g.side = `${d.k + 1} sur 3`; this.stun = 0; if (g.area) this.layout(); }
+    if (d.f !== undefined) { const p = this.P[d.f]; p.fin = d.ms; p.r = d.r; if (d.f !== g.id) g.sfx('pop', { vol: .4 }); } if (d.end) { this.end = d.end; this.st = 'end'; if (d.end[0] === g.id) { for (let i = 0; i < 4; i++) g.note(5 + i * 2, { when: i * .08 + .001 }); } }
   }
+  /** Avant le signal, c'est un faux départ ; après l'arrivée, plus rien. */
+  ready() { const { g } = this, n = now(), gn = g.now(); if (this.k < 0 || this.st === 'end' || this.me?.fin || n < this.stun) return false; if (gn >= this.go) return true; if (this.beat < 1) return false; this.stun = n + (this.go - gn) + 850; g.sfx('bad'); g.buzz('fall'); g.fx.text(g.W / 2, this.R.y + 30, 'Faux départ', { size: 28, color: COL[1] }); return false; }
   tap(i) {
-    const { g } = this, n = now(), gn = g.now(), p = this.me, b = this.B[i]; b.t = n; if (this.k < 0 || this.st === 'end' || p.fin || n < this.stun) return; if (gn < this.go) { if (this.beat < 1) return; this.stun = n + (this.go - gn) + 850; g.sfx('bad'); g.buzz('fall'); g.fx.text(g.W / 2, this.R.y + 30, 'Faux départ', { size: 28, color: COL[1] }); return; }
-    if (this.foot === i) { p.v *= .72; g.sfx('hit', { vol: .4 }); g.buzz('twice'); g.fx.shake(5); this.trip = n; return; } this.foot = i; p.v += PUSH; g.sfx('tap', { vol: .5, rate: .85 + p.v * .035 }); g.buzz('tick');
+    const { g, run: r } = this; this.B[i].t = now(); if (!this.ready()) return; const a = r.foot(i); if (a === 'pas') { g.sfx('tap', { vol: .5, rate: .85 + r.v * .035 }); g.buzz('tick'); } else if (a === 'rate') { g.sfx('hit', { vol: .4 }); g.buzz('twice'); g.fx.shake(5); this.trip = now(); }
+    else if (a === 'souffle') { g.sfx('bad', { vol: .6 }); g.buzz('fall'); g.fx.text(g.W / 2, this.R.y + 26, 'Plus de souffle', { size: 24, color: COL[1] }); }
   }
-  down(p) { const i = this.B.findIndex(b => inRect(p, b, 8)); if (i >= 0) this.tap(i); else if (p.y > this.R.y + this.R.h) this.tap(p.x < this.g.W / 2 ? 0 : 1); } key(e) { if (e.key === 'ArrowLeft') this.tap(0); if (e.key === 'ArrowRight') this.tap(1); }
+  leap() { this.J.t = now(); if (this.ready() && this.run.jump()) { this.g.sfx('swish', { vol: .5 }); this.g.buzz('click'); } }
+  down(p) { if (this.J && inRect(p, this.J, 3)) return this.leap(); const i = this.B.findIndex(b => inRect(p, b, 8)); if (i >= 0) this.tap(i); else if (p.y > this.R.y + this.R.h) this.tap(p.x < this.g.W / 2 ? 0 : 1); }
+  key(e) { if (e.key === 'ArrowLeft') this.tap(0); if (e.key === 'ArrowRight') this.tap(1); if ((e.key === ' ' || e.key === 'ArrowUp') && this.J) this.leap(); }
   draw(c, dt, t) {
-    const { g, R, u } = this, gn = g.now(), n = now(), me = this.me, live = this.k >= 0 && gn > this.go; if (this.k >= 0) { const b = live ? 2 : gn > this.go - 1500 ? 1 : 0; if (b !== this.beat) { this.beat = b; this.bt = n; if (b === 2) { g.sfx('go'); g.buzz('heavy'); } else g.sfx('count', { rate: b ? 1.1 : .9, vol: .6 }); } }
-    if (me && live && !me.fin && this.st !== 'end') { me.v -= me.v * DRAG * dt; me.x += me.v * dt; if (me.x >= DIST) { me.x = DIST; me.fin = Math.round(gn - this.go); g.send({ k: this.k, ms: me.fin }); g.buzz('heavy'); g.sfx('done'); } if (n - (this.said ?? 0) > 100) { this.said = n; g.cast({ p: Math.round(me.x * 10) / 10, v: Math.round(me.v * 10) / 10 }); } } for (const i of g.ids) { const p = this.P[i]; if (i !== g.id) p.x = lerp(p.x, Math.min(DIST + 4, p.X + p.v * Math.min(.3, (n - p.t) / 1000)), 1 - Math.exp(-dt * 12)); else if (me.fin) me.x = Math.min(DIST + 3, me.x + 7 * dt); }
-    const lead = me && !g.outs.includes(g.id) ? me.x : Math.max(...g.ids.map(i => this.P[i].x)); this.cam = lerp(this.cam, lead, 1 - Math.exp(-dt * 8)); const X = x => R.x + R.w * .36 + (x - this.cam) * u, N = g.ids.length, lh = Math.min(R.h / (N + .6), 92), y0 = R.y + (R.h - lh * N) / 2, track = T.dark ? '#7A3428' : '#C9654F';
+    const { g, R, run } = this, gn = g.now(), n = now(), me = this.me, live = this.k >= 0 && gn > this.go; if (this.k >= 0) { const b = live ? 2 : gn > this.go - 1500 ? 1 : 0; if (b !== this.beat) { this.beat = b; this.bt = n; if (b === 2) { g.sfx('go'); g.buzz('heavy'); } else g.sfx('count', { rate: b ? 1.1 : .9, vol: .6 }); } }
+    if (me && live && !me.fin && this.st !== 'end') {
+      run.tow = g.ids.some(i => i !== g.id && !this.P[i].fin && this.P[i].x - me.x > 1 && this.P[i].x - me.x < 7); const a = run.step(dt); if (a === 'tombe') { this.trip = n; g.sfx('crash', { vol: .5 }); g.buzz('fall'); g.fx.shake(8); } else if (a === 'saute') g.note(4 + run.hi, { vol: .5 }); me.x = run.x; me.v = run.v; me.o = run.down; me.z = run.spent;
+      if (me.x >= DIST) { me.x = DIST; me.fin = Math.round(gn - this.go); g.send({ k: this.k, ms: me.fin }); g.buzz('heavy'); g.sfx('done'); } if (n - (this.said ?? 0) > 100) { this.said = n; g.cast(run.say()); }
+    }
+    for (const i of g.ids) { const p = this.P[i]; if (i !== g.id) p.x = lerp(p.x, Math.min(DIST + 4, p.X + p.v * Math.min(.3, (n - p.t) / 1000)), 1 - Math.exp(-dt * 12)); else if (me.fin) me.x = Math.min(DIST + 3, me.x + 7 * dt); } const lead = me && !g.outs.includes(g.id) ? me.x : Math.max(...g.ids.map(i => this.P[i].x)); this.cam = lerp(this.cam, lead, 1 - Math.exp(-dt * 8)); this.track(c, t);
+    const s = this.k < 0 ? '' : [TITLE[this.m] + (this.k === 2 ? ', compte double' : ''), 'Prêts', 'Partez'][this.beat]; if (s && !(this.beat === 2 && n - this.bt > 900)) { const k = 1 + .3 * (1 - since(this.bt, 200)); c.save(); c.translate(g.W / 2, g.area.y + 20); c.scale(k, k); text(c, s, 0, 0, 27, this.beat === 2 ? COL[1] : T.ink, { w: 800, max: g.area.w / k - 12 }); c.restore(); } else if (me && live && this.st !== 'end') { const v = (me.fin || gn - this.go) / 1000; text(c, `${v.toFixed(2).replace('.', ',')} s`, g.W / 2, g.area.y + 20, 26, T.ink, { w: 800 }); }
+    this.panel(c, n, live && !me?.fin && this.st !== 'end');
+  }
+  /** La piste, les haies, les coureurs. */
+  track(c, t) {
+    const { g, R, u } = this, n = now(), X = x => R.x + R.w * .36 + (x - this.cam) * u, N = g.ids.length, lh = Math.min(R.h / (N + .6), 92), y0 = R.y + (R.h - lh * N) / 2, track = T.dark ? '#7A3428' : '#C9654F', z = Math.min(lh * .62, 48), H = this.run.H;
     const ed = g.bar ? 0 : 30; c.save(); c.beginPath(); c.roundRect(R.x - ed, y0 - 8, R.w + ed + 30, lh * N + 16, ed ? 0 : [14, 0, 0, 14]); c.clip(); c.fillStyle = track; c.fillRect(R.x - 30, y0 - 8, R.w + 60, lh * N + 16); c.globalAlpha = .55; for (let i = 0; i <= N; i++) { c.fillStyle = '#fff'; c.fillRect(R.x - 30, y0 + i * lh - 1, R.w + 60, 2); } for (let m = 0; m <= DIST; m += 10) if (X(m) > -40 && X(m) < R.x + R.w + 40) { c.fillRect(X(m) - 1, y0, 2, lh * N); } c.globalAlpha = 1; for (let m = 10; m < DIST; m += 10) if (X(m) > -40 && X(m) < R.x + R.w + 40) text(c, String(m), X(m) + 6, y0 + lh * N - 9, 13, '#fff', { w: 700, al: 'left' }); if (X(DIST) < R.x + R.w + 60) for (let j = 0; j * 9 < lh * N; j++) for (const i of [0, 1]) { c.fillStyle = (i + j) % 2 ? '#16181D' : '#fff'; c.fillRect(X(DIST) + i * 9, y0 + j * 9, 9, 9); }
-    g.ids.forEach((id, i) => { const p = this.P[id], y = y0 + (i + 1) * lh - lh * .13, z = Math.min(lh * .62, 48), x = X(p.x), off = x < R.x - z * .4 ? -1 : x > R.x + R.w + z * .4 ? 1 : 0; if (off) { const Xo = off < 0 ? R.x + z * .5 : R.x + R.w - z * .5; c.globalAlpha = .85; block(c, Xo - z * .3, y - z * .8, z * .6, SLOT[id]); text(c, `${Math.abs(Math.round(p.x - (off < 0 ? this.cam : this.cam)))} m`, Xo, y - z * .02, 11, '#fff', { w: 700 }); c.globalAlpha = 1; return; } c.globalAlpha = .18; c.fillStyle = '#16181D'; c.beginPath(); c.ellipse(x, y + 1, z * .46, z * .12, 0, 0, 7); c.fill(); c.globalAlpha = g.outs.includes(id) ? .3 : 1; const trip = id === g.id && n - (this.trip ?? 0) < 260; lad(c, x, y, z, SLOT[id], { run: Math.min(1.4, p.v / 6), t: t * (.5 + Math.min(1, p.v / 9)), dx: 1, rot: trip ? .45 : Math.min(.16, p.v * .016), shut: trip }); if (p.r) text(c, String(p.r), x - z * .85, y - z * .5, z * .5, '#fff', { w: 800 }); c.globalAlpha = 1; }); c.restore();
-    const s = this.k < 0 ? '' : ['À vos marques', 'Prêts', 'Partez'][this.beat]; if (s && !(this.beat === 2 && n - this.bt > 900)) { const k = 1 + .3 * (1 - since(this.bt, 200)); c.save(); c.translate(g.W / 2, g.area.y + 20); c.scale(k, k); text(c, s, 0, 0, 27, this.beat === 2 ? COL[1] : T.ink, { w: 800 }); c.restore(); } else if (me && live && this.st !== 'end') { const v = (me.fin || gn - this.go) / 1000; text(c, `${v.toFixed(2).replace('.', ',')} s`, g.W / 2, g.area.y + 20, 26, T.ink, { w: 800 }); }
-    this.B.forEach((b, i) => { const next = this.foot === -1 || this.foot !== i, k = live && !me?.fin && next && this.st !== 'end'; key(c, b, (c, ink) => { const s = Math.min(b.w, b.h) * .2; c.globalAlpha *= k ? 1 : .35; c.fillStyle = ink; c.save(); c.scale(i ? 1 : -1, 1); c.beginPath(); c.ellipse(0, s * .1, s * .5, s * .78, .12, 0, 7); c.fill(); for (const [x, y, r] of [[-s * .3, -s * .95, .2], [s * .06, -s * 1.06, .17], [s * .36, -s * .94, .14], [s * .56, -s * .7, .12]]) dot(c, x, y, s * r, ink); c.restore(); }, { r: 20, col: k && T.dark ? '#2B2F37' : T.panel }); });
+    g.ids.forEach((id, i) => {
+      const p = this.P[id], y = y0 + (i + 1) * lh - lh * .13, x = X(p.x); let hop = 0; if (H) H.forEach((h, j) => { const q = X(h); if (q < R.x - 60 || q > R.x + R.w + 60) return; const lie = p.o >> j & 1, s = z * .62; if (id !== g.id && !lie && Math.abs(p.x - h) < 2.2) hop = 1 - ((p.x - h) / 2.2) ** 2; if (lie) { line(c, '#fff', 3, [q, y], [q + s, y - 2]); line(c, '#16181D', 5, [q + s, y - s * .35], [q + s, y + 2]); } else { line(c, '#fff', 3, [q - 3, y + 2], [q - 3, y - s]); line(c, '#fff', 3, [q + 5, y - 4], [q + 5, y - s - 5]); line(c, '#16181D', 6, [q - 4, y - s], [q + 6, y - s - 6]); } });
+      if (id === g.id && this.run.up) { const k = 1 - (this.run.up - this.run.t) / AIR; hop = 4 * k * (1 - k); }
+      const off = x < R.x - z * .4 ? -1 : x > R.x + R.w + z * .4 ? 1 : 0; if (off) { const Xo = off < 0 ? R.x + Math.max(z * .5, 20) : R.x + R.w - Math.max(z * .5, 20); c.globalAlpha = .85; block(c, Xo - z * .3, y - z * .8, z * .6, SLOT[id]); text(c, `${Math.abs(Math.round(p.x - this.cam))} m`, Xo, y - z * .02, 12, '#fff', { w: 700 }); c.globalAlpha = 1; return; }
+      c.globalAlpha = .18; c.fillStyle = '#16181D'; c.beginPath(); c.ellipse(x, y + 1, z * .46, z * .12, 0, 0, 7); c.fill(); c.globalAlpha = g.outs.includes(id) ? .3 : 1; const me = id === g.id, trip = me && n - (this.trip ?? 0) < 260; if (me && this.run.tow && p.v > 3 && !p.fin) for (let q = 0; q < 3; q++) { const X = x + z * (.6 + (1 - (t * 2.2 + q * .33) % 1) * .9), Y = y - z * (.3 + q * .3); line(c, 'rgba(255,255,255,.8)', 2, [X, Y], [X + z * .3, Y]); }
+      lad(c, x, y - hop * z * .85, z, SLOT[id], { run: hop ? .2 : Math.min(1.4, p.v / 6), t: t * (.5 + Math.min(1, p.v / 9)), dx: 1, rot: trip ? .45 : Math.min(.16, p.v * .016), shut: trip || !!p.z }); if (p.z) dot(c, x + z * .62, y - z * .5 - (t * 1.4 % 1) * z * .3, z * .12 * (1 - t * 1.4 % 1) + 2, '#fff'); if (p.r) { text(c, String(p.r), x + z * .75, y - z * .5, z * .62, '#fff', { w: 800, al: 'left' }); text(c, `${(p.fin / 1000).toFixed(2).replace('.', ',')} s`, x + z * 1.3, y - z * .48, 16, '#fff', { w: 700, al: 'left' }); } c.globalAlpha = 1;
+    }); c.restore();
+  }
+  /** Les touches, et au-dessus les empreintes ou la jauge. */
+  panel(c, n, on) {
+    const { g, E, run, B, J } = this, D = T.dark; if (this.k < 0) return; if (!on && this.beat < 2) text(c, HINT[this.m], g.area.x + g.area.w / 2, this.R.y - 6, 18, T.sub, { w: 600, max: g.area.w - 20 });
+    if (this.m === 'souffle') { const x = E.x + 4, w = E.w - 8, y = E.y + 10, low = run.air < .22 || run.spent; box(c, x, y, w, 15, 7, T.cell); if (run.air > .03) box(c, x, y, Math.max(15, w * run.air), 15, 7, run.spent ? T.sub : low ? COL[1] : COL[5]); }
+    if (this.m === 'pas') { const k = E.h < 70 ? .69 : 1, m = Math.floor(E.h / (26 * k)); this.slide = lerp(this.slide ?? 0, run.n, .4); if (this.slide > run.n) this.slide = run.n; c.save(); c.beginPath(); c.rect(E.x, E.y, E.w, E.h); c.clip(); for (let j = Math.floor(this.slide); j < run.n + m + 1; j++) { const i = run.S[j % 160], y = E.y + E.h - (17 + (j - this.slide) * 27) * k; c.globalAlpha = j === run.n ? 1 : j < run.n ? .2 : .6; print(c, B[i].x + B[i].w / 2, y, (j === run.n ? 14 : 11) * k, i, j === run.n ? COL[1] : T.ink); } c.restore(); }
+    B.forEach((b, i) => { const k = on && !run.up && !run.spent && run.want === i; key(c, b, (c, ink) => { c.globalAlpha *= k ? 1 : .35; print(c, 0, 0, Math.min(b.w, b.h) * .2, i, ink); }, { r: 20, col: k && D ? '#2B2F37' : T.panel }); });
+    if (J) { const h = run.H[run.hi], near = on && h !== undefined && h - run.x < run.v * .55 && h - run.x > 0 && !run.up; key(c, J, (c, ink) => { const s = Math.min(J.w, J.h) * .22; c.strokeStyle = ink; c.lineWidth = s * .38; c.lineCap = c.lineJoin = 'round'; c.beginPath(); c.moveTo(-s, s * .1); c.lineTo(0, -s * .9); c.lineTo(s, s * .1); c.moveTo(0, -s * .8); c.lineTo(0, s * 1.1); c.stroke(); }, { r: 20, col: near ? COL[3] : T.panel, ink: near ? '#16181D' : undefined }); }
   }
 }
 

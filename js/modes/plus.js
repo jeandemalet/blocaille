@@ -2,7 +2,7 @@ import { T, COL, SLOT, block, rrect, text } from '../core/theme.js';
 import { Swipe } from '../core/stage.js';
 import { BlockView, BlockSim, SHAPES } from './blocks.js';
 import { hand, bestMove } from '../core/pieces.js';
-import { rng, mix, clamp, ease, lerp, inRect } from '../core/util.js';
+import { rng, mix, clamp, ease, lerp, inRect, sac } from '../core/util.js';
 import { chord } from '../core/audio.js';
 
 /* ---------- Passe-passe ----------
@@ -173,22 +173,31 @@ class Reprieve extends Merge {
 }
 
 /* ---------- Au pif ---------- */
-const PIFS = 6, TOPN = 80, SEE = 1500, ASK = 1100, THINK = 8000;
-/** Un tas de blocs, le même pour tous. col : seulement ceux de cette couleur. */
+const PIFS = 6, TOPN = 80, ASK = 1300, THINK = 8500;
+/** Ce qu'on demande, et combien de temps ça passe. */
+const PILES = {
+  tas: { q: 'Combien de blocs ?', see: 1500 }, couleur: { q: 'Combien de cette couleur ?', see: 1700 }, defile: { q: 'Combien vont tomber ?', see: 3400 }, eclairs: { q: 'Trois éclairs. Combien en tout ?', see: 2700 }, partis: { q: 'Combien vont disparaître ?', see: 3200 }, geants: { q: 'Combien de blocs ?', see: 1400 },
+};
+/** Les places d'un tas sur une grille de W cases : en vrac, en anneau, en croix, en îlots ou en bande. */
+const SPOTS = [() => 1, (x, y) => Math.abs(Math.hypot(x, y) - .33) < .14, (x, y) => Math.abs(x) < .17 || Math.abs(y) < .17, (x, y) => Math.abs(x) > .1 && Math.abs(y) > .1, (x, y) => Math.abs(x + y) < .33];
+/** Un tas de blocs, le même pour tous. hot : ceux qu'il faut compter ; k : l'éclair où il paraît ; at, X : sa chute. */
 export function heap(seed, k) {
-  const r = rng(mix(seed, 5000 + k)), col = k % 2 ? 1 + r.int(7) : 0, n = col ? 28 + r.int(26) : 14 + r.int(48), want = col ? 6 + r.int(16) : n, W = 9, cells = r.shuffle([...Array(W * W).keys()]).slice(0, n), rest = r.shuffle([1, 2, 3, 4, 5, 6, 7].filter(c => c !== col)).slice(0, 3);
-  return { col, n: want, l: cells.map((c, i) => ({ x: (c % W + .5 + (r() - .5) * .22) / W, y: ((c / W | 0) + .5 + (r() - .5) * .22) / W, s: (.56 + r() * .3) / W, col: col ? (i < want ? col : rest[r.int(3)]) : rest[r.int(3)] })) };
+  const r = rng(mix(seed, 5000 + k)), kind = sac(seed, ['tas', 'couleur', 'defile', 'eclairs', 'partis', 'couleur', 'geants', 'defile'], PIFS, 3)[k % PIFS], W = kind === 'geants' ? 6 : 9, ok = SPOTS[r.int(SPOTS.length)];
+  const spots = [...Array(W * W).keys()].filter(i => kind !== 'tas' && kind !== 'couleur' || ok((i % W + .5) / W - .5, ((i / W | 0) + .5) / W - .5)), room = spots.length, tint = r.shuffle([1, 2, 3, 4, 5, 6, 7]), col = kind === 'couleur' ? tint[3] : 0;
+  const n = Math.min(room, { tas: 14 + r.int(48), couleur: 26 + r.int(26), defile: 9 + r.int(27), eclairs: 12 + r.int(30), partis: 22 + r.int(22), geants: 7 + r.int(20) }[kind]), want = kind === 'couleur' ? Math.min(n - 4, 5 + r.int(17)) : kind === 'partis' ? 4 + r.int(Math.min(16, n - 10)) : n;
+  return { kind, col, n: want, q: PILES[kind].q, see: PILES[kind].see, l: r.shuffle(spots).slice(0, n).map((c, i) => { const hot = i < want, a = r(), b = r(), z = r(), t = r.int(3); return { x: (c % W + .5 + (a - .5) * .22) / W, y: ((c / W | 0) + .5 + (b - .5) * .22) / W, s: (.56 + z * .3) / W, hot, k: t, at: (i + r()) / n, X: .06 + r() * .88, col: col ? hot ? col : tint[t] : tint[t] }; }) };
 }
 export const pif = {
   id: 'pif', name: 'Au pif', rule: 'Un tas de blocs passe en un éclair. Combien ? Le plus proche gagne.', secs: 0, referee: true, rounds: true,
+  how: 'Six tas, et jamais la même question : tous les blocs, une seule couleur, ceux qui tombent, ceux qui disparaissent. Plus tu es proche, plus tu marques, et le compte exact rapporte deux points de plus. Si tu es sûr de toi, joue le quitte ou double : le plus proche double ses points, les autres en perdent trois. Le dernier tas compte double.',
   server(s) {
-    let r = -1, g = {}, open = false, end = 0; const begin = () => { if (++r >= PIFS || !s.alive().length) return s.end(.2); g = {}; open = true; const at = Math.max(s.now(), s.at) + 250; end = at + ASK + SEE + THINK; s.all({ r, at }); };
-    const show = () => { if (!open) return; open = false; const n = heap(s.seed, r).n, off = i => g[i] === undefined ? 999 : Math.abs(g[i] - n), pts = {}; for (const i of s.ids) pts[i] = off(i) > 900 ? 0 : s.ids.length - s.ids.filter(j => off(j) < off(i)).length + (off(i) ? 0 : 2); s.all({ rev: g, pts, n }); s.after(1.5, () => { for (const i of s.ids) s.add(i, pts[i]); }); s.after(3.7, begin); };
+    let r = -1, g = {}, bet = {}, open = false, end = 0; const begin = () => { if (++r >= PIFS || !s.alive().length) return s.end(.2); g = {}; bet = {}; open = true; const at = Math.max(s.now(), s.at) + 250; end = at + ASK + heap(s.seed, r).see + THINK; s.all({ r, at }); };
+    const show = () => { if (!open) return; open = false; const n = heap(s.seed, r).n, off = i => g[i] === undefined ? 999 : Math.abs(g[i] - n), pts = {}; for (const i of s.ids) pts[i] = off(i) > 900 ? 0 : s.ids.length - s.ids.filter(j => off(j) < off(i)).length + (off(i) ? 0 : 2); const best = Math.min(...s.ids.map(off)); for (const i of s.ids) { if (bet[i]) pts[i] = off(i) === best ? pts[i] * 2 : -3; if (r === PIFS - 1) pts[i] *= 2; } s.all({ rev: g, pts, n, bet }); s.after(1.5, () => { for (const i of s.ids) s.add(i, pts[i]); }); s.after(3.7, begin); };
     const all = () => open && s.alive().every(i => g[i] !== undefined) && s.after(.3, show);
-    return { init: begin, lost: all, on(id, d) { if (!open || d.r !== r || g[id] !== undefined || !(d.v >= 0 && d.v <= 999)) return; g[id] = Math.round(d.v); s.all({ in: id }); all(); }, tick() { if (open && s.now() > end + 700) show(); } };
+    return { init: begin, lost: all, on(id, d) { if (!open || d.r !== r || g[id] !== undefined || !(d.v >= 0 && d.v <= 999)) return; g[id] = Math.round(d.v); if (d.x) bet[id] = 1; s.all({ in: id }); all(); }, tick() { if (open && s.now() > end + 700) show(); } };
   },
   client: g => new Guess(g),
-  bot(b) { let r = -1, at = 1e15; return { on(_, d) { if (d.r !== undefined) { r = d.r; at = d.at + ASK + SEE + 1200 + b.rng() * 3000; } }, tick() { if (b.now() < at) return; at = 1e15; const n = heap(b.seed, r).n, e = (b.rng() + b.rng() + b.rng() - 1.5) * (.62 - b.level * .42); b.send({ r, v: Math.max(1, Math.round(n * (1 + e))) }); } }; },
+  bot(b) { let r = -1, at = 1e15; return { on(_, d) { if (d.r !== undefined) { r = d.r; at = d.at + ASK + heap(b.seed, r).see + 1200 + b.rng() * 3000; } }, tick() { if (b.now() < at) return; at = 1e15; const n = heap(b.seed, r).n, e = (b.rng() + b.rng() + b.rng() - 1.5) * (.62 - b.level * .42); b.send({ r, v: Math.max(1, Math.round(n * (1 + e))), ...b.rng() < .1 + b.level * .25 && { x: 1 } }); } }; },
 };
 class Guess {
   constructor(g) { this.g = g; this.r = -1; this.v = 30; this.in = new Set(); }
@@ -196,38 +205,45 @@ class Guess {
     const A = this.g.area, b = A.y + A.h;
     if (this.g.bar) { // le tas à gauche, les commandes à droite
       const s = Math.min(A.h - 54, A.w * .54, 460), w = clamp(A.w - s - 56, 150, 340), l = (A.w - s - w - 32) / 2, X = l + s + 32, m = A.y + 40 + (A.h - 54) / 2; this.s = s; this.x = l; this.y = A.y + 40;
-      this.ok = { x: X, y: m + 46, w, h: 58 }; this.bar = { x: X + 20, y: m + 4, w: w - 40 }; this.minus = { x: X, y: m - 88, w: 60, h: 56 }; this.plus = { x: X + w - 60, y: m - 88, w: 60, h: 56 }; return;
+      this.ok = { x: X, y: m + 46, w, h: 58 }; this.bar = { x: X + 20, y: m + 4, w: w - 40 }; this.minus = { x: X, y: m - 88, w: 60, h: 56 }; this.plus = { x: X + w - 60, y: m - 88, w: 60, h: 56 }; this.dare = { x: X + 66, y: m - 88, w: w - 132, h: 56 }; return;
     }
-    const s = Math.min(A.w - 24, A.h - 214, 420); this.s = s; this.x = (A.w - s) / 2; this.y = A.y + 34; this.ok = { x: 22, y: b - 60, w: A.w - 44, h: 56 }; this.bar = { x: 40, y: b - 96, w: A.w - 80 }; this.minus = { x: 22, y: b - 168, w: 56, h: 52 }; this.plus = { x: A.w - 78, y: b - 168, w: 56, h: 52 };
+    const s = Math.min(A.w - 24, A.h - 214, 420); this.s = s; this.x = (A.w - s) / 2; this.y = A.y + 34; this.ok = { x: 22, y: b - 60, w: A.w - 44, h: 56 }; this.bar = { x: 40, y: b - 96, w: A.w - 80 }; this.minus = { x: 22, y: b - 168, w: 56, h: 52 }; this.plus = { x: A.w - 78, y: b - 168, w: 56, h: 52 }; this.dare = { x: A.w / 2 - 84, y: b - 168, w: 168, h: 52 };
   }
   on(_, d) {
-    const g = this.g; if (d.r !== undefined) { Object.assign(this, { r: d.r, at: d.at, h: heap(g.seed, d.r), v: 30, sent: false, rev: null, in: new Set(), seen: false }); this.layout(); g.side = `${d.r + 1} sur ${PIFS}`; } if (d.in !== undefined) { this.in.add(d.in); if (d.in !== g.id) g.sfx('tick', { vol: .6 }); }
-    if (d.rev) { Object.assign(this, { rev: d.rev, pts: d.pts, rt: performance.now(), told: false, cnt: 0 }); this.grip = null; g.sfx('swish'); }
+    const g = this.g; if (d.r !== undefined) { Object.assign(this, { r: d.r, at: d.at, h: heap(g.seed, d.r), v: 30, sent: false, sure: false, rev: null, in: new Set(), seen: false }); this.layout(); g.side = d.r === PIFS - 1 ? 'Dernier tas, ×2' : `${d.r + 1} sur ${PIFS}`; } if (d.in !== undefined) { this.in.add(d.in); if (d.in !== g.id) g.sfx('tick', { vol: .6 }); }
+    if (d.rev) { Object.assign(this, { rev: d.rev, pts: d.pts, bet: d.bet, rt: performance.now(), told: false, cnt: 0 }); this.grip = null; g.sfx('swish'); }
   }
-  get st() { const e = this.g.now() - this.at; return this.rev ? 'rev' : e < ASK ? 'ask' : e < ASK + SEE ? 'see' : 'play'; }
+  get st() { const e = this.g.now() - this.at; return this.rev ? 'rev' : e < ASK ? 'ask' : e < ASK + this.h.see ? 'see' : 'play'; }
   set(v) { v = clamp(Math.round(v), 1, TOPN); if (v !== this.v) { this.v = v; this.g.buzz('tick'); this.g.sfx('tick', { vol: .25, rate: .8 + v / TOPN }); } }
-  lock() { if (this.sent) return; this.sent = true; this.grip = null; const g = this.g; g.send({ r: this.r, v: this.v }); g.sfx('place'); g.buzz('heavy'); }
-  down(p) { if (this.r < 0 || this.st !== 'play' || this.sent) return; if (inRect(p, this.ok)) return this.lock(); if (inRect(p, this.minus, 8)) return this.set(this.v - 1); if (inRect(p, this.plus, 8)) return this.set(this.v + 1); if (p.y > this.bar.y - 34 && p.x > this.bar.x - 30) { this.grip = p.id; this.move(p); } }
+  lock() { if (this.sent) return; this.sent = true; this.grip = null; const g = this.g; g.send({ r: this.r, v: this.v, ...this.sure && { x: 1 } }); g.sfx('place'); g.buzz('heavy'); }
+  down(p) { if (this.r < 0 || this.st !== 'play' || this.sent) return; if (inRect(p, this.ok)) return this.lock(); if (inRect(p, this.dare, 4)) { this.sure = !this.sure; this.g.sfx(this.sure ? 'flag' : 'tap'); this.g.buzz('click'); return; } if (inRect(p, this.minus, 8)) return this.set(this.v - 1); if (inRect(p, this.plus, 8)) return this.set(this.v + 1); if (p.y > this.bar.y - 34 && p.x > this.bar.x - 30) { this.grip = p.id; this.move(p); } }
   move(p) { if (this.grip === p.id && !this.sent) this.set(1 + (p.x - this.bar.x) / this.bar.w * (TOPN - 1)); } up() { this.grip = null; } cancel() { this.grip = null; }
   key(e) { if (this.st !== 'play') return; if (e.key === 'ArrowLeft') this.set(this.v - 1); if (e.key === 'ArrowRight') this.set(this.v + 1); if (e.key === 'Enter') this.lock(); }
-  pile(c, a, up = 1e9) { const { s, x, y, h } = this; let k = 0; for (const e of h.l) { const hot = !h.col || e.col === h.col, on = hot && k++ < up; block(c, x + (e.x - e.s / 2) * s, y + (e.y - e.s / 2) * s, e.s * s, e.col, 1, on ? 1 : a); } }
+  pile(c, a, up = 1e9) { const { s, x, y, h } = this; let k = 0; for (const e of h.l) { const on = e.hot && k++ < up; block(c, x + (e.x - e.s / 2) * s, y + (e.y - e.s / 2) * s, e.s * s, e.col, 1, on ? 1 : a); } }
+  /** Le passage : d'un coup, en pluie, en trois éclairs, ou avant et après. u : de 0 à 1. */
+  pass(c, u) {
+    const { s, x, y, h } = this; if (h.kind === 'defile') { c.save(); rrect(c, x - 6, y - 6, s + 12, s + 12, 14); c.clip(); for (const e of h.l) { const f = (u * 1.24 - e.at) / .24; if (f > 0 && f < 1) block(c, x + (e.X - .035) * s, y + (f * 1.14 - .1) * s, s * .07, e.col); } c.restore(); return; }
+    if (h.kind === 'eclairs') { const k = Math.floor(u * 3), f = u * 3 - k; if (k !== this.beat) { this.beat = k; this.g.sfx('pop', { rate: 1 + k * .12 }); } if (f < .55) for (const e of h.l) if (e.k === k) block(c, x + (e.x - e.s / 2) * s, y + (e.y - e.s / 2) * s, e.s * s, e.col); return; }
+    if (h.kind === 'partis') { if (u > .5 && this.beat !== 9) { this.beat = 9; this.g.sfx('swish'); } for (const e of h.l) { const k = e.hot ? 1 - ease.io(clamp((u - .46) / .07, 0, 1)) : 1; block(c, x + (e.x - e.s / 2) * s, y + (e.y - e.s / 2) * s, e.s * s, e.col, k); } return; }
+    this.pile(c, 1);
+  }
   draw(c) {
     const g = this.g; if (this.r < 0) return; const { s, x, y, h, st, bar } = this, now = performance.now(), W = 2 * x + s, mid = bar.x + bar.w / 2; c.fillStyle = T.panel; rrect(c, x - 6, y - 6, s + 12, s + 12, 14); c.fill();
-    const q = h.col ? 'Combien de cette couleur ?' : 'Combien de blocs ?'; text(c, q, W / 2 - (h.col ? 16 : 0), y - 21, 18, T.ink, { w: 700 }); if (h.col) { const w = c.measureText(q).width; block(c, W / 2 + w / 2 - 8, y - 33, 24, h.col); }
-    if (st === 'ask') { const k = clamp((g.now() - this.at) / ASK, 0, 1); if (h.col) block(c, W / 2 - 42, y + s / 2 - 42, 84, h.col, ease.back(k)); else text(c, '?', W / 2, y + s / 2, 96 * ease.back(k), T.ink, { w: 800 }); return; }
-    if (st === 'see') { if (!this.seen) { this.seen = true; g.sfx('pop'); g.buzz('click'); } this.pile(c, 1); const k = 1 - (g.now() - this.at - ASK) / SEE; c.fillStyle = T.ink; rrect(c, x, y + s + 14, s * k, 7, 3.5); c.fill(); return; }
+    const q = h.q; text(c, q, W / 2 - (h.col ? 16 : 0), y - 21, 18, T.ink, { w: 700 }); if (h.col) { const w = c.measureText(q).width; block(c, W / 2 + w / 2 - 8, y - 33, 24, h.col); }
+    if (st === 'ask') { const k = clamp((g.now() - this.at) / ASK, 0, 1); if (h.col) block(c, W / 2 - 42, y + s / 2 - 42, 84, h.col, ease.back(k)); else if (h.kind === 'defile') { const f = k * 1.6 % 1, X0 = W / 2, Y0 = y + s / 2; for (const d of [-1, 0, 1]) block(c, X0 + d * 52 - 17, Y0 - 60 + ((f + d * .33 + 1) % 1) * 86, 34, [2, 1, 3][d + 1], ease.back(k)); } else if (h.kind === 'eclairs') for (const d of [0, 1, 2]) { c.fillStyle = COL[3]; const z = ease.back(clamp(k * 3 - d, 0, 1)); c.beginPath(); for (const [a, b] of [[.2, -1], [-.6, .15], [-.05, .15], [-.25, 1], [.6, -.2], [.05, -.2]]) c.lineTo(W / 2 + (d - 1) * 70 + a * 38 * z, y + s / 2 + b * 38 * z); c.fill(); } else if (h.kind === 'partis') for (const d of [-1, 0, 1]) block(c, W / 2 + d * 58 - 23, y + s / 2 - 23, 46, [2, 1, 3][d + 1], d ? 1 : Math.abs(Math.cos(k * 5)), 1); else text(c, '?', W / 2, y + s / 2, 96 * ease.back(k), T.ink, { w: 800 }); return; }
+    if (st === 'see') { if (!this.seen) { this.seen = true; g.sfx('pop'); g.buzz('click'); } const u = clamp((g.now() - this.at - ASK) / h.see, 0, 1), k = 1 - u; this.pass(c, u); c.fillStyle = T.ink; rrect(c, x, y + s + 14, s * k, 7, 3.5); c.fill(); return; }
     const X = v => bar.x + (v - 1) / (TOPN - 1) * bar.w;
     if (st === 'play') {
-      if (this.seen !== 2) { this.seen = 2; g.sfx('swish', { vol: .5 }); } if (g.live() && !this.sent && g.now() > this.at + ASK + SEE + THINK) this.lock(); const left = clamp((this.at + ASK + SEE + THINK - g.now()) / THINK, 0, 1);
+      if (this.seen !== 2) { this.seen = 2; g.sfx('swish', { vol: .5 }); } if (g.live() && !this.sent && g.now() > this.at + ASK + h.see + THINK) this.lock(); if (this.pilot && !this.sent && g.now() > this.at + ASK + h.see + 1500) { this.v = Math.round(h.n * 1.1); this.sure = this.r % 2 === 1; this.lock(); } const left = clamp((this.at + ASK + h.see + THINK - g.now()) / THINK, 0, 1);
       text(c, String(this.v), W / 2, y + s * .46, s * .42, T.ink, { w: 800 }); if (left > .01 && !this.sent) { c.fillStyle = left < .3 ? COL[1] : T.ink; rrect(c, W / 2 - s * .3 * left, y + s * .78, s * .6 * left, 7, 3.5); c.fill(); }
       let i = 0; for (const id of g.ids) if (!g.outs.includes(id)) { const n = g.ids.length, on = this.in.has(id) || id === g.id && this.sent; block(c, W / 2 + (i++ - n / 2) * 34 + 4, y + s * .86, 26, SLOT[id], on ? 1 : .8, on ? 1 : .3); }
       c.globalAlpha = this.sent ? .35 : 1; for (const [b, m] of [[this.minus, 0], [this.plus, 1]]) { c.fillStyle = T.panel; rrect(c, b.x, b.y, b.w, b.h, 13); c.fill(); c.fillStyle = T.ink; const X0 = b.x + b.w / 2, Y0 = b.y + b.h / 2; c.fillRect(X0 - 10, Y0 - 2, 20, 4); if (m) c.fillRect(X0 - 2, Y0 - 10, 4, 20); }
-      c.fillStyle = T.cell; rrect(c, bar.x - 8, bar.y - 5, bar.w + 16, 10, 5); c.fill(); block(c, X(this.v) - 17, bar.y - 17, 34, SLOT[g.id]); c.fillStyle = T.ink; rrect(c, this.ok.x, this.ok.y, this.ok.w, this.ok.h, 14); c.fill(); text(c, 'Valider', mid, this.ok.y + 29, 19, T.bg, { w: 700 }); c.globalAlpha = 1; if (this.sent) text(c, 'Réponse donnée', mid, this.minus.y + 26, 16, T.sub); return;
+      c.fillStyle = T.cell; rrect(c, bar.x - 8, bar.y - 5, bar.w + 16, 10, 5); c.fill(); block(c, X(this.v) - 17, bar.y - 17, 34, SLOT[g.id]); c.fillStyle = T.ink; rrect(c, this.ok.x, this.ok.y, this.ok.w, this.ok.h, 14); c.fill(); text(c, 'Valider', mid, this.ok.y + 29, 19, T.bg, { w: 700 }); c.globalAlpha = 1; const D = this.dare, wide = D.w > 130; if (this.sent && !this.sure) { if (wide) text(c, 'Réponse donnée', mid, this.minus.y + 26, 16, T.sub); return; } c.fillStyle = this.sure ? COL[1] : T.panel; rrect(c, D.x, D.y, D.w, D.h, 13); c.fill(); text(c, wide ? 'Quitte ou double' : '×2', D.x + D.w / 2, D.y + D.h / 2 + 1, wide ? 16 : 20, this.sure ? '#fff' : T.ink, { w: 700, max: D.w - 14 }); return;
     }
     // Révélation : le compte monte, puis chacun à sa place sur la règle
     const e = now - this.rt, k = ease.io(clamp((e - 250) / 1100, 0, 1)), n = Math.round(h.n * k); this.pile(c, .16, n); if (n > this.cnt) { this.cnt = n; if (n % 2) g.sfx('tick', { vol: .4, rate: .9 + n / 60 }); }
     const yy = this.ok.y - 34, z = 28, l = g.ids.filter(i => this.rev[i] !== undefined).sort((a, b) => this.rev[a] - this.rev[b]); c.fillStyle = T.cell; rrect(c, bar.x - 8, yy - 4, bar.w + 16, 8, 4); c.fill(); const nx = X(clamp(Math.max(1, n), 1, TOPN)); c.fillStyle = T.ink; rrect(c, nx - 26, yy + 12, 52, 34, 9); c.fill(); c.fillRect(nx - 2, yy - 12, 4, 26); text(c, String(n), nx, yy + 30, 21, T.bg, { w: 800 });
-    let old = -1e9, up = 0; const top = {}; for (const id of l) { const px = X(clamp(this.rev[id], 1, TOPN)); up = px - old < z + 3 ? up + 1 : 0; old = up ? old : px; const f = ease.back(clamp(e / 260, 0, 1)), Y = top[id] = yy - 24 - up * (z + 16); block(c, px - z / 2, Y - z / 2 + 6, z, SLOT[id], f); text(c, String(this.rev[id]), px, Y - z / 2 - 3, 13, T.ink, { w: 700 }); }
-    if (e > 1450 && !this.told) { this.told = true; const me = this.pts[g.id] ?? 0, best = Math.max(...Object.values(this.pts)); for (const id of l) if (this.pts[id]) g.gain(this.pts[id], X(clamp(this.rev[id], 1, TOPN)), Math.min(...Object.values(top)) - 34, { size: id === g.id ? 36 : 24, color: g.color(id) }); if (this.rev[g.id] === h.n) { g.fx.text(W / 2, y + s / 2, 'Pile', { size: 54, dur: 1.4 }); chord(3, 6, .9); g.buzz('heavy'); } else if (me === best) { chord(2, 4, .9); g.buzz('heavy'); } else g.sfx('hit', { vol: .4 }); }
+    let old = -1e9, up = 0; const top = {}; for (const id of l) { const px = X(clamp(this.rev[id], 1, TOPN)); up = px - old < z + 3 ? up + 1 : 0; old = up ? old : px; const f = ease.back(clamp(e / 260, 0, 1)), Y = top[id] = yy - 24 - up * (z + 16); block(c, px - z / 2, Y - z / 2 + 6, z, SLOT[id], f); if (this.bet?.[id] && f > .5) { c.fillStyle = COL[1]; rrect(c, px + z / 2 - 9, Y - z / 2 + 13, 22, 16, 5); c.fill(); text(c, '×2', px + z / 2 + 2, Y - z / 2 + 21.5, 11, '#fff', { w: 800 }); } text(c, String(this.rev[id]), px, Y - z / 2 - 3, 13, T.ink, { w: 700 }); }
+    if (e > 1450 && !this.told) { this.told = true; const me = this.pts[g.id] ?? 0, best = Math.max(...Object.values(this.pts)); const paid = l.filter(id => this.pts[id]), step = Math.min(56, bar.w / paid.length); for (const [i, id] of paid.entries()) g.gain(this.pts[id], mid + (i - (paid.length - 1) / 2) * step, Math.min(...Object.values(top)) - 30, { size: id === g.id ? 36 : 24, color: g.color(id) }); if (this.rev[g.id] === h.n) { g.fx.text(W / 2, y + s / 2, 'Pile', { size: 54, dur: 1.4 }); chord(3, 6, .9); g.buzz('heavy'); } else if (me < 0) { g.sfx('bad'); g.buzz('fall'); g.fx.shake(9); } else if (me === best) { chord(2, 4, .9); g.buzz('heavy'); } else g.sfx('hit', { vol: .4 }); }
   }
 }

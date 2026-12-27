@@ -79,6 +79,8 @@ function board(c, s, t, h, col, loop) {
 }
 let loud = null;
 export class Ear extends Vif {
+  /** La place de « Écoute le téléphone de… », sous la surprise. */
+  get under() { return 16; }
   tune(q) { return score(q); }
   /** Ce qui doit sonner entre deux images. */
   ring(u) { const { s } = this; while (this.i < s.n.length && s.n[this.i].at <= u) { const e = s.n[this.i++]; if (this.here && u - e.at < .25 && this.g.live()) piano(e.k, .95); } }
@@ -89,7 +91,7 @@ export class Ear extends Vif {
   paint(c, b, dt, n) {
     const { g, s } = this, t = (n - this.from) / 1000, u = t % (s.len + 1.2); if (u < (this.u ?? 0)) this.i = 0; this.u = u; if (t >= 0) this.ring(u, t);
     super.paint(c, b, dt, n); const o = this.hp, on = this.here, x = o.x + o.w / 2, y = o.y + o.h / 2; box(c, o.x, o.y, o.w, o.h, 13, on ? T.ink : T.panel); const k = on ? T.bg : T.sub; c.fillStyle = k; c.beginPath(); for (const [a, d] of [[-13, -4], [-8, -4], [-1, -10], [-1, 10], [-8, 4], [-13, 4]]) c.lineTo(x + a, y + d); c.closePath(); c.fill(); if (on) { c.strokeStyle = k; c.lineWidth = 2.6; c.lineCap = 'round'; for (const r of [6, 11]) { c.beginPath(); c.arc(x + 1, y, r, -.75, .75); c.stroke(); } } else { line(c, k, 2.6, [x + 5, y - 5], [x + 13, y + 5]); line(c, k, 2.6, [x + 13, y - 5], [x + 5, y + 5]); }
-    const first = Math.min(...g.ids), word = !on ? first === g.id ? 'Le son est coupé ici' : `Écoute le téléphone ${/^[aeiouyàâéèêëîïôûü]/i.test(g.name(first)) ? 'd\'' : 'de '}${g.name(first)}` : audioState().state === 'running' ? '' : 'Monte le son'; if (word) text(c, word, g.W / 2, b.y + 50, 14.5, T.sub, { w: 600, max: b.w - 140 });
+    const first = Math.min(...g.ids), word = !on ? first === g.id ? 'Le son est coupé ici' : `Écoute le téléphone ${/^[aeiouyàâéèêëîïôûü]/i.test(g.name(first)) ? 'd\'' : 'de '}${g.name(first)}` : audioState().state === 'running' ? '' : 'Monte le son'; if (word) text(c, word, g.W / 2, b.y + (this.extra ? 86 : 50), 14.5, T.sub, { w: 600, max: b.w - 140 });
   }
 }
 const G = {

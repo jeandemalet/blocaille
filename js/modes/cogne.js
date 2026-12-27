@@ -4,9 +4,10 @@ import { q as Q, o as O, p as P, l as L } from '../core/art.js';
 import { World, Ring, judge, pilot, reel, hero, group, craft, aim, dist, kinds, seat, turn, tint, TAU, T, COL, SLOT, clamp, lerp } from '../core/ring.js';
 import { rgb, tilt } from '../core/gl.js';
 import { ground, floor, ALL, FLAT, SOFT } from '../core/sol.js';
+import { gift, bubble, blast, wave, soon, tone as giftTone } from './surprises.js';
 
 // Des arènes où l'on se bouscule : toupies, couronne, ballon, chars.
-const ONE = { fast: 1, one: false }, GOLD = rgb('#E4AF33'), STEEL = rgb('#8D95A2'), DARK = rgb('#2B2F37'), WHITE = [1, 1, 1];
+const ONE = { fast: 1, one: false }, GOLD = rgb('#E4AF33'), STEEL = rgb('#8D95A2'), DARK = rgb('#2B2F37'), WHITE = [1, 1, 1], r2 = v => Math.round(v * 100) / 100;
 export const stone = () => rgb(T.dark ? '#4A515D' : '#B9BFC9');
 export const solo = m => ({ arena: true, referee: true, cat: 'arenes', trio: true, ...m, server: s => m.server(s, ONE), client: g => m.client(g, ONE), bot: b => m.bot(b, ONE) });
 /** Des obstacles tirés de la graine, loin des départs et du centre. */
@@ -76,36 +77,70 @@ class Tops extends Ring {
 }
 
 /* ---------- Couronne ----------
- * Celui qui la porte marque ; un choc suffit pour la prendre. */
-const realm = (seed, n) => { const R = 11.5 + n * 1.1, home = seatsOf(n, R * .62), walls = blocksOf(seed, R, 6 + n, home); return Object.assign(new World({ R, acc: 36, v: 8, bump: .9, dash: 9, cool: 1.8, walls, sol: ground(seed, R, home, SOFT, { walls }) }), { pace(b) { return b.king ? this.v * .9 : this.v; } }); };
+ * Celui qui la porte marque ; un choc suffit pour la prendre. Plus on la garde, plus elle pèse. Le trône double, et il voyage. */
+const REIGN = 75, LORDS = ['eclair', 'bulle', 'onde', 'aimant'], THRONE = 2.5;
+/** Ce que réserve la partie : quand tombe l'aimant, quand arrive la deuxième couronne, combien de temps dure un trône. */
+const fate = (seed, n) => { const r = rng(mix(seed, 5400)); return { magnet: [r.range(15, 25), r.range(44, 57)], two: n > 2 ? r.range(28, 40) : 1e9, stay: r.range(10, 15), first: r.range(4, 8) }; };
+const realm = (seed, n) => { const R = 11.5 + n * 1.1, home = seatsOf(n, R * .62), walls = blocksOf(seed, R, 6 + n, home); return Object.assign(new World({ R, acc: 36, v: 8, bump: .9, dash: 9, cool: 1.8, walls, sol: ground(seed, R, home, SOFT, { walls }) }), { fate: fate(seed, n), pace(b) { return this.v * (b.fast > this.t ? 1.32 : 1) * (b.king ? Math.max(.74, .95 - (this.t - (b.took ?? this.t)) * .021) : 1); } }); };
 export const couronne = solo({
-  id: 'couronne', name: 'Couronne', secs: 75, rule: 'Garde la couronne sur ta tête. Un choc, et elle change de porteur.',
-  how: 'La couronne rapporte deux points par seconde à qui la porte. Touche le porteur pour la lui prendre, l\'éclair te fait bondir. Avec elle, tu cours un peu moins vite.',
+  id: 'couronne', name: 'Couronne', secs: REIGN, rule: 'Garde la couronne sur ta tête. Un choc, et elle change de porteur.',
+  how: 'La couronne rapporte deux points par seconde à qui la porte, quatre s\'il est sur le trône, le grand disque doré qui change de place. Touche le porteur pour la lui prendre. Plus on la garde, plus elle est lourde. La bulle bloque un vol, l\'onde repousse tout le monde, et l\'aimant qui tombe parfois au centre attire la couronne jusqu\'à toi. À partir de trois joueurs, une deuxième couronne arrive en cours de partie. Les dix dernières secondes comptent double.',
   art: P('M3 6L7.500 10.500L12 4L16.500 10.500L21 6L19 17.500H5Z', 'Y') + L('M5.500 21H18.500', 'R', 2.8), demo: reel(() => couronne, { span: 8, seed: 4 }),
   server(s, k) {
-    const W = realm(s.seed, s.ids.length); let who = null, at = [0, 0], since = -9, pay = 0; const give = (id, from = null) => { who = id; since = W.t; for (const b of W.b.values()) b.king = b.id === id; s.all({ c: id, f: from }); };
+    const W = realm(s.seed, s.ids.length), F = W.fate, C = [{ who: null, at: [0, 0], since: -9, on: true }, { who: null, at: [0, 0], since: -9, on: false }]; let pay = 0, seat = null, move = F.first, gifts = [], next = 7, no = 0; const say = () => s.all({ g: gifts }), near = () => W.open(0, 0, 1) ? [0, 0] : W.spot(s.rng, 1.2, W.R * .3).map(r2);
+    const tell = (c, f = null) => { for (const b of W.b.values()) { const had = b.king; b.king = C.some(e => e.on && e.who === b.id); if (b.king && !had) b.took = W.t; } s.all({ c: c.who, f, n: C.indexOf(c), ...c.who === null && { at: c.at } }); }, give = (c, id, from = null) => { c.who = id; c.since = W.t; W.b.get(id).took = W.t; tell(c, from); };
     return judge(s, k, W, {
-      init() { s.all({ c: null, at }); }, hit(a, b) { if (who === null || W.t - since < .9) return; if (a.id === who) give(b.id, a.id); else if (b.id === who) give(a.id, b.id); },
-      tick(t, dt) { if (who === null) { for (const b of W.l) if (Math.hypot(b.x - at[0], b.z - at[1]) < b.r + .6) { give(b.id); break; } } else if ((pay += dt) > .5) { pay -= .5; s.add(who, 1); } }, gone(id) { if (who === id) { const b = W.b.get(id); who = null; at = [+b.x.toFixed(2), +b.z.toFixed(2)]; s.all({ c: null, at }); } },
+      init() { tell(C[0]); }, fresh: () => ({ shield: false, fast: 0 }),
+      hit(a, b) {
+        for (const c of C) {
+          if (!c.on || c.who === null || W.t - c.since < .9) continue; const [p, q] = c.who === a.id ? [a, b] : c.who === b.id ? [b, a] : []; if (!p || q.king && !(q.hot > 0 && p.hot <= 0)) continue;
+          if (p.shield) { p.shield = false; c.since = W.t; blast(W, p, 3.2, 12); s.all({ h: p.id }); return; } give(c, q.id, p.id); return;
+        }
+      },
+      tick(t, dt) {
+        if (!C[1].on && t > F.two) { C[1].on = true; C[1].at = W.spot(s.rng, 1.4, W.R * .6).map(r2); tell(C[1]); }
+        for (const c of C) if (c.on && c.who === null) for (const b of W.l) if (Math.hypot(b.x - c.at[0], b.z - c.at[1]) < b.r + .6) { give(c, b.id); break; }
+        if ((pay += dt) > .5) { pay -= .5; for (const c of C) { const b = c.on && c.who !== null && W.b.get(c.who); if (b) s.add(c.who, (seat && Math.hypot(b.x - seat[0], b.z - seat[1]) < THRONE ? 2 : 1) * (t > REIGN - 10 ? 2 : 1)); } }
+        if (t > move && t < REIGN - 5) { move = t + F.stay; let top = -1, best = null; for (let i = 0; i < 24; i++) { const a = s.rng() * TAU, d = Math.sqrt(s.rng()) * (W.R - 3.2), x = Math.cos(a) * d, z = Math.sin(a) * d, q = (W.open(x, z, 1.8) ? 9 : 0) + Math.min(9, seat ? Math.hypot(x - seat[0], z - seat[1]) : 9); if (q > top) { top = q; best = [r2(x), r2(z)]; } } seat = best; s.all({ tr: seat }); }
+        if (F.magnet.length && t > F.magnet[0]) { F.magnet.shift(); gifts.push([++no, ...near(), 3]); say(); } if (t > next && gifts.length < 2 + s.ids.length / 2) { next = t + 4.5; const [x, z] = W.spot(s.rng, 1.2); gifts.push([++no, r2(x), r2(z), s.rng.int(3)]); say(); }
+        for (const b of W.l) { const i = gifts.findIndex(([, x, z]) => Math.hypot(b.x - x, b.z - z) < b.r + .55); if (i < 0) continue; const [[, , , q]] = gifts.splice(i, 1); if (q === 1) b.shield = true; else if (q === 2) blast(W, b); else b.fast = W.t + 2.4; s.all({ z: b.id, q }); say(); if (q === 3) for (const c of C) if (c.on && c.who !== b.id) give(c, b.id, c.who); }
+      },
+      gone(id) { const b = W.b.get(id); for (const c of C) if (c.who === id) { c.who = null; c.at = [r2(b.x), r2(b.z)]; tell(c); } },
     });
   },
   client: (g, k) => new Crown(g, k),
   bot(b, k) {
-    let who = null, at = [0, 0], wait = 0, way = null, till = 0; const W = realm(b.seed, b.ids.length); return pilot(b, k, W, (me, l, t) => {
-      if (who === b.id) { if (t > till || !way || dist(me, way) < 1.5) { till = t + 1.2; let top = -1e9; for (let i = 0; i < 14; i++) { const [x, z] = W.spot(b.rng, 1.4), p = { x, z }, v = Math.min(...l.map(o => dist(o, p) * 1.3 - dist(me, p) * .5)) + b.rng() * 4 * (1.2 - b.level); if (v > top) { top = v; way = p; } } } const near = l.reduce((m, o) => Math.min(m, dist(me, o)), 99), go = near < 2.6 && t > wait && b.rng() < b.level * .6; if (go) wait = t + 2.2; return [aim(me, way), go]; }
-      const o = who === null ? { x: at[0], z: at[1] } : W.b.get(who); if (!o) return null; const d = dist(me, o), go = who !== null && d < 4.2 && t > wait && b.rng() < .3 + b.level * .5; if (go) wait = t + 2; return [aim(me, o, who === null ? 0 : clamp(d * .07, 0, .45)), go];
-    }, { on(d) { if (d.c !== undefined) { who = d.c; if (d.at) at = d.at; } } });
+    let wait = 0, way = null, till = 0, seat = null, gifts = []; const C = [], W = realm(b.seed, b.ids.length); return pilot(b, k, W, (me, l, t) => {
+      const mine = C.some(c => c?.who === b.id), near = l.reduce((m, o) => Math.min(m, dist(me, o)), 99); let G = null, q = mine ? 4 : 5; for (const [, x, z, e] of gifts) { const d = Math.hypot(x - me.x, z - me.z) - (e === 3 ? 6 : 0); if (d < q) { q = d; G = { x, z }; } }
+      if (mine) { if (t > till || !way || dist(me, way) < 1.5) { till = t + 1.2; let top = -1e9; for (let i = 0; i < 14; i++) { const [x, z] = i || !seat ? W.spot(b.rng, 1.4) : seat, p = { x, z }, v = Math.min(...l.map(o => dist(o, p) * 1.3 - dist(me, p) * .5)) + b.rng() * 4 * (1.2 - b.level) + (i || !seat ? 0 : 5); if (v > top) { top = v; way = p; } } } const go = near < 2.6 && t > wait && b.rng() < b.level * .6; if (go) wait = t + 2.2; return [aim(me, G ?? way), go]; }
+      let o = null, top = 1e9; for (const c of C) { const e = !c ? null : c.who === null ? { x: c.at[0], z: c.at[1] } : W.b.get(c.who), d = e ? dist(me, e) : 1e9; if (d < top) { top = d; o = e; } } if (G && q < top - 1) return [aim(me, G), 0]; if (!o) return null; const go = o.id !== undefined && top < 4.2 && t > wait && b.rng() < .3 + b.level * .5; if (go) wait = t + 2; return [aim(me, o, o.id === undefined ? 0 : clamp(top * .07, 0, .45)), go];
+    }, { on(d) { if (d.c !== undefined) C[d.n] = { who: d.c, at: d.at }; if (d.g) gifts = d.g; if (d.tr) seat = d.tr; } });
   },
 });
 class Crown extends Ring {
-  constructor(g, k) { super(g, k, realm(g.seed, g.ids.length), true); this.who = null; this.at = [0, 0]; this.pos = null; }
-  hear(d, now) { const g = this.g; if (d.c === undefined) return; const was = this.who; this.who = d.c; if (d.at) this.at = d.at; for (const b of this.W.b.values()) b.king = b.id === d.c; this.ch = now; if (d.c === g.id) { chord(3, 6, .9); g.buzz('heavy'); g.fx.text(g.W / 2, g.area.y + g.area.h * .3, 'Garde-la !', { size: 30, color: COL[3] }); } else if (was === g.id) { g.sfx('steal'); g.buzz('twice'); g.fx.shake(10); } else if (d.c !== null) g.sfx('pick', { vol: .5 }); }
+  constructor(g, k) { super(g, k, realm(g.seed, g.ids.length), true); this.C = []; this.G = new Map(); this.O = []; this.seat = null; this.beat = 0; }
+  born(b) { b.shield = false; b.fast = 0; }
+  get ty() { const A = this.g.area; return A.y + Math.max(A.h * .3, 96); }
+  hear(d, now) {
+    const { g, W } = this; if (d.g) { const was = this.G; this.G = new Map(d.g.map(([i, x, z, q]) => [i, was.get(i) ?? { x, z, q, t: now }])); for (const [i, o] of this.G) if (!was.has(i)) g.sfx(o.q === 3 ? 'drop' : 'pop', { rate: 1.2, vol: o.q === 3 ? .6 : .25 }); } if (d.tr) { this.seat = { x: d.tr[0], z: d.tr[1], t: now }; g.sfx('cloche5', { vol: .35 }); }
+    if (d.z !== undefined) { const b = W.b.get(d.z), c = giftTone(LORDS[d.q]); if (b) { if (d.q === 1) b.shield = true; else if (d.q === 2) { this.O.push([b.x, b.z, now, 6, c]); blast(W, b); } else b.fast = W.t + 2.4; this.boom(b.x, .5, b.z, c, 7, 4, .2); } if (d.z === g.id) { g.sfx(d.q === 2 ? 'boom' : 'done', { rate: 1.3, vol: .7 }); g.buzz('heavy'); } }
+    if (d.h !== undefined) { const b = W.b.get(d.h); if (b) { b.shield = false; this.O.push([b.x, b.z, now, 3.2, giftTone('bulle')]); this.boom(b.x, .8, b.z, giftTone('bulle'), 12, 6, .22); } g.sfx('pop', { vol: d.h === g.id ? .9 : .4 }); }
+    if (d.c === undefined) return; const e = this.C[d.n] ??= { pos: null }, was = e.who; if (!e.at && d.n) { g.sfx('cloche4', { vol: .7 }); g.fx.text(g.W / 2, this.ty, 'Deuxième couronne', { size: 28, color: COL[3], dur: 1.3 }); } e.who = d.c; if (d.at) e.at = d.at; e.ch = now; for (const b of W.b.values()) { const had = b.king; b.king = this.C.some(c => c?.who === b.id); if (b.king && (!had || b.id === d.c)) b.took = W.t; }
+    if (d.c === g.id) { chord(3, 6, .9); g.buzz('heavy'); g.fx.text(g.W / 2, this.ty, 'Garde-la !', { size: 30, color: COL[3] }); } else if (was === g.id) { g.sfx('steal'); g.buzz('twice'); g.fx.shake(10); } else if (d.c !== null) g.sfx('pick', { vol: .5 });
+  }
   draw(c, dt, t) {
-    this.run(dt, t); const w = this.view, { sc, W, g } = this, now = performance.now(); this.shoot(w.x, w.z, 12.4, dt); fence(sc, this.R, (a, i) => [i % 2 ? stone() : tint(stone(), .25)]); floor(sc, W, (x, z, r) => this.seen(x, z, r)); for (const e of W.walls) if (!e.k && this.seen(e.x, e.z, 2)) drawWall(sc, e);
-    for (const b of W.l) { hero(sc, b.x, 0, b.z, b.dir, this.col(b.id), { s: 1.35, run: Math.hypot(b.vx, b.vz) / 7, t: W.t + b.id, dim: this.dim(b), squash: b.hot > 0 ? 1 : 0 }); this.name(b.id, b.x, b.king ? 2.9 : 2, b.z); }
-    const o = this.who === null ? { x: this.at[0], z: this.at[1], y: .25 } : { ...(({ x, z }) => ({ x, z }))(W.b.get(this.who) ?? { x: 0, z: 0 }), y: 1.42 }, k = Math.min(1, dt * 16); this.pos ??= { ...o }; for (const e of ['x', 'y', 'z']) this.pos[e] = lerp(this.pos[e], o[e], k); const p = this.pos, up = p.y + Math.sin(now / 240) * .07 + Math.max(0, 1 - (now - (this.ch ?? 0)) / 260) * .6, sp = now / 900;
-    sc.put('cyl', p.x, up, p.z, 1.02, .24, 1.02, GOLD, { b: .05, pat: 5 }); for (let i = 0; i < 5; i++) { const a = sp + i / 5 * TAU; sc.put('cone', p.x + Math.cos(a) * .42, up + .2, p.z + Math.sin(a) * .42, .32, .44, .32, GOLD, { b: 0, pat: 5 }); sc.put('ball', p.x + Math.cos(a) * .42, up + .56, p.z + Math.sin(a) * .42, .16, .16, .16, rgb(COL[1]), { b: 0, pat: 5 }); }
-    this.falls(dt, (b, y) => hero(sc, b.x, y, b.z, b.dir, this.col(b.id), { s: 1.35 })); this.shards(dt); const d = this.dots(); this.end(c, d, (x, y, r) => { const q = r / this.R0; c.fillStyle = COL[3]; c.beginPath(); c.arc(x + p.x * q, y + p.z * q, 7.5, 0, 7); c.fill(); }); if (!this.demo) this.arrow(c, p);
+    this.run(dt, t); const w = this.view, { sc, W, g, seat } = this, now = performance.now(), F = W.fate; this.shoot(w.x, w.z, 12.4, dt); fence(sc, this.R, (a, i) => [i % 2 ? stone() : tint(stone(), .25)]); floor(sc, W, (x, z, r) => this.seen(x, z, r)); for (const e of W.walls) if (!e.k && this.seen(e.x, e.z, 2)) drawWall(sc, e);
+    if (seat && this.seen(seat.x, seat.z, 3)) { const u = Math.min(1, (now - seat.t) / 300), left = F.stay - (now - seat.t) / 1000, low = left < 3 && t < REIGN - 6 && left * 3 % 1 < .4 ? .55 : 1, q = THRONE * 2 * u, full = this.C.some(e => e?.who != null && W.b.get(e.who)?.on && dist(W.b.get(e.who), seat) < THRONE); sc.put('cyl', seat.x, 0, seat.z, q, .06, q, GOLD, { b: .02, a: low, pat: 5 }); sc.put('cyl', seat.x, .02, seat.z, q * .84, .06, q * .84, tint(GOLD, T.dark ? -.6 : full ? .3 : .6), { b: .02, a: low, pat: 5 }); for (let i = 0; i < 8; i++) { const a = i / 8 * TAU + now / 2600; sc.put('cone', seat.x + Math.cos(a) * q * .45, .05, seat.z + Math.sin(a) * q * .45, .34, full ? .62 : .4, .34, GOLD, { b: 0, a: low, pat: 5 }); } }
+    for (const o of this.G.values()) if (this.seen(o.x, o.z, 1)) gift(sc, LORDS[o.q], o.x, o.z, o.t); this.O = this.O.filter(([x, z, t0, R, col]) => wave(sc, x, z, t0, R, col));
+    for (const b of W.l) { hero(sc, b.x, 0, b.z, b.dir, this.col(b.id), { s: 1.35, run: Math.hypot(b.vx, b.vz) / 7, t: W.t + b.id, dim: this.dim(b), squash: b.hot > 0 ? 1 : b.king ? clamp((W.t - b.took) * .06, 0, .7) : 0 }); if (b.shield) bubble(sc, b, giftTone('bulle')); this.name(b.id, b.x, b.king ? 2.9 : 2, b.z); }
+    for (const [i, e] of this.C.entries()) {
+      if (!e) continue; const both = i && e.who !== null && this.C[0]?.who === e.who ? .62 : 0, h = e.who === null ? null : W.b.get(e.who), o = h ? { x: h.x, z: h.z, y: 1.42 + both } : { x: e.at?.[0] ?? 0, z: e.at?.[1] ?? 0, y: .25 }, k = Math.min(1, dt * 16); e.pos ??= { ...o }; for (const q of ['x', 'y', 'z']) e.pos[q] = lerp(e.pos[q], o[q], k);
+      const p = e.pos, up = p.y + Math.sin(now / 240) * .07 + Math.max(0, 1 - (now - (e.ch ?? 0)) / 260) * .6, sp = now / 900; sc.put('cyl', p.x, up, p.z, 1.02, .24, 1.02, GOLD, { b: .05, pat: 5 }); for (let n = 0; n < 5; n++) { const a = sp + n / 5 * TAU; sc.put('cone', p.x + Math.cos(a) * .42, up + .2, p.z + Math.sin(a) * .42, .32, .44, .32, GOLD, { b: 0, pat: 5 }); sc.put('ball', p.x + Math.cos(a) * .42, up + .56, p.z + Math.sin(a) * .42, .16, .16, .16, rgb(COL[i ? 2 : 1]), { b: 0, pat: 5 }); }
+    }
+    this.falls(dt, (b, y) => hero(sc, b.x, y, b.z, b.dir, this.col(b.id), { s: 1.35 })); this.shards(dt); const L = this.C.filter(e => e?.pos); this.end(c, this.dots(), (x, y, r) => { const q = r / this.R0; if (seat) { c.strokeStyle = COL[3]; c.lineWidth = 2.5; c.beginPath(); c.arc(x + seat.x * q, y + seat.z * q, 7, 0, 7); c.stroke(); } c.fillStyle = COL[3]; for (const { pos: p } of L) { c.beginPath(); c.arc(x + p.x * q, y + p.z * q, 7.5, 0, 7); c.fill(); } }); if (this.demo) return;
+    for (const { pos: p } of L) this.arrow(c, p); if (g.live() && W.b.get(g.id)?.king && W.b.get(g.id).on && now - this.beat > 500) { this.beat = now; g.sfx('tick', { vol: seat && dist(W.b.get(g.id), seat) < THRONE ? .6 : .28, rate: seat && dist(W.b.get(g.id), seat) < THRONE ? 1.5 : 1 }); }
+    if (!this.last10 && t > REIGN - 10 && g.live()) { this.last10 = true; g.sfx('warn'); g.fx.text(g.W / 2, this.ty, 'Points doubles', { size: 34, color: COL[3], dur: 1.3 }); }
+    const next = [[F.magnet[0], 'Aimant au centre', 1], [F.magnet[1], 'Aimant au centre', 1], [F.two, 'Deuxième couronne', 3], [REIGN - 10, 'Points doubles', 3]].filter(e => e[0] > t).sort((a, b) => a[0] - b[0])[0]; if (next) soon(c, g, next[1], next[0] - t, g.area.y + (g.land ? 14 : 26), next[2]);
   }
   /** Où est la couronne quand elle sort de l'écran. */
   arrow(c, p) { edge(this, c, p, COL[3], c => { c.fillStyle = '#16181D'; c.beginPath(); for (const [u, v] of [[-9, -5], [-4.5, -.5], [0, -7], [4.5, -.5], [9, -5], [7, 6], [-7, 6]]) c.lineTo(u, v); c.fill(); }); }
