@@ -11,15 +11,15 @@ const TAU = Math.PI * 2, hyp = Math.hypot;
 /** Au plus vite : une question pour tous, le premier qui trouve marque.
  * make(r, k) ; good(q, a) ; solve(q, r) ; play(c, q, t, v) dans un cadre de size(lie) unités ; hit(q, x, y, v) la réponse touchée, ou n boutons dessinés par lab(c, q, i, s). */
 export const vif = G => ({
-  id: G.id, name: G.name, rule: G.rule, how: G.how, art: G.art, demo: G.demo, cat: G.cat ?? 'oeil', trio: G.trio, secs: G.secs ?? 75, referee: true,
-  server: buzzer(G.make, G.good, { gap: G.gap ?? 1.5, max: G.max ?? 22, pts: G.pts }), client: g => new Vif(g, G), bot: buzzBot(G.make, G.solve, G.slow, G.fast, { hard: G.hard, hold: G.hold }),
+  id: G.id, name: G.name, rule: G.rule, how: G.how + (G.cat === 'tests' ? '' : ' Des questions surprises valent plus, et la fin compte double.'), art: G.art, demo: G.demo, cat: G.cat ?? 'oeil', trio: G.trio, secs: G.secs ?? 75, referee: true,
+  server: buzzer(G.make, G.good, { gap: G.gap ?? 1.5, max: G.max ?? 22, pts: G.pts, plain: G.cat === 'tests' }), client: g => new Vif(g, G), bot: buzzBot(G.make, G.solve, G.slow, G.fast, { hard: G.hard, hold: G.hold }),
 });
 export class Vif extends Buzz {
-  constructor(g, G) { super(g, G.make, G.good, { stun: G.stun ?? 1600 }); this.G = G; this.pick = []; }
+  constructor(g, G) { super(g, G.make, G.good, { stun: G.stun ?? 1600 }); this.G = G; this.worth = G.pts ? 2 : 3; this.pick = []; }
   get age() { return (performance.now() - this.t) / 1000; }
   fresh() { this.pick = []; this.no = null; this.st = {}; }
   place() {
-    if (!this.q) return; const A = this.g.area, G = this.G, q = this.q, lie = A.w > A.h * 1.15, n = G.n?.(q) ?? 0, top = 48; let R = { x: A.x + 14, y: A.y + top, w: A.w - 28, h: A.h - top - 16 }; this.lie = lie;
+    if (!this.q) return; const A = this.g.area, G = this.G, q = this.q, lie = A.w > A.h * 1.15, n = G.n?.(q) ?? 0, top = this.extra ? 78 + (this.under ?? 0) : 48; let R = { x: A.x + 14, y: A.y + top, w: A.w - 28, h: A.h - top - 16 }; this.lie = lie;
     this.but = []; if (n) {
       const C = G.col || G.duo && !lie ? 1 : lie || G.wide ? 2 : n > 4 ? 3 : G.row ? n : 2, N = Math.ceil(n / C), gap = 11; let w, h; if (lie) { const W = G.flat ? Math.min(R.w, 560) : Math.min(R.w * .46, 380); if (G.flat) R.x -= (R.w - W) / 2; h = Math.min((R.h + gap) / N - gap, 128); w = (W + gap) / C - gap; const y = R.y + (R.h - N * (h + gap) + gap) / 2; for (let i = 0; i < n; i++) this.but.push({ x: R.x + R.w - W + i % C * (w + gap), y: y + (i / C | 0) * (h + gap), w, h }); R.w -= W + 18; }
       else { const W = Math.min(R.w, 460); w = (W + gap) / C - gap; h = G.col ? Math.min(R.h * .2, 92) : G.duo ? Math.min(R.h * .34, 190) : G.flat ? Math.min(w * .82, R.h * .36, 170) : Math.min(w * (G.wide ? .5 : .8), R.h * (N > 1 ? .2 : .24), 140); const y = G.flat ? R.y + (R.h - N * (h + gap) + gap) * .42 : R.y + R.h - N * (h + gap) + gap, x = R.x + (R.w - W) / 2; for (let i = 0; i < n; i++) this.but.push({ x: x + i % C * (w + gap), y: y + (i / C | 0) * (h + gap), w, h }); R.h -= N * (h + gap) + 8; }

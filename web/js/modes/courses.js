@@ -3,75 +3,131 @@ import { rng, mix, clamp, lerp, ease } from '../core/util.js';
 import { trial, Trial, Run, pace, guy, film } from '../core/trial.js';
 import { box, dot } from '../core/kit.js';
 import { q as Q, o as O, p as P, l as L } from '../core/art.js';
+import { Epreuve, Vue, epreuve, gift, pioche } from './epreuve.js';
+
+const mod = (a, n) => ((a % n) + n) % n;
 
 /* ---------- Battement ----------
- * Une aile, des colonnes, des trous de plus en plus étroits. */
-const BP = pace(24, .2, 42), BX = 7, BR = 3.4;
-export class Flap extends Run {
-  constructor(seed) { super(seed, 5100); Object.assign(this, { l: [], k: 0, y: 44, v: 0 }); }
-  col(i) { const r = this.r; while (this.l.length <= i) { const n = this.l.length, o = this.l.at(-1), gap = lerp(31, 20.5, Math.min(1, n / 36)), w = lerp(16, 30, Math.min(1, n / 22)), y = clamp((o?.y ?? 46) + r.range(-Math.min(w, 21), w), 12 + gap / 2, 80 - gap / 2); this.l.push({ d: (o?.d ?? 6) + lerp(38, 50, Math.min(1, n / 40)), y, gap, m: n > 13 && r() < .42 ? r.range(3, 7) : 0, f: r() * 6, c: 1 + r.int(7) }); } return this.l[i]; }
+ * Une aile, des colonnes, des trous de plus en plus étroits. Toutes les neuf colonnes, un autre passage. */
+const BP = pace(24, .2, 42), BX = 7, BR = 3.4, NEUF = 9;
+const SKY = { simple: 'Colonnes', double: 'Deux passages', monte: 'Ascenseurs', croque: 'Mâchoires', vent: 'Coups de vent', bille: 'Boulets', tunnel: 'Tunnels' };
+export class Flap extends Epreuve {
+  constructor(seed) { super(seed, 5100); Object.assign(this, { l: [], Z: [], k: 0, y: 44, v: 0, tight: -9 }); this.zone = pioche(this.r, Object.keys(SKY)); }
+  land(i) { const k = Math.floor(Math.max(0, i - 2) / NEUF); while (this.Z.length <= k) this.Z.push(this.zone()); return this.Z[k]; }
+  /** Une colonne : un ou deux trous, et ce qui flotte juste avant elle (cadeau, vent, boulet). */
+  col(i) {
+    const r = this.r; while (this.l.length <= i) {
+      const n = this.l.length, o = this.l.at(-1), Z = n < 2 ? 'simple' : this.land(n), lv = Math.min(1, n / 36), tun = Z === 'tunnel' && (n - 2) % NEUF % 5 > 0, w = tun ? 6.5 : lerp(16, 30, Math.min(1, n / 22)), gap = lerp(31, 20.5, lv) * ({ double: .95, croque: 1.2, vent: 1.12, bille: 1.12, tunnel: 1.02 }[Z] ?? 1), a = r(), b = r(), c = r(), e = r(), f = 1 + r.int(7), side = r.pick([-1, 1]);
+      let y = clamp((o?.y ?? 46) + lerp(tun ? -w : -Math.min(w, 21), w, a), 12 + gap / 2, 80 - gap / 2); const d = (o?.d ?? 6) + (tun ? 13 : lerp(38, 50, Math.min(1, n / 40))), C = { d, y, gap, Z, m: Z === 'monte' ? 6 + b * 6 : n > 13 && b < .25 && Z === 'simple' ? 3 + b * 14 : 0, f: c * 6, c: tun ? o.c : f, x: d - 21 + c * 5 };
+      if (C.m) C.y = y = clamp(y, 12 + gap / 2 + C.m, 80 - gap / 2 - C.m); if (Z === 'croque') C.bite = 1.7 + c * .5; if (Z === 'double') { const g = gap * .76, up = y > 46; C.y2 = up ? y - gap / 2 - 9 - g / 2 : y + gap / 2 + 9 + g / 2; C.g2 = g; if (C.y2 - g / 2 < 5 || C.y2 + g / 2 > 86) C.y2 = up ? 5 + g / 2 : 86 - g / 2; }
+      if (Z === 'vent' && n % 2) C.wind = side * (52 + b * 26); if (Z === 'bille' && n % 2) C.ball = { y: clamp((o.y + y) / 2 + side * (13 + b * 6), 10, 82), a: 2 + e * 4, w: 2 + c }; const g = this.lot(n < 2 || tun ? 0 : Z === 'double' ? .85 : .5), u = this.o(); if (g) C.it = Object.assign(g, Z === 'double' ? { x: d, y: C.y2 } : { x: C.x, y: clamp((o.y + y) / 2 + (u - .5) * 40, 10, 82) }); this.l.push(C);
+    } return this.l[i];
+  }
   mid(o, t) { return o.y + (o.m ? Math.sin(t * 1.8 + o.f) * o.m : 0); }
+  /** L'ouverture à l'instant t : elle peut mordre, et un mauvais tour serre les trois suivantes. */
+  open_(o, t, i = -1) { return o.gap * (o.bite ? .9 + .2 * Math.sin(t * o.bite * 1.7 + o.f) : 1) * (i >= this.tight && i < this.tight + 3 ? .82 : 1); }
+  recv() { this.tight = this.k + 1; }
+  /** Où est un boulet quand on est à la distance s. */
+  shot(o, s, t) { return [o.x + (BP.when(o.x) - t) * 20, o.ball.y + Math.sin(t * o.ball.w + o.f) * o.ball.a]; }
   step(dt) {
-    this.t += dt; const s = BP.at(this.t), o = this.col(this.k), e = s - o.d, calm = this.t < this.idle; if (calm) { this.v = -8; this.y += (this.mid(o, this.t) - this.y) * Math.min(1, dt * 6); } else { this.v += 175 * dt; this.y += this.v * dt; if (this.y < BR) { this.y = BR; this.v = 0; } }
-    if (calm) ; else if (this.y > 90 - BR) { this.y = 90 - BR; this.v = -40; this.die(); } else if (Math.abs(e) < BX / 2 + BR - .4 && Math.abs(this.y - this.mid(o, this.t)) > o.gap / 2 - BR + .5) this.die(); if (e > BX / 2 + BR) { this.k++; this.score++; this.ev.push('pass'); }
+    this.t += dt; const t = this.t, s = BP.at(t), o = this.col(this.k), e = s - o.d, calm = t < this.idle, floor = 90 - BR; if (calm) { this.v = -8; this.y += (this.mid(o, t) - this.y) * Math.min(1, dt * 6); } else { this.v += (175 + (this.gust = o.wind && s > o.d - 34 && s < o.d - 6 ? o.wind : 0)) * dt; this.y += this.v * dt; if (this.y < BR) { this.y = BR; this.v = 0; } }
+    if (o.it && Math.hypot(s - o.it.x, this.y - o.it.y) < 6.2) this.take(o.it); if (calm) ; else if (this.y > floor) { this.y = floor; this.v = -40; this.die(); }
+    else if (Math.abs(e) < BX / 2 + BR - .4 && Math.abs(this.y - this.mid(o, t)) > this.open_(o, t, this.k) / 2 - BR + .5 && !(o.y2 && Math.abs(this.y - o.y2) < o.g2 / 2 - BR + .5)) this.die(); else if (o.ball) { const [x, y] = this.shot(o, s, t); if (Math.hypot(x - s, y - this.y) < 6.4) this.die(); }
+    if (e > BX / 2 + BR) { this.k++; this.score++; this.ev.push('pass'); this.pick = undefined; }
   }
   reset() { this.y = this.mid(this.col(this.k), this.t); this.v = -30; }
   tap() { this.idle = 0; this.v = -53; this.ev.push('jump'); }
-  auto() { const o = this.col(this.k); if (this.y > this.mid(o, this.t) + o.gap * .5 - BR - 3.2 && this.v > -8) this.tap(); }
-  state() { return [this.y, this.v]; }
+  auto() {
+    const o = this.col(this.k), s = BP.at(this.t); if (this.pick === undefined) { this.pick = mod(this.wob * 97 + this.k * .37, 1) < .5; this.from = this.y; } let y = this.mid(o, this.t), g = this.open_(o, this.t, this.k); if (o.y2 && this.pick && this.from - o.y2 < 24 && o.y2 - this.from < 40) { y = o.y2; g = o.g2; } else if (o.it && !o.y2 && this.pick && s < o.it.x - 1 && !this.had.has(o.it) && Math.abs(o.it.y - y) < 21) { y = o.it.y; g = 14; }
+    if (o.ball && s < o.x + 4) { const [x, Y] = this.shot(o, s, this.t); if (x - s < 24 && x > s - 6 && Math.abs(Y - y) < 13) y = Y + (y >= Y ? 13 : -15); } if (this.y > y + g * .5 - BR - 3.2 && this.v > -8) this.tap();
+  }
+  etat() { return [this.y, this.v]; }
 }
-class Flappy extends Trial {
+class Flappy extends Vue {
+  suit(a, n) { this.s.k = n; }
+  TOUR = 'Les trous se serrent';
+  /** En hauteur, on recule un peu pour voir venir la colonne suivante. */
+  layout() { const A = this.g.area; this.wide = A.w < A.h ? 74 : 0; super.layout(); }
   place(s, t, n) { return [this.w * .28 + BP.at(t) - BP.at(n), s[0]]; }
   world(c, n, w) {
-    const s = BP.at(n), x0 = w * .28; for (let i = Math.floor(s * .25 / 14) - 1; i * 14 - s * .25 < w + 14; i++) { const h = 14 + ((i * 7919 % 11) + 11) % 11 * 2.6; box(c, i * 14 - s * .25, 90 - h, 13, h + 2, 1.4, T.bg); }
-    for (let i = 0, o; (o = this.s.col(i)).d - s < w; i++) {
-      const x = x0 + o.d - s - BX / 2; if (x < -BX - 3) continue; const m = this.s.mid(o, n), a = m - o.gap / 2, b = m + o.gap / 2, k = COL[o.c], e = shade(k, -.16); box(c, x, -4, BX, a + 4, 1.2, k); box(c, x, b, BX, 94 - b, 1.2, k); c.fillStyle = e;
-      for (let y = a - 11; y > -8; y -= 8) c.fillRect(x, y, BX, 1); for (let y = b + 10; y < 90; y += 8) c.fillRect(x, y, BX, 1); box(c, x - 1.3, a - 4, BX + 2.6, 4, 1.1, k); box(c, x - 1.3, b, BX + 2.6, 4, 1.1, k); c.fillStyle = e; c.fillRect(x, a - 4.6, BX, .8); c.fillRect(x, b + 4, BX, .8);
+    const S = this.s, s = BP.at(n), x0 = w * .28; if (!this.demo) this.say(Math.floor(Math.max(0, S.k - 2) / NEUF), SKY[S.land(S.k)]); for (let i = Math.floor(s * .25 / 14) - 1; i * 14 - s * .25 < w + 14; i++) { const h = 14 + ((i * 7919 % 11) + 11) % 11 * 2.6; box(c, i * 14 - s * .25, 90 - h, 13, h + 2, 1.4, T.bg); }
+    for (let i = 0, o; (o = S.col(i)).d - s < w + 24; i++) {
+      const x = x0 + o.d - s - BX / 2; if (x < -BX - 40) continue; const m = S.mid(o, n), G = S.open_(o, n, i), hot = i >= S.tight && i < S.tight + 3, k = hot ? T.ink : COL[o.c], e = hot ? T.sub : shade(COL[o.c], -.16), holes = [[m - G / 2, m + G / 2]]; if (o.y2) holes.push([o.y2 - o.g2 / 2, o.y2 + o.g2 / 2]); holes.sort((a, b) => a[0] - b[0]);
+      if (o.wind) { const X = x0 + o.d - s - 34, d = Math.sign(o.wind); c.save(); c.beginPath(); c.rect(X, 0, 28, 90); c.clip(); c.globalAlpha = .12; c.fillStyle = COL[2]; c.fillRect(X, 0, 28, 90); c.globalAlpha = .55; c.strokeStyle = T.dark ? '#9FB6E8' : COL[2]; c.lineWidth = 1.1; c.lineCap = c.lineJoin = 'round'; for (let j = 0; j < 15; j++) { const px = X + 5 + j % 3 * 9, py = mod(j * 23 + n * d * 42, 100) - 5; c.beginPath(); c.moveTo(px - 2, py - d * 1.8); c.lineTo(px, py); c.lineTo(px + 2, py - d * 1.8); c.stroke(); } c.restore(); }
+      let top = -4; for (let j = 0; j <= holes.length; j++) { const a = top, b = j < holes.length ? holes[j][0] : 94; top = holes[j]?.[1]; if (b - a < .5) continue; box(c, x, a, BX, b - a, 1.2, k); c.fillStyle = e; for (let y = b - 11; y > a + 6; y -= 8) c.fillRect(x, y, BX, 1); if (j < holes.length) { box(c, x - 1.3, b - 4, BX + 2.6, 4, 1.1, k); c.fillStyle = e; c.fillRect(x, b - 4.6, BX, .8); } if (j) { box(c, x - 1.3, a, BX + 2.6, 4, 1.1, k); c.fillStyle = e; c.fillRect(x, a + 4, BX, .8); } }
+      if (o.bite) for (const [y, d] of [[m - G / 2, 1], [m + G / 2, -1]]) { c.fillStyle = T.dark ? '#F0F1F3' : '#fff'; for (let j = 0; j < 3; j++) { c.beginPath(); c.moveTo(x - .9 + j * 3, y - d * .3); c.lineTo(x + .6 + j * 3, y + d * 2.4); c.lineTo(x + 2.1 + j * 3, y - d * .3); c.fill(); } }
+      if (o.ball) { const [bx, by] = S.shot(o, s, n), X = x0 + bx - s; if (X > -8 && X < w + 8) { dot(c, X, by, 4.2, T.dark ? '#565D69' : '#2B2F37'); dot(c, X - 1.3, by - 1.4, 1.1, 'rgba(255,255,255,.5)'); c.strokeStyle = T.sub; c.lineWidth = .7; c.globalAlpha = .6; for (const q of [-2, 0, 2]) { c.beginPath(); c.moveTo(X + 5.4, by + q); c.lineTo(X + 9 - Math.abs(q), by + q); c.stroke(); } c.globalAlpha = 1; } }
+      if (o.it && !S.had.has(o.it) && o.it.x > s - 8) gift(c, o.it.k, x0 + o.it.x - s, o.it.y, 3, n);
     }
     c.fillStyle = T.line; c.fillRect(-2, 90, w + 4, 12); c.fillStyle = T.cell; for (let i = Math.floor(s / 6); i * 6 - s < w + 6; i++) c.fillRect(i * 6 - s, 90, 3, 2);
   }
   hero(c, s, id, a, n, t = n) {
-    const [x, y] = this.place(s, t, n), r = clamp(s[1] / 90, -.45, .9); c.save(); c.globalAlpha = a; c.translate(x, y); c.rotate(r); c.fillStyle = COL[7]; c.beginPath(); c.moveTo(3, -.4); c.lineTo(6.2, .9); c.lineTo(3, 2); c.fill(); guy(this, c, 0, 0, 7, id);
+    const [x, y] = this.place(s, t, n), r = clamp(s[1] / 90, -.45, .9); c.save(); c.globalAlpha = a; c.translate(x, y); if (id === this.g.id) this.halo(c, 0, 0, 5.8); c.rotate(r); c.fillStyle = COL[7]; c.beginPath(); c.moveTo(3, -.4); c.lineTo(6.2, .9); c.lineTo(3, 2); c.fill(); guy(this, c, 0, 0, 7, id);
     c.fillStyle = '#fff'; c.beginPath(); c.ellipse(-2.4, 1 + (s[1] < 0 ? 1 : -.6), 2.5, 1.5, s[1] < 0 ? .5 : -.4, 0, 7); c.fill(); c.restore();
   }
 }
-export const battement = trial({
+export const battement = epreuve({
   id: 'battement', calm: 1.7, name: 'Battement', rule: 'Touche pour battre des ailes. Passe dans les trous, ils rétrécissent.',
-  how: 'Chaque toucher donne un coup d\'aile, et le bloc retombe tout seul. Tout le monde vole dans le même couloir : les trous rétrécissent, puis se mettent à bouger. Le dernier en l\'air gagne.',
+  how: 'Chaque toucher donne un coup d\'aile, et le bloc retombe tout seul. Toutes les neuf colonnes, un autre passage tiré au sort : ascenseurs, mâchoires, coups de vent, boulets, tunnels, ou deux trous dont le petit cache une étoile. Cinq étoiles serrent les trois prochains trous de celui qui mène. La bulle encaisse un choc, le cœur rend une vie. Le dernier en l\'air gagne.',
   art: Q(17, 1.5, 5.5, 'B') + Q(17, 17, 5.5, 'B') + Q(3.5, 8, 8, 'R', 1.6) + O(9.2, 10.8, 1.2, 'K') + P('M11.5 11.500L15 13L11.500 14.500Z', 'O'), demo: film(Flap, Flappy, { from: 3 }),
 }, Flap, Flappy);
 
 /* ---------- Vague ----------
- * Appuyé on monte, relâché on descend, tout droit, en zigzag dans un couloir. */
+ * Appuyé on monte, relâché on descend, tout droit, en zigzag dans un couloir. Le couloir change de forme toutes les cinq secondes. */
 const WP = pace(30, .34, 62), WK = .92;
-export class Wave extends Run {
-  constructor(seed) { super(seed, 5200); Object.assign(this, { l: [{ d: -40, y: 50, h: 24 }, { d: 34, y: 50, h: 24 }], y: 50, up: false, k: 0 }); }
-  at(d) {
-    const r = this.r; let i = this.k; while (this.l.at(-1).d < d + 1) { const n = this.l.length, o = this.l.at(-1), e = r.range(13, 25), h = lerp(20, 9.5, Math.min(1, n / 60)), y = clamp(o.y + r.pick([-1, 1]) * r.range(.25, .82) * e, 8 + h, 92 - h); this.l.push({ d: o.d + e, y, h, c: 1 + r.int(7) }); }
-    while (this.l[i + 1].d <= d) i++; const a = this.l[i], b = this.l[i + 1], k = (d - a.d) / (b.d - a.d); return { y: lerp(a.y, b.y, k), h: lerp(a.h, b.h, k), i };
+const TUBES = { couloir: 'Couloir', scie: 'Scies', fourche: 'Fourches', marche: 'Marches', raide: 'Grandes pentes', inverse: 'À l\'envers' };
+export class Wave extends Epreuve {
+  constructor(seed) { super(seed, 5200); Object.assign(this, { l: [{ d: -40, y: 50, h: 24 }, { d: 34, y: 50, h: 24 }], p: [[-40, 50, 50], [34, 50, 50]], Z: [{ d: -40, z: 'couloir' }], saws: [], isles: [], its: [], y: 50, up: false, k: 0, m: 0, swap: -9 }); this.zone = pioche(this.r, Object.keys(TUBES)); }
+  /** Le mauvais tour : les commandes s'inversent une seconde plus tard, pour deux secondes et demie. */
+  recv() { this.swap = this.t + 1; }
+  /** Un morceau de couloir. l : ses bords ; p : la route sûre, et celle des étoiles. */
+  grow() {
+    const { r, l, p } = this, o = l.at(-1), lv = Math.min(1, o.d / 1150), H = lerp(20, 9.5, lv), z = this.Z.length < 2 ? 'couloir' : this.zone(); let { d, y } = o; this.Z.push({ d, z }); const add = (e, Y, h, A = Y, B = A) => { d += e; y = Y; l.push({ d, y, h, c: 1 + r.int(7) }); p.push([d, A, B]); }, lot = (e, Y, q) => { const g = this.lot(q); if (g) this.its.push(Object.assign(g, { d: e, y: Y })); };
+    if (z === 'scie') { add(26, 50, 29, 50); const n = 6; let v = r.pick([-1, 1]); for (let i = 0; i < n; i++) { const e = r.range(27, 33), a = r(), b = r(); if (b < .7) v = -v; add(e, 50 + v * 2, 28 - lv * 3, 50 - v * 11.5); this.saws.push({ d, y: 50 + v * (10 + a * 3), R: 6.5 + lv * 1.5, a: a < .5 ? 0 : 3 + b * 2, w: 2 + a, ph: b * 9 }); lot(d - e * .5, 50 + v * 20, .55); } add(24, 50, 22); }
+    else if (z === 'fourche') { add(24, 50, 28, 50); for (let i = 0; i < 3; i++) { const e = r.range(58, 70), v = r.pick([-1, 1]), t = 6.8 - lv * 1.4, tiny = v * (28 - t), big = -v * 15; this.isles.push({ d: d + 10, e, y: 50 + v * (20 - 2 * t), h: 8 }); for (const [q, A, B] of [[10, 0, 0], [4, -v * 5, v * 9], [16, big, tiny], [e - 40, big, tiny], [16, -v * 5, v * 9], [14, 0, 0]]) { add(q, 50, 28, 50 + A, 50 + B); if (q === e - 40) lot(d - q / 2, 50 + tiny, 1); } } add(20, 50, 22); }
+    else if (z === 'marche') for (let i = 0; i < 6; i++) { const up = r.pick([-1, 1]), e = r.range(13, 19), h = H * 1.02, Y = clamp(y + up * e * .8, 8 + h, 92 - h); add(e, Y, h); add(r.range(9, 15), Y, h); lot(d - 5, Y + (i % 2 ? 1 : -1) * (h - 5), .4); }
+    else { const k = z === 'raide' ? 1.55 : 1; for (let i = 0; i < (z === 'raide' ? 11 : 9); i++) { const e = r.range(13, 25), h = H * (z === 'inverse' ? 1.3 : z === 'raide' ? 1.15 : 1), v = r.pick([-1, 1]), Y = clamp(y + v * r.range(.25, .82) * e * k, 8 + h, 92 - h); add(e, Y, h); lot(d, Y + v * (h - 5), .4); } }
   }
-  step(dt) { this.t += dt; const v = WP.v(this.t), s = WP.at(this.t), e = this.at(s); if (this.t < this.idle) this.y += (e.y - this.y) * Math.min(1, dt * 12); else this.y += (this.up ? -1 : 1) * v * WK * dt; if (e.i > this.k + 1) { this.k = e.i - 1; this.ev.push('pass'); } this.score = s / 10; const m = e.h - 1.5; if (Math.abs(this.y - e.y) > m && !this.die()) this.y = clamp(this.y, e.y - m, e.y + m); }
-  reset() { this.y = this.at(WP.at(this.t)).y; }
+  at(d) { while (this.l.at(-1).d < d + 1) this.grow(); let i = this.k; while (this.l[i + 1].d <= d) i++; const a = this.l[i], b = this.l[i + 1], k = (d - a.d) / (b.d - a.d); return { y: lerp(a.y, b.y, k), h: lerp(a.h, b.h, k), i, c: lerp(this.p[i][1], this.p[i + 1][1], k), s: lerp(this.p[i][2], this.p[i + 1][2], k) }; }
+  land(d) { this.at(d); while (this.Z[this.m + 1]?.d <= d) this.m++; return this.Z[this.m].z; }
+  get flip() { return (this.land(WP.at(this.t)) === 'inverse') !== (this.t > this.swap && this.t < this.swap + 2.5); }
+  /** Une île au milieu : sa demi-hauteur à la distance d. */
+  isle(o, d) { return o.h * clamp(Math.min(d - o.d - 8, o.d + o.e - 8 - d) / 16, 0, 1); }
+  saw(o, t) { return o.y + Math.sin(t * o.w + o.ph) * o.a; }
+  step(dt) {
+    this.t += dt; const v = WP.v(this.t), s = WP.at(this.t), e = this.at(s), f = this.flip, Z = this.land(s); if (this.t < this.idle) this.y += (e.c - this.y) * Math.min(1, dt * 12); else this.y += (this.up !== f ? -1 : 1) * v * WK * (Z === 'raide' ? 1.45 : 1) * dt; if (e.i > this.k + 1) { this.k = e.i - 1; this.ev.push('pass'); } this.score = s / 10; const m = e.h - 1.5; if (f !== this.was) { if (this.was !== undefined) this.ev.push(['flip', f]); this.was = f; }
+    if (Math.abs(this.y - e.y) > m && !this.die()) this.y = clamp(this.y, e.y - m, e.y + m); for (const o of this.its) if (Math.abs(o.d - s) < 4 && Math.abs(o.y - this.y) < 5.4) this.take(o);
+    for (const o of this.saws) if (Math.abs(o.d - s) < 9 && Math.hypot(o.d - s, this.saw(o, this.t) - this.y) < o.R + 1) this.die(); for (const o of this.isles) if (this.isle(o, s) > 0 && Math.abs(this.y - o.y) < this.isle(o, s) + 1) this.die(); while (this.saws[0]?.d < s - 60) this.saws.shift(); while (this.isles[0]?.d < s - 120) this.isles.shift(); while (this.its[0]?.d < s - 60) this.its.shift();
+  }
+  reset() { this.y = this.at(WP.at(this.t)).c; }
   tap() { this.idle = 0; this.up = true; this.ev.push('tap'); } free() { this.up = false; }
-  auto() { const s = WP.at(this.t), e = this.at(s + 5.5), g = this.at(s), m = (e.y * 2 + g.y) / 3; if (this.y > m + 1.4) this.up = true; else if (this.y < m - 1.4) this.up = false; }
-  state() { return [this.y, this.t < this.idle ? .5 : this.up ? 1 : 0]; }
+  auto() { const s = WP.at(this.t), w = this.wob > .5 ? 's' : 'c', e = this.at(s + 5.5)[w], g = this.at(s)[w], m = (e * 2 + g) / 3; let go = this.up !== this.flip; if (this.y > m + 1.4) go = true; else if (this.y < m - 1.4) go = false; this.up = go !== this.flip; }
+  etat() { return [this.y, this.t < this.idle ? .5 : this.up !== this.flip ? 1 : 0]; }
 }
-class Wavy extends Trial {
+class Wavy extends Vue {
+  TOUR = 'Commandes inversées';
+  layout() { const A = this.g.area; this.wide = A.w < A.h ? 74 : 0; super.layout(); }
+  fait(e) { if (e[0] === 'flip') { this.g.sfx('swish', { rate: e[1] ? .7 : 1.3 }); this.g.buzz('twice'); } }
   place(s, t, n) { return [this.w * .34 + WP.at(t) - WP.at(n), s[0]]; }
   up() { this.s.free(); } cancel() { this.s.free(); }
   world(c, n, w) {
-    const s = WP.at(n), x0 = w * .34, S = this.s; S.at(s + w); const l = S.l.filter((o, i) => S.l[i + 1]?.d > s - x0 - 2 && (S.l[i - 1]?.d ?? -99) < s + w), X = o => x0 + o.d - s, col = COL[[2, 6, 5, 1, 7, 2, 4][(n * .12 | 0) % 7]];
+    const s = WP.at(n), x0 = w * .34, S = this.s; S.at(s + w); const l = S.l.filter((o, i) => S.l[i + 1]?.d > s - x0 - 2 && (S.l[i - 1]?.d ?? -99) < s + w), X = o => x0 + o.d - s, col = COL[[2, 6, 5, 1, 7, 2, 4][(n * .12 | 0) % 7]], z = S.Z.findLastIndex(o => o.d <= s); if (!this.demo) this.say(z, TUBES[S.Z[z].z]);
+    for (let i = 0; i < S.Z.length; i++) if (S.Z[i].z === 'inverse') { const a = x0 + S.Z[i].d - s, b = x0 + (S.Z[i + 1]?.d ?? 1e5) - s; if (b < 0 || a > w) continue; c.globalAlpha = .16; c.fillStyle = COL[4]; c.fillRect(a, 0, b - a, 100); c.globalAlpha = 1; for (const x of [a, b]) { c.strokeStyle = COL[4]; c.lineWidth = 1.6; c.setLineDash([4, 3]); c.lineDashOffset = -n * 9; c.beginPath(); c.moveTo(x, 0); c.lineTo(x, 100); c.stroke(); c.setLineDash([]); } }
     for (const e of [-1, 1]) { const y = e < 0 ? -2 : 102; c.fillStyle = col; c.beginPath(); c.moveTo(X(l[0]), y); for (const o of l) c.lineTo(X(o), o.y + e * o.h); c.lineTo(X(l.at(-1)), y); c.fill(); c.strokeStyle = shade(col, .35); c.lineWidth = 1.1; c.lineJoin = 'round'; c.beginPath(); for (const o of l) c.lineTo(X(o), o.y + e * o.h); c.stroke(); }
+    for (const o of S.isles) { const x = X(o); if (x > w || x + o.e < 0) continue; c.fillStyle = col; c.strokeStyle = shade(col, .35); c.lineWidth = 1.1; c.lineJoin = 'round'; c.beginPath(); c.moveTo(x + 8, o.y); c.lineTo(x + 24, o.y - o.h); c.lineTo(x + o.e - 24, o.y - o.h); c.lineTo(x + o.e - 8, o.y); c.lineTo(x + o.e - 24, o.y + o.h); c.lineTo(x + 24, o.y + o.h); c.closePath(); c.fill(); c.stroke(); }
+    for (const o of S.saws) { const x = X(o), y = S.saw(o, n); if (x < -10 || x > w + 10) continue; c.save(); c.translate(x, y); c.rotate(n * 6); c.fillStyle = T.dark ? '#B9BFC9' : '#4E5562'; c.beginPath(); for (let i = 0; i < 20; i++) { const a = i * Math.PI / 10, q = i % 2 ? o.R * .86 : o.R * 1.1; c.lineTo(Math.cos(a) * q, Math.sin(a) * q); } c.fill(); dot(c, 0, 0, o.R * .34, T.panel); c.restore(); }
+    for (const o of S.its) if (!S.had.has(o) && X(o) > -4 && X(o) < w + 4) gift(c, o.k, X(o), o.y, 2.9, n);
   }
   hero(c, s, id, a, n, t = n) {
-    const [x, y] = this.place(s, t, n), h = this.path(id, s, t), col = COL[SLOT[id]]; c.save(); c.globalAlpha = a; c.strokeStyle = col; c.lineWidth = 1.7; c.lineJoin = 'round'; c.beginPath(); for (const [T0, Y] of h) c.lineTo(x + WP.at(T0) - WP.at(t), Y); c.lineTo(x, y); c.stroke();
+    const [x, y] = this.place(s, t, n), h = this.path(id, s, t), me = id === this.g.id, col = COL[SLOT[id]]; c.save(); c.globalAlpha = a; c.strokeStyle = col; c.lineWidth = 1.7; c.lineJoin = 'round'; c.beginPath(); for (const [T0, Y] of h) c.lineTo(x + WP.at(T0) - WP.at(t), Y); c.lineTo(x, y); c.stroke();
+    if (me) this.halo(c, x, y, 5); if (me && this.s.flip && !this.demo) { c.strokeStyle = COL[4]; c.lineWidth = 1; c.lineCap = 'round'; for (const q of [-1, 1]) { c.beginPath(); c.moveTo(x + q * 1.6 - 1.4, y - 7 - q * 1.2); c.lineTo(x + q * 1.6, y - 7 + q * 1.4); c.lineTo(x + q * 1.6 + 1.4, y - 7 - q * 1.2); c.stroke(); } }
     c.translate(x, y); c.rotate(s[1] > .8 ? -.74 : s[1] < .2 ? .74 : 0); c.fillStyle = col; c.beginPath(); c.moveTo(3.6, 0); c.lineTo(-2.6, -2.7); c.lineTo(-1.3, 0); c.lineTo(-2.6, 2.7); c.fill(); c.strokeStyle = T.ink; c.lineWidth = .7; c.stroke(); c.restore();
   }
   path(id, s, t) { const m = (this.trs ??= {})[id] ??= []; if (m.length && m.at(-1)[0] > t) m.length = 0; if (!m.length || t - m.at(-1)[0] > .03) m.push([t, s[0]]); while (m.length > 60) m.shift(); return m; }
 }
-export const vague = trial({
+export const vague = epreuve({
   id: 'vague', name: 'Vague', rule: 'Appuie pour monter, relâche pour descendre. Reste dans le couloir.',
-  how: 'Ton trait monte tant que tu appuies et plonge dès que tu lâches. Le couloir est le même pour tous, il serre et il accélère. Le dernier trait gagne.',
+  how: 'Ton trait monte tant que tu appuies et plonge dès que tu lâches. Le couloir est le même pour tous, il accélère, et il change de forme sans cesse : scies, fourches, marches, grandes pentes, ou zone rose où les commandes s\'inversent. Dans une fourche, le côté étroit cache une étoile. Cinq étoiles inversent un instant les commandes de celui qui mène. La bulle encaisse un choc, le cœur rend une vie. Le dernier trait gagne.',
   art: L('M1.500 16L7 9.500L12 15.500L17.500 8', 'R', 2.6) + P('M22.500 3L20.500 11L14.500 6Z', 'R') + L('M1.500 22.500H22.500M1.500 1.500H11', 'B', 2.6), demo: film(Wave, Wavy, { from: 6, zoom: 1.5 }),
 }, Wave, Wavy);
 

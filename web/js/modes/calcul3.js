@@ -3,32 +3,55 @@ import { rng, mix, sac, clamp, lerp, ease } from '../core/util.js';
 import { chord } from '../core/audio.js';
 import { q as Q, o as O, l as L } from '../core/art.js';
 import { k01, pop, tip } from '../core/mini.js';
-import { Choice, Fill, filled, paced, cell, gem, box, dot, line, now, since, born, inkOn } from '../core/kit.js';
+import { Choice, Fill, filled, paced, key, press, cell, gem, box, dot, line, now, since, born, inkOn } from '../core/kit.js';
 import { big, sign } from './calcul.js';
+import { shot, struck } from './coups.js';
 
 /** Quatre réponses, dont la bonne, sans doublon. */
 const four = (r, v, near, min = 0) => { const s = new Set([v]); for (let i = 0; s.size < 4 && i < 80; i++) { const w = near(r, v, i); if (w >= min && Number.isInteger(w)) s.add(w); } for (let i = 1; s.size < 4; i++) s.add(v + i); const o = r.shuffle([...s]); return { o, k: o.indexOf(v) }; };
 const around = (r, v) => v + r.pick([1, -1, 2, -2, 10, -10, 3, -3]);
 
 /* ---------- Éclair ----------
- * Des nombres passent un par un : combien en tout ? */
-const eclairQ = (r, i) => { const n = 3 + Math.min(4, i / 3 | 0), l = Array.from({ length: n }, () => 1 + r.int(i < 4 ? 6 : 9)), v = l.reduce((a, b) => a + b, 0); return { l, ms: Math.max(430, 760 - i * 26), ...four(r, v, around, 3), v: n > 5 ? 2 : 1 }; };
+ * Des nombres passent un par un : combien en tout ? Quitte ou double : chaque bonne somme grossit la cagnotte, une erreur la vide, et il faut penser à encaisser. */
+const ESECS = 75, POT = [0, 1, 3, 6, 10, 15, 21, 28, 36], eclairQ = (r, i) => ({ all: Array.from({ length: 7 }, () => 1 + r.int(i < 3 ? 6 : 9)), neg: r(), who: r(), k: r.int(1e9) });
+/** La série tirée pour une cagnotte de n bonnes réponses : trois nombres, puis de plus en plus, et parfois un rouge qui s'enlève. */
+const flashQ = (q, n) => { const l = q.all.slice(0, Math.min(7, 3 + n)); if (n > 1 && q.neg < .45) { const i = 1 + Math.floor(q.who * (l.length - 1)); l[i] = -Math.min(l[i], 4); } const v = l.reduce((a, b) => a + b, 0), r = rng(q.k); return { l, ms: Math.max(430, 760 - n * 45), sum: v, ...four(r, v, around, 1) }; };
 export const eclair = {
-  id: 'eclair', name: 'Éclair', cat: 'calcul', rule: 'Des nombres passent un par un. Combien en tout ?', secs: 70,
-  how: 'Trois nombres défilent, un par un, et tu donnes leur somme. Puis quatre, cinq, de plus en plus vite. Une erreur fait repasser les mêmes nombres.',
+  id: 'eclair', name: 'Éclair', cat: 'calcul', rule: 'Des nombres passent un par un. Donne la somme, et encaisse avant de te tromper.', secs: ESECS,
+  how: 'Trois nombres défilent, un par un, et tu donnes leur somme. Juste, ta cagnotte grossit : un, trois, six, dix, quinze. Mais il passe un nombre de plus à chaque fois, plus vite, et parfois un rouge qui se retire. Entre deux séries, tu as un instant pour encaisser. Une erreur, ou la fin de la partie, et la cagnotte est perdue. Encaisser dix points ou plus embrouille la prochaine série d\'un autre.',
   art: Q(1.5, 7, 7, 'G') + Q(8.5, 5, 9, 'B', 2) + Q(17.5, 7, 6, 'G') + big(13, 12.8, '7', '#fff', 8.5) + L('M5 20H19', 'K', 2.4),
-  demo: [3.8, (c, t) => { const l = [4, 7, 2], i = Math.floor((t - .3) / .55); if (t > .3 && i < 3) { const u = (t - .3) % .55 / .55; text(c, String(l[i]), 50, 38, 42 * ease.back(clamp(u * 4, 0, 1)), T.ink, { w: 800 }); } else if (i >= 3) text(c, '?', 50, 38, 34, T.sub, { w: 800 }); ['12', '13', '15', '11'].forEach((s, j) => cell(c, 7 + j * 22, 70, 21, s, { col: t > 2.8 && j === 1 ? COL[2] : T.cell, ink: t > 2.8 && j === 1 ? '#fff' : T.ink, k: t > 2 ? 1 : .8 })); if (t > 2.1) tip(c, 39.5, 82, k01(t, 2.5, 2.75)); }],
-  client: g => new Eclair(g), bot: paced(3.6, 6.4, 3.7, { miss: .22, stun: 2.5, v: i => i > 8 ? 2 : 1 }),
+  demo: [4.6, (c, t) => { const l = [4, 7, 2], i = Math.floor((t - .3) / .55); if (t > .3 && i < 3) { const u = (t - .3) % .55 / .55; text(c, String(l[i]), 50, 34, 42 * ease.back(clamp(u * 4, 0, 1)), T.ink, { w: 800 }); } else if (i >= 3 && t < 2.8) text(c, '?', 50, 34, 34, T.sub, { w: 800 }); if (t < 2.9) { ['12', '13', '15', '11'].forEach((s, j) => cell(c, 7 + j * 22, 70, 21, s, { col: t > 2.6 && j === 1 ? COL[2] : T.cell, ink: t > 2.6 && j === 1 ? '#fff' : T.ink, k: t > 2 ? 1 : .8 })); if (t > 2.1) tip(c, 39.5, 82, k01(t, 2.4, 2.6)); return; } const got = t > 3.9; text(c, '6', 50, got ? lerp(38, 8, k01(t, 3.9, 4.3)) : 38, 40 * pop(t, 2.9), COL[2], { w: 800 }); box(c, 16, 70, 68, 21, 6, got ? COL[2] : COL[3]); text(c, 'Encaisser', 50, 81, 11, got ? '#fff' : '#16181D', { w: 800 }); tip(c, 68, 84, k01(t, 3.6, 3.85)); }],
+  client: g => new Eclair(g),
+  bot(b) {
+    let n = 0, i = 0, run = 0, at = 3.8, mess = 0, bold = 0; const think = () => { bold = 2 + Math.floor(b.rng() * (1.6 + b.level * 3)); }; think(); return {
+      on(_, d) { if (d?.a) mess = 1; },
+      tick(t) { if (t < at || !b.live()) return; const l = Math.min(7, 3 + run), miss = (.05 + l * .032 + mess * .12) * (1.45 - b.level); i++; mess = 0; at = t + 1.8 + l * .6 + lerp(2.4, .9, b.level) * (.6 + b.rng() * .8); if (b.rng() < miss) { run = 0; think(); b.cast({ p: 0 }); return; } run++; const p = POT[Math.min(8, run)]; if (run >= bold || t > ESECS - 9) { n += p; b.score(n); if (p >= 10) { const f = b.foes(); if (f.length) b.to(b.rng.pick(f), { a: 1 }); } run = 0; at += .5; think(); b.cast({ p: 0 }); } else b.cast({ p }); },
+    };
+  },
 };
 class Eclair extends Choice {
-  constructor(g) { super(g, eclairQ, { goal: 14, wait: 380, stun: 700 }); }
-  fresh() { this.run(220); }
-  run(d) { this.t0 = now() + d; this.seen = -1; this.shut = true; }
-  fail() { this.run(800); }
+  constructor(g) { super(g, eclairQ, { goal: 40, wait: 420, stun: 1100 }); this.pots = {}; this.mess = 0; }
+  get pot() { return POT[Math.min(8, this.run_ ?? 0)]; }
+  fresh() { this.run_ ??= 0; Object.assign(this.q, flashQ(this.q, this.run_)); this.dizzy = this.mess > 0; this.mess = 0; this.play(this.run_ ? 1500 : 500); }
+  play(d) { this.t0 = now() + d; this.seen = -1; this.shut = true; }
+  place() { super.place(); const b = this.box, lie = b.w > b.h * 1.15, h = lie ? 58 : 62; this.A.h -= h + 10; const w = Math.min(this.A.w - 12, 300); this.bank = { x: this.A.x + (this.A.w - w) / 2, y: this.A.y + this.A.h + 4, w, h }; }
+  on(f, d) { if (d?.p !== undefined) { this.pots[f] = d.p; return; } if (!d?.a) return; const A = this.A; struck(this.g, f, { x: A.x + A.w / 2, y: A.y + A.h * .45 }, 'Tout s\'embrouille !'); if (now() < this.t0) this.dizzy = true; else this.mess = 1; }
+  /** On peut encaisser tant que la série n'a pas démarré. */
+  get can() { return this.pot > 0 && !this.won && now() < this.t0 && now() > this.stop; }
+  down(p) { if (this.can && press([this.bank], p)) return this.cash(); super.down(p); }
+  key(e) { if (e.key === ' ' && this.can) this.cash(); else super.key(e); }
+  cash() { const g = this.g, v = this.pot, B = this.bank; this.n += v; g.score(this.n); g.gain(v, B.x + B.w / 2, B.y - 20, { size: 30 + Math.min(20, v) }); chord(2 + this.run_, Math.min(6, this.run_ + 1), .9); g.sfx('done', { vol: .6 }); g.buzz('heavy'); g.fx.burst(B.x + B.w / 2, B.y + B.h / 2, 3, 10 + v, 320, 9); if (v >= 10) shot(g, { x: B.x + B.w / 2, y: B.y }); this.run_ = 0; this.tell(); this.t = now(); this.fresh(); }
+  tell() { this.g.cast({ p: this.pot }); }
+  right() { if (this.won) return; const g = this.g; this.won = now(); this.run_++; g.note(2 + this.run_ * 2, { vol: .85 }); g.sfx('place', { vol: .5 }); g.buzz('heavy'); this.tell(); }
+  fail() { const g = this.g, v = this.pot; if (v) { const B = this.bank; g.fx.text(B.x + B.w / 2, B.y - 14, `${v} de perdus`, { size: 24, color: COL[1], dur: 1.4 }); g.fx.fall(B.x + B.w / 2 - 20, B.y, 40, 3); } this.run_ = 0; this.tell(); this.miss = this.q.sum; this.again = true; }
+  draw(c, dt, t) {
+    if (this.again && now() > this.stop) { this.again = false; this.next(); } super.draw(c, dt, t); const L = this.lanes, g = this.g; if (L.h) g.ids.forEach((id, i) => { const p = id === g.id ? this.pot : this.pots[id]; if (p) text(c, '+' + p, g.W - 14, L.y + i * L.h + L.h / 2 + 1, 13, COL[SLOT[id]], { w: 800, al: 'right' }); });
+    const B = this.bank, n = now(), v = this.pot, on = this.can, k = on ? clamp((this.t0 - n) / 1500, 0, 1) : 0; key(c, B, v ? `Encaisser ${v}` : 'Cagnotte vide', { col: on ? COL[3] : T.cell, ink: on ? '#16181D' : T.sub, size: 21, r: 16 }); if (on) box(c, B.x + 14, B.y + B.h - 12, (B.w - 28) * k, 4, 2, '#16181D');
+  }
   ask(c, A, k, dt, n) {
-    const l = this.q.l, u = (n - this.t0) / this.q.ms, i = Math.floor(u), x = A.x + A.w / 2, y = A.y + A.h * .46, s = Math.min(A.w * .5, A.h * .62, 170); if (this.g.t() < 0) { this.t0 = n + 300; return; }
-    if (i >= 0 && i < l.length) { if (i !== this.seen) { this.seen = i; this.g.sfx('tick', { rate: .9 + i * .08 }); this.g.buzz('tick'); } const f = u - i; c.globalAlpha = f > .82 ? (1 - f) / .18 : 1; text(c, String(l[i]), x + (i % 2 ? 1 : -1) * s * .12, y, s * ease.back(clamp(f * 6, 0, 1)), COL[[2, 1, 7, 6][i % 4]], { w: 800 }); c.globalAlpha = 1; } else if (i >= l.length) { this.shut = false; text(c, this.won ? String(l.reduce((a, b) => a + b, 0)) : '?', x, y, s * .8, this.won ? COL[2] : T.sub, { w: 800 }); }
-    l.forEach((_, j) => dot(c, x + (j - (l.length - 1) / 2) * 20, y + s * .62, 5, j <= i ? T.ink : T.line));
+    const l = this.q.l, u = (n - this.t0) / this.q.ms, i = Math.floor(u), x = A.x + A.w / 2, y = A.y + A.h * .44, s = Math.min(A.w * .46, A.h * .6, 170), wild = this.dizzy; if (this.g.t() < 0) { this.t0 = n + 300; return; } if (this.pilot && this.g.live() && !this.shut && !this.busy && n > this.t0 + l.length * this.q.ms + 500) this.pick(this.q.k); if (this.pilot && this.can && this.run_ > 4 && n > this.t0 - 700) { this.cash(); return; }
+    if (this.again) text(c, String(this.miss), x, y, s * .8, COL[1], { w: 800 }); else if (i >= 0 && i < l.length) { if (i !== this.seen) { this.seen = i; this.g.sfx('tick', { rate: l[i] < 0 ? .6 : .9 + i * .08 }); this.g.buzz('tick'); } const f = u - i, v = l[i]; c.save(); c.globalAlpha = f > .82 ? (1 - f) / .18 : 1; c.translate(x + (wild ? Math.sin(i * 2.4 + 1) * A.w * .28 : (i % 2 ? 1 : -1) * s * .12), y + (wild ? Math.cos(i * 1.9) * A.h * .16 : 0)); if (wild) c.rotate(Math.sin(i * 1.7 + 2) * 1.2 + f * (i % 2 ? .9 : -.9)); text(c, v < 0 ? '\u2212' + -v : String(v), 0, 0, s * ease.back(clamp(f * 6, 0, 1)) * (wild ? .75 : 1), v < 0 ? COL[1] : T.ink, { w: 800 }); if (wild && [6, 9].includes(Math.abs(v))) { box(c, -s * .2 + (v < 0 ? s * .18 : 0), s * .33, s * .4, s * .07, s * .035, v < 0 ? COL[1] : T.ink); } c.restore(); } else if (i >= l.length) { this.shut = false; text(c, this.won ? String(this.q.sum) : '?', x, y, s * .8, this.won ? COL[2] : T.sub, { w: 800 }); } else if (this.pot) text(c, `${l.length} nombres`, x, y, Math.min(30, A.w * .09), T.sub, { w: 700 });
+    if (!this.again) l.forEach((v, j) => dot(c, x + (j - (l.length - 1) / 2) * 20, y + s * .62, 5, j <= i ? v < 0 ? COL[1] : T.ink : T.line));
   }
 }
 

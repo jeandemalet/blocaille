@@ -26,14 +26,9 @@ const HOW = {
   'fusion-sprint': 'Le premier qui fabrique un bloc 256 gagne. Tu vois la grille des autres, chiffres compris, et qui s\'en approche.',
   'fusion-sursis': 'Ton temps fond, de plus en plus vite. Chaque fusion t\'en rend, et à partir de 32 tu en prends à un autre. Le dernier à en avoir gagne.',
   'dix-cible': 'Une seule grille pour tous, et un nombre à faire. Entoure des chiffres qui le donnent : le premier prend les cases, et le nombre change.',
-  'dix-balance': 'Deux plateaux, quelques chiffres : touche le plus lourd. Une erreur t\'arrête une seconde, et chacun voit avancer les autres.',
   dix: 'Entoure des chiffres voisins dont la somme fait dix. Ils disparaissent, et il faut chercher plus loin.',
-  bluff: 'Tout le monde choisit un nombre en secret. Seul dessus, tu gagnes ses points. À deux, personne n\'a rien.',
-  pif: 'Un tas de blocs passe en un éclair. Dis combien tu en as vu : le plus proche prend le plus de points.',
-  reflexe: 'Une forme s\'affiche en haut. Le premier qui la trouve dans la grille prend la manche.',
   memoire: 'Des cases s\'allument puis s\'éteignent. Retrouve-les toutes, il y en a de plus en plus.',
   demineur: 'Un seul champ de mines pour tous. Ouvre des cases, pose des drapeaux, et ne saute pas.',
-  patate: 'La bombe est chez toi : finis une petite épreuve pour la passer. Elle explose sans prévenir.',
 };
 
 // --- Boucles : dessinées dans un carré de 100 sur 100, t en secondes ---
@@ -125,11 +120,6 @@ const D = {
     for (let y = 0; y < 3; y++) for (let x = 0; x < 3; x++) { const X = 25 + x * 25, Y = 37 + y * 25, a = !y && x < 2, a2 = y === 1 && x < 2, mine = (y < 1 && x === 1) || (y === 1 && x === 1) || (y === 2 && x === 1); const new_ = mine && took; const s = 23 * (new_ ? z : 1); if (s < 1) continue; box(c, X - s / 2, Y - s / 2, s, s, 4, T.cell); text(c, String(new_ ? [3, 6, 6][y] : N[y][x]), X, Y + 1, s * .5, T.ink, { w: 700 }); }
     const ring = (x, y, w, h, col) => { c.globalAlpha = .22; box(c, x, y, w, h, 5, COL[col]); c.globalAlpha = 1; c.strokeStyle = COL[col]; c.lineWidth = 2.6; rrect(c, x, y, w, h, 5); c.stroke(); }; if (t > .4 && !took) ring(38, 25, 24, 24 + 50 * k, 1); if (t > .8 && t < 1.5) ring(13, 25 + 0, 24 + 25 * io(t, .9, 1.6), 24, 2); if (t > 2.5 && !late) ring(13, 50 - 0, 24 + 25 * j, 24 , 2);
     const p = k01(t, 1.4, 2.2); if (p && p < 1) { c.globalAlpha = 1 - p; text(c, '+3', 50, 62 - p * 18, 17, COL[1], { w: 800 }); c.globalAlpha = 1; } const q = k01(t, 3.45, 4); if (q && q < 1) { c.globalAlpha = 1 - q; text(c, '+2', 38, 62 - q * 14, 17, COL[2], { w: 800 }); c.globalAlpha = 1; }
-  }],
-  'dix-balance': [4, (c, t) => {
-    const s = t < 2 ? 0 : 1, u = t % 2, L = [[[9], [4, 3]], [[2, 5], [8]]][s], heavy = [0, 1][s], a = (heavy ? 1 : -1) * .2 * (io(u, .95, 1.2) - io(u, 1.75, 1.95)), inn = ease.out(k01(u, 0, .2)); for (let i = 0; i < 2; i++) { const v = i ? 18 + 0 * u : 20 + 30 * (s + io(u, 1, 1.3)) * .6; box(c, 8, 7 + i * 11, 84, 3, 1.5, T.cell); block(c, 8 + (i ? 26 : v - 10), 4 + i * 11, 9, i ? 2 : 1); }
-    c.save(); c.translate(50, 46); c.fillStyle = T.ink; rrect(c, -2, 0, 4, 44, 1.5); c.fill(); rrect(c, -14, 42, 28, 5, 2.5); c.fill(); c.rotate(a); rrect(c, -31, -2, 62, 4, 2); c.fill(); c.restore(); dot(c, 50, 46, 4.5, COL[3]);
-    for (const e of [0, 1]) { const k = e ? 1 : -1, X = 50 + k * 29 * Math.cos(a), y0 = 46 + k * 29 * Math.sin(a), Y = y0 + 30; line(c, T.ink, 1.4, [X - 15, Y], [X, y0], [X + 15, Y]); box(c, X - 17, Y, 34, 5, 2.5, u > .95 && e === heavy ? COL[2] : T.ink); const l = L[e]; l.forEach((v, i) => { const x = X + (i - (l.length - 1) / 2) * 15; c.globalAlpha = inn; box(c, x - 7, Y - 14.5, 14, 14, 3, COL[e ? 7 : 5]); text(c, String(v), x, Y - 7, 9.5, '#fff', { w: 800 }); c.globalAlpha = 1; }); } if (u > .55 && u < 1.2) tip(c, heavy ? 79 : 21, 66, k01(u, .8, .95));
   }],
   'fusion-sprint': [3.6, (c, t) => {
     const cell = (x, y, s, v, col, k = 1) => { if (k <= 0) return; box(c, x - s * k / 2, y - s * k / 2, s * k, s * k, s * .16, COL[col]); text(c, String(v), x, y + s * .04, s * k * (v > 99 ? .4 : .48), col === 3 || col === 4 ? '#16181D' : '#fff', { w: 800 }); }, a = io(t, .5, .8), b = io(t, 1.5, 1.8), end = t > 1.8; for (let i = 0; i < 4; i++) box(c, 9 + i % 2 * 42, 9 + (i / 2 | 0) * 42, 40, 40, 7, T.cell);

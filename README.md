@@ -1,6 +1,6 @@
 # Blocaille
 
-286 petits jeux à jouer à plusieurs, côte à côte, chacun sur son téléphone. Une manche dure une minute environ. De 1 à 6 joueurs, et des robots pour compléter.
+303 petits jeux à jouer à plusieurs, côte à côte, chacun sur son téléphone. Une manche dure une minute environ. De 1 à 6 joueurs, et des robots pour compléter.
 
 ![Le salon, Serpents, Territoire et Trou noir](docs/apercu.png)
 
@@ -25,7 +25,7 @@ Apple n'ouvre pas le Bluetooth aux jeux du web : un iPhone passe donc toujours p
 ## Les jeux
 
 <details>
-<summary><b>Arènes</b>, 42 jeux. Tout le monde sur le même terrain.</summary>
+<summary><b>Arènes</b>, 45 jeux. Tout le monde sur le même terrain.</summary>
 
 | Jeu | Règle |
 | --- | --- |
@@ -69,7 +69,10 @@ Apple n'ouvre pas le Bluetooth aux jeux du web : un iPhone passe donc toujours p
 | Ponts | Ramasse les briques de ta couleur, bâtis ton pont, et arrive en haut le premier. |
 | Torpilles | Trouve et coule les flottes des autres. Tout le monde tire en même temps. |
 | Remparts | Garde ton mur. Renvoie la balle dans les bonus pour les prendre. |
-| Ronde | Attrape celui que tu poursuis, fuis celui qui te suit. Puis tout s'inverse. |
+| Ronde | Attrape celui que tu poursuis, fuis celui qui te suit. Puis tout change. |
+| À l'ombre | Tu es un glaçon : ramasse les glaces au soleil, et file à l'ombre avant de fondre. |
+| Rodéo | Saute sur le dos des bêtes ou des autres, et tiens le plus longtemps possible. |
+| Radeaux | Ramasse les caisses pour agrandir ton radeau, et arrache celles des autres avec ta proue. |
 | Traînées | Glisse pour tourner. Ni murs ni traces : elles s'effacent, mais s'allongent. |
 
 </details>
@@ -102,7 +105,7 @@ Apple n'ouvre pas le Bluetooth aux jeux du web : un iPhone passe donc toujours p
 </details>
 
 <details>
-<summary><b>Courses</b>, 25 jeux. On avance, on évite, et ça va de plus en plus vite.</summary>
+<summary><b>Courses</b>, 28 jeux. On avance, on évite, et ça va de plus en plus vite.</summary>
 
 | Jeu | Règle |
 | --- | --- |
@@ -110,16 +113,19 @@ Apple n'ouvre pas le Bluetooth aux jeux du web : un iPhone passe donc toujours p
 | Métamorphose | Change de forme à chaque terrain. Le premier au bout gagne. |
 | Casse-cou | Reste appuyé pour courir, lâche pour t'arrêter. Passe entre les marteaux et arrive le premier. |
 | Surf | Glisse : change de voie, saute, roule. Le temps tenu et les pièces font le score. |
+| Saute-mouton | Rebondis de dos en dos sans toucher terre. Les têtes des autres comptent aussi. |
+| Cabré | Appuie pour lever la roue avant. Plus elle est haute, plus tu vas vite, jusqu'à la culbute. |
+| Le cornet | Ta glace fond au soleil. Cours d'ombre en ombre et livre le plus de boules possible. |
 | Toboggan | Glisse jusqu'en bas le premier. Saute par-dessus le bord pour couper au plus court. |
 | Raccourci | Ramasse des planches, puis coupe par l'eau : elles se posent sous tes pieds. |
 | Copeaux | Appuie pour raboter, lâche pour lancer ton copeau sur les caisses. |
 | Cabrioles | Touche pour faire sauter le couteau. Tranche tout, sauf le métal. |
-| Dérapages | Appuie pour t'accrocher au poteau, relâche quand la route est droite. |
+| Dérapages | Appuie pour t'accrocher au poteau, relâche quand la route est droite. À gauche ou à droite : ta file. |
 | Échasses | Glisse pour ramasser des cubes. Chaque mur en garde : garde-en toujours un. |
 | Pattes | Dessine des pattes à ton bloc. Elles tournent, il avance. Arrive le premier. |
 | Dunes | Appuie pour plonger dans les descentes, lâche pour t'envoler. Va le plus loin possible. |
 | Perles | Glisse pour guider ton collier. Un bloc coûte autant de perles que son nombre. |
-| Traversée | Touche pour avancer, glisse pour aller sur le côté. Attention aux voitures. |
+| Traversée | Touche pour avancer, glisse pour aller sur le côté. Attention à ce qui passe. |
 | Hélice | Glisse pour tourner la tour. Tombe par les trous, jamais sur le rouge. |
 | Anneaux | Touche pour sauter. Ne traverse que la partie de ta couleur. |
 | Liane | Reste appuyé pour t'accrocher et te balancer, lâche pour sauter. |
@@ -161,7 +167,7 @@ Apple n'ouvre pas le Bluetooth aux jeux du web : un iPhone passe donc toujours p
 </details>
 
 <details>
-<summary><b>Calcul</b>, 37 jeux. Du calcul tout simple, mais il faut aller vite.</summary>
+<summary><b>Calcul</b>, 41 jeux. Du calcul tout simple, mais il faut aller vite.</summary>
 
 | Jeu | Règle |
 | --- | --- |
@@ -175,6 +181,10 @@ Apple n'ouvre pas le Bluetooth aux jeux du web : un iPhone passe donc toujours p
 | Dix ou le vide | Cours sur le chiffre qui complète à dix. Le reste tombe. |
 | Les portes | Glisse ta troupe vers la porte qui te laisse le plus de monde. |
 | Le lasso | Entoure d'un trait les moutons qui font le compte, et seulement eux. |
+| Les crêpes | Fais sauter les crêpes : les nombres du dessus doivent faire dix. |
+| La ferraille | Promène l'aimant : la ferraille s'y colle, et la charge part à dix pile. |
+| Les gloutons | Lance des fruits à ton monstre : à dix pile, il rote et tu marques. |
+| La montgolfière | Jette des sacs : ton ballon doit peser juste le nombre du trou. |
 | Fléchettes | Chaque fléchette retire ses points. Tombe sur zéro pile. |
 | Loto | Calcule, puis coche le résultat s'il est sur ton carton. |
 | Le manège de dix | Glisse ta bille entre deux autres. Deux voisines qui font dix disparaissent. |
@@ -187,7 +197,7 @@ Apple n'ouvre pas le Bluetooth aux jeux du web : un iPhone passe donc toujours p
 | Serpentin | Trace un chemin dont la somme fait la cible. Plus il est long, plus il rapporte. |
 | Le bon signe | Il manque un signe : lequel ? |
 | Dans l'ordre | Une grille pour tous. Touche les nombres dans l'ordre, avant les autres. |
-| La monnaie | Fais l'appoint, au centime près. |
+| La monnaie | Fais l'appoint avec les pièces de ta bourse. Plus tu en donnes, plus tu gagnes. |
 | Ratures | Barre des nombres : chaque ligne et chaque colonne doit faire son total. |
 | Un de plus | Touche des nombres égaux collés : ils n'en font plus qu'un, un cran plus haut. |
 | Sept | Un jeton part quand son nombre dit combien se touchent dans sa ligne ou sa colonne. |
@@ -196,7 +206,7 @@ Apple n'ouvre pas le Bluetooth aux jeux du web : un iPhone passe donc toujours p
 | Douze cartes | Remplace tes cartes par de plus petites. Le total le plus bas gagne. |
 | Devine | Un nombre secret. Chaque essai resserre l'étau pour tout le monde. |
 | Multiples | Une règle, des bulles qui montent. Touche les bonnes avant les autres. |
-| Éclair | Des nombres passent un par un. Combien en tout ? |
+| Éclair | Des nombres passent un par un. Donne la somme, et encaisse avant de te tromper. |
 | Pyramide | Chaque brique vaut la somme des deux du dessous. |
 | Petit sudoku | Chaque chiffre une seule fois par ligne, par colonne et par cadre. |
 | Quelle heure | Touche la pendule qui donne l'heure demandée. |
@@ -206,7 +216,7 @@ Apple n'ouvre pas le Bluetooth aux jeux du web : un iPhone passe donc toujours p
 </details>
 
 <details>
-<summary><b>Adresse</b>, 44 jeux. Du rythme, des réflexes et un pouce qui ne tremble pas.</summary>
+<summary><b>Adresse</b>, 47 jeux. Du rythme, des réflexes et un pouce qui ne tremble pas.</summary>
 
 | Jeu | Règle |
 | --- | --- |
@@ -226,6 +236,9 @@ Apple n'ouvre pas le Bluetooth aux jeux du web : un iPhone passe donc toujours p
 | L'ascenseur | Touche un étage pour y envoyer la cabine. Dépose chacun à l'étage de sa couleur. |
 | Les météores | Touche le ciel : la fusée y explose. Une explosion en allume une autre. |
 | Les doigts croisés | Pose un doigt sur chaque rond et suis-le partout. Ne lâche rien. |
+| Au bord | Reste appuyé pour foncer, lâche pour freiner. Le plus près du vide gagne. |
+| Les engrenages | Tu tournes avec la roue. Touche pour sauter sur la suivante. |
+| Ricochets | Touche pile quand le galet frôle l'eau. Il rebondit, de plus en plus vite. |
 | Tranche | Tranche les fruits en l'air d'un coup de doigt. Jamais les bombes. |
 | Recul | Touche à gauche ou à droite pour tirer de ce côté. Fais tomber les autres du toit. |
 | Couteaux | Touche pour planter un couteau dans la bûche. Jamais sur un autre couteau. |
@@ -252,8 +265,8 @@ Apple n'ouvre pas le Bluetooth aux jeux du web : un iPhone passe donc toujours p
 | Totem | Ta carte a le même signe qu'une autre ? Attrape le totem. |
 | Curling | Lance le palet d'un coup de doigt. Il doit s'arrêter au centre. |
 | Piano | Touche, tiens les longues, suis les glissières. Trois erreurs, tu sors. Aussi : Course. |
-| Réflexe | Touche la forme montrée en haut avant les autres. Parfois elle n'y est pas. |
-| Patate chaude | Finis l'épreuve pour passer la bombe avant qu'elle saute. |
+| Réflexe | Une règle par série. Touche la bonne case avant les autres. |
+| Patate chaude | Finis l'épreuve, puis passe la bombe à qui tu veux avant qu'elle saute. |
 
 </details>
 
@@ -284,7 +297,7 @@ Apple n'ouvre pas le Bluetooth aux jeux du web : un iPhone passe donc toujours p
 </details>
 
 <details>
-<summary><b>Entre nous</b>, 28 jeux. On se devine, on se trahit, et on choisit tous en secret.</summary>
+<summary><b>Entre nous</b>, 31 jeux. On se devine, on se trahit, et on choisit tous en secret.</summary>
 
 | Jeu | Règle |
 | --- | --- |
@@ -292,8 +305,11 @@ Apple n'ouvre pas le Bluetooth aux jeux du web : un iPhone passe donc toujours p
 | L'équipage | Crie ton ordre : la commande est sur le téléphone d'un autre. |
 | Le déminage | Ta bombe est ici, son manuel est sur le téléphone d'un autre. Parlez-vous. |
 | Sur le front | Pose le téléphone sur ton front. Un autre te fait deviner le mot affiché. |
+| Mission secrète | Bavardez. Chacun a une mission secrète à faire sans se faire prendre. |
 | Deux vérités, un mensonge | Raconte trois choses à voix haute, dont une fausse. Aux autres de trouver laquelle. |
 | Le loup | Tonds les moutons dans le noir. L'un de vous les croque : au matin, trouvez qui. |
+| La classe | Fais des bêtises quand le prof a le dos tourné, sans te faire remarquer. |
+| Le ballet | Danse en mesure pour te fondre dans la troupe, et jette une tomate à qui se trompe. |
 | Qui de nous | Vote pour la personne que les autres vont choisir. |
 | Le chapeau | Glissez vos mots dans le chapeau, puis faites-les deviner : en parlant, d'un seul mot, en mimant. |
 | Le dico des menteurs | Un mot rare. Invente sa définition, puis trouve la vraie parmi celles des autres. |
@@ -320,7 +336,7 @@ Apple n'ouvre pas le Bluetooth aux jeux du web : un iPhone passe donc toujours p
 </details>
 
 <details>
-<summary><b>Culture</b>, 26 jeux. Des choses à savoir, et à dire avant les autres.</summary>
+<summary><b>Culture</b>, 27 jeux. Des choses à savoir, et à dire avant les autres.</summary>
 
 | Jeu | Règle |
 | --- | --- |
@@ -339,6 +355,7 @@ Apple n'ouvre pas le Bluetooth aux jeux du web : un iPhone passe donc toujours p
 | Le mot du milieu | Pomme de … cuite. Trouve le mot qui va avec les deux, lettre après lettre. |
 | Qui suis-je ? | Quatre indices, du plus vague au plus clair. Réponds tôt pour gagner plus. |
 | À peu près | Personne ne sait vraiment. Tape un nombre : le plus proche marque. |
+| La mise | Tu ne vois que le thème. Pose ta carte, et seulement après vient la question. |
 | Les familles | Seize mots, quatre familles. Touche les quatre mots qui vont ensemble. |
 | Le mot mystère | Six essais pour trouver le mot. Rouge : bien placée. Rond jaune : ailleurs dans le mot. |
 | Qui a fait ça ? | Un livre, un tableau, une chanson, une invention. Trouve qui l'a fait. |
