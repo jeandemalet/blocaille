@@ -38,9 +38,10 @@ export function edge(v, c, p, col, art) {
 
 /* ---------- Toupies ----------
  * Des toupies sur un plateau sans bord. Les billes les font grossir, le bouton les lance. */
-const tops = (n, k, seed) => { const R = 9 + n * 1.15; return new World({ R, sol: ground(seed, R, seatsOf(n, R * .62), ALL), fall: true, acc: 16 * k.fast, v: 7.6 * k.fast, bump: 1.2, dash: 11.5, cool: 1.5 / k.fast }); };
-const swell = b => { b.m = 1 + b.n * .085; b.r = .92 * b.m ** .42; };
-const toupie = {
+export const tops = (n, k, seed, Kind = World) => { const R = 9 + n * 1.15; return new Kind({ R, sol: ground(seed, R, seatsOf(n, R * .62), ALL), fall: true, acc: 16 * k.fast, v: 7.6 * k.fast, bump: 1.2, dash: 11.5, cool: 1.5 / k.fast }); };
+/** Les billes font grossir ; à l'atelier, une pièce peut alourdir (lest) ou élargir (tour). */
+export const swell = b => { const m = 1 + b.n * .085; b.m = m * (b.lest ?? 1); b.r = .92 * m ** .42 * (b.tour ?? 1); };
+export const toupie = {
   id: 'toupies', name: 'Toupies', arena: true, referee: true, cat: 'arenes', how: 'Ta toupie file là où pointe ton pouce. Ramasse les billes pour peser plus lourd, puis lance-toi sur les autres avec l\'éclair : le plateau n\'a pas de bord. Le terrain change à chaque partie.',
   art: P('M3 7.500H21L16.500 13H7.500Z', 'R') + P('M8.500 14.200H15.500L12 22.500Z', 'Y') + Q(10.6, 1.5, 2.8, 'K', .8) + L('M1.500 18.500H6M18 18.500H22.500', 'B', 2.2),
   server(s, k) {
@@ -59,8 +60,8 @@ const toupie = {
   },
 };
 export const toupies = kinds({ ...toupie, demo: reel(() => toupies[0], { span: 8.6, seed: 5 }) }, ['Pousse les autres dehors. Les billes te font grossir, l\'éclair te lance.', 'Trois vies, et le plateau rétrécit. La dernière toupie gagne.', 'Tout tourne plus vite, une minute seulement.']);
-class Tops extends Ring {
-  constructor(g, k) { super(g, k, tops(g.ids.length, k, g.seed), true); this.P = new Map(); }
+export class Tops extends Ring {
+  constructor(g, k, W = tops(g.ids.length, k, g.seed)) { super(g, k, W, true); this.P = new Map(); }
   body() { return { n: 0, r: .92 }; } born(b, d) { b.n = d.n ?? 0; swell(b); } more(b, [n]) { b.n = n; swell(b); }
   hear(d, now) { const g = this.g; if (d.p) for (const [i, x, z] of d.p) this.P.set(i, { x, z, t: now, c: 1 + i % 7 }); if (d.e) { const p = this.P.get(d.e), b = this.W.b.get(d.w); this.P.delete(d.e); if (p) { this.boom(p.x, .3, p.z, rgb(COL[p.c]), 4, 3, .16); if (d.w === g.id) { g.note(d.n % 12, { vol: .6 }); g.buzz('tick'); } } if (b) { b.n = d.n; swell(b); } } }
   fell(b, d) { if (d.by === this.g.id) { chord(3, 6, .9); this.g.gain(5, this.g.W / 2, this.g.area.y + this.g.area.h * .34, { size: 42 }); } }

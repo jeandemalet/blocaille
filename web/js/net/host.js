@@ -119,7 +119,7 @@ export class Host extends Emitter {
   }
   /** Tirage de la coupe : un jeu, puis une de ses variantes. À trois, plus de la moitié sont faits pour trois. */
   draw(n = this.cupN, here = this.players.filter(p => p.on || p.bot).length) {
-    const r = rng(newSeed()), I = this.cupIn, ok = m => !(m.min > here); let pool = GAMES.filter(f => !f.at[0].series && !(f.at[0].min > here) && ((!I || I.includes(f.cat)) && !f.at[0].shy || I?.includes('favoris') && this.fav.includes(f.id))); if (!pool.length) pool = GAMES.filter(f => !f.at[0].series && !(f.at[0].min > here));
+    const r = rng(newSeed()), I = this.cupIn, ok = m => !(m.min > here); let pool = GAMES.filter(f => !f.at[0].series && !(f.at[0].min > here) && ((!I || I.includes(f.cat)) && !f.at[0].shy || I?.includes('favoris') && this.fav.includes(f.id))); { const l = pool.filter(f => !this.bof?.includes(f.id)); if (l.length >= n) pool = l; } if (!pool.length) pool = GAMES.filter(f => !f.at[0].series && !(f.at[0].min > here));
     pool = unseen(pool, n); const k = here === 3 ? Math.ceil(n * .6) : 0, l = r.shuffle(pool.filter(f => f.trio)).slice(0, k), out = [...l, ...r.shuffle(pool.filter(f => !l.includes(f)))].slice(0, n); while (out.length < n) out.push(...r.shuffle([...pool]).slice(0, n - out.length));
     const used = new Set(); return r.shuffle(out).map(f => { const all = f.at.filter(m => ok(m) && (m.trio || !l.includes(f))), left = all.filter(m => !used.has(m.id)), m = r.pick(left.length ? left : all); used.add(m.id); return m.id; });
   }

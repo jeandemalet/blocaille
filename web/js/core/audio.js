@@ -20,7 +20,7 @@ export function sfx(name, { rate = 1, vol = 1, when = 0 } = {}) {
   if (!when && last[name] && t - last[name] < .025) return;
   if (!when) last[name] = t;
   const s = ac.createBufferSource(), g = ac.createGain();
-  s.buffer = bank[name]; s.playbackRate.value = rate; g.gain.value = vol;
+  s.buffer = bank[name]; s.playbackRate.value = Number.isFinite(rate) ? rate : 1; g.gain.value = Number.isFinite(vol) ? vol : 1;
   s.connect(g); g.connect(out); s.start(t);
 }
 /** Note de piano, en demi-tons depuis le do central : l'échantillon le plus proche des deux. */
@@ -38,6 +38,6 @@ export const hush = () => { try { noise?.stop(); } catch { } noise = null; };
 export function play(e, rate = 1, vol = 1) { hush(); if (!on || !ac || !e || ac.state !== 'running') return; const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = e.b; s.playbackRate.value = rate; g.gain.value = vol; s.connect(g); g.connect(out); s.start(); noise = s; }
 const SCALE = [0, 2, 4, 7, 9];
 /** Note de marimba, k-ième degré de la gamme pentatonique. */
-export const note = (k, o = {}) => sfx('note', { ...o, rate: 2 ** ((SCALE[((k % 5) + 5) % 5] + 12 * Math.floor(k / 5)) / 12) });
+export const note = (v, o = {}, k = Math.round(v) || 0) => sfx('note', { ...o, rate: 2 ** ((SCALE[((k % 5) + 5) % 5] + 12 * Math.floor(k / 5)) / 12) });
 export const chord = (k, n, vol = .8) => { for (let i = 0; i < n; i++) note(k + i, { vol, when: i * .055 + .0001 }); };
 export const audioState = () => ({ state: ac?.state, loaded: Object.keys(bank).length, all: NAMES.length });

@@ -1,6 +1,6 @@
 # Blocaille
 
-313 petits jeux à jouer à plusieurs, côte à côte, chacun sur son téléphone. Une manche dure une minute environ. De 1 à 6 joueurs, et des robots pour compléter.
+321 petits jeux à jouer à plusieurs, côte à côte, chacun sur son téléphone. Une manche dure une minute environ. De 1 à 6 joueurs, et des robots pour compléter.
 
 ![Le salon, Serpents, Territoire et Trou noir](docs/apercu.png)
 
@@ -32,7 +32,7 @@ Apple n'ouvre pas le Bluetooth aux jeux du web : un iPhone passe donc toujours p
 | Serpents | Mange, grandis, et fais buter les autres contre ton corps. Aussi : Dernier debout, Turbo. |
 | Territoire | Sors, fais une boucle, rentre : elle est à toi. Coupe la traînée d'un autre et prends tout son terrain. Aussi : Dernier debout, Turbo. |
 | Trou noir | Tu es un trou : avale la ville pour grandir, puis avale les trous plus petits que toi. Aussi : Dernier debout, Turbo. |
-| Toupies | Pousse les autres dehors. Les billes te font grossir, l'éclair te lance. Aussi : Dernier debout, Turbo. |
+| Toupies | Pousse les autres dehors. Les billes te font grossir, l'éclair te lance. Aussi : Dernier debout, Turbo, L'atelier. |
 | Boule de neige | Fais grossir ta boule, puis envoie les autres dans le vide. Aussi : Dernier debout, Turbo. |
 | Les fantômes | Mange les pastilles, fuis les fantômes, et croque-les après la grosse pastille. Aussi : Dernier debout, Turbo. |
 | Le convoi | Avale les cubes qui ne dépassent pas ta tête. Deux pareils en font un double. |
@@ -108,7 +108,7 @@ Apple n'ouvre pas le Bluetooth aux jeux du web : un iPhone passe donc toujours p
 </details>
 
 <details>
-<summary><b>Courses</b>, 28 jeux. On avance, on évite, et ça va de plus en plus vite.</summary>
+<summary><b>Courses</b>, 30 jeux. On avance, on évite, et ça va de plus en plus vite.</summary>
 
 | Jeu | Règle |
 | --- | --- |
@@ -119,6 +119,8 @@ Apple n'ouvre pas le Bluetooth aux jeux du web : un iPhone passe donc toujours p
 | Saute-mouton | Rebondis de dos en dos sans toucher terre. Les têtes des autres comptent aussi. |
 | Cabré | Appuie pour lever la roue avant. Plus elle est haute, plus tu vas vite, jusqu'à la culbute. |
 | Le cornet | Ta glace fond au soleil. Cours d'ombre en ombre et livre le plus de boules possible. |
+| Le tracé | Trace la route du doigt, juste devant ta voiture. Elle roule dessus. |
+| La paroi | Attrape une prise et tire vers le bas pour grimper. Le premier en haut gagne. |
 | Toboggan | Glisse jusqu'en bas le premier. Saute par-dessus le bord pour couper au plus court. |
 | Raccourci | Ramasse des planches, puis coupe par l'eau : elles se posent sous tes pieds. |
 | Copeaux | Appuie pour raboter, lâche pour lancer ton copeau sur les caisses. |
@@ -221,7 +223,7 @@ Apple n'ouvre pas le Bluetooth aux jeux du web : un iPhone passe donc toujours p
 </details>
 
 <details>
-<summary><b>Adresse</b>, 49 jeux. Du rythme, des réflexes et un pouce qui ne tremble pas.</summary>
+<summary><b>Adresse</b>, 52 jeux. Du rythme, des réflexes et un pouce qui ne tremble pas.</summary>
 
 | Jeu | Règle |
 | --- | --- |
@@ -244,6 +246,9 @@ Apple n'ouvre pas le Bluetooth aux jeux du web : un iPhone passe donc toujours p
 | Au bord | Reste appuyé pour foncer, lâche pour freiner. Le plus près du vide gagne. |
 | Les engrenages | Tu tournes avec la roue. Touche pour sauter sur la suivante. |
 | Ricochets | Touche pile quand le galet frôle l'eau. Il rebondit, de plus en plus vite. |
+| Pas dans mon jardin | Lance tes détritus chez tes voisins, à gauche ou à droite, avant que l'inspecteur passe. |
+| Grattage | Frotte les cases pour gagner, et encaisse avant de découvrir un crâne. |
+| La carafe | Glisse vers le bas pour verser, relâche juste au trait. |
 | Tranche | Tranche les fruits en l'air d'un coup de doigt. Jamais les bombes. |
 | Recul | Touche à gauche ou à droite pour tirer de ce côté. Fais tomber les autres du toit. |
 | Couteaux | Touche pour planter un couteau dans la bûche. Jamais sur un autre couteau. |
@@ -268,7 +273,7 @@ Apple n'ouvre pas le Bluetooth aux jeux du web : un iPhone passe donc toujours p
 | Bûcheron | Touche à gauche ou à droite pour couper de ce côté. Évite les branches. |
 | Tir à l'arc | Glisse pour viser, lâche pour tirer. Compense le vent. |
 | Totem | Ta carte a le même signe qu'une autre ? Attrape le totem. |
-| Curling | Lance le palet d'un coup de doigt. Il doit s'arrêter au centre. |
+| Curling | Lance le palet, puis frotte la glace pour qu'il glisse plus loin. Vise le centre. |
 | Piano | Touche, tiens les longues, suis les glissières. Trois erreurs, tu sors. Aussi : Course. |
 | Réflexe | Une règle par série. Touche la bonne case avant les autres. |
 | Patate chaude | Finis l'épreuve, puis passe la bombe à qui tu veux avant qu'elle saute. |
@@ -304,7 +309,7 @@ Apple n'ouvre pas le Bluetooth aux jeux du web : un iPhone passe donc toujours p
 </details>
 
 <details>
-<summary><b>Entre nous</b>, 31 jeux. On se devine, on se trahit, et on choisit tous en secret.</summary>
+<summary><b>Entre nous</b>, 34 jeux. On se devine, on se trahit, et on choisit tous en secret.</summary>
 
 | Jeu | Règle |
 | --- | --- |
@@ -313,6 +318,9 @@ Apple n'ouvre pas le Bluetooth aux jeux du web : un iPhone passe donc toujours p
 | Le déminage | Ta bombe est ici, son manuel est sur le téléphone d'un autre. Parlez-vous. |
 | Sur le front | Pose le téléphone sur ton front. Un autre te fait deviner le mot affiché. |
 | Mission secrète | Bavardez. Chacun a une mission secrète à faire sans se faire prendre. |
+| Touche-à-tout | Tous les téléphones au milieu de la table. Touche ta couleur, sur n'importe quel écran. |
+| La file d'attente | Double pour prendre les bons tickets, sans que personne devine lequel tu es. |
+| La douane | Cache un objet interdit dans ta valise, puis devine ce que cachent celles des autres. |
 | Deux vérités, un mensonge | Raconte trois choses à voix haute, dont une fausse. Aux autres de trouver laquelle. |
 | Le loup | Tonds les moutons dans le noir. L'un de vous les croque : au matin, trouvez qui. |
 | La classe | Fais des bêtises quand le prof a le dos tourné, sans te faire remarquer. |
