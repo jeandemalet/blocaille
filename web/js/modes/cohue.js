@@ -3,6 +3,7 @@ import { Scene, rgb, tint, tilt } from '../core/gl.js';
 import { rng, mix, clamp, lerp } from '../core/util.js';
 import { o as O, q as Q } from '../core/art.js';
 import { PAL, fine } from './arena.js';
+import { aide } from './aide.js';
 
 /* ---------- Cohue ----------
  * Une foule court toute seule. On la glisse à gauche ou à droite pour choisir ses portes, éviter les scies et prendre les passants.
@@ -160,8 +161,7 @@ class Cohue {
     for (const [e, x, z, w] of signs.sort((a, b) => b[2] - a[2])) { if (z < .3 || z > 62) continue; const p = sc.spot(x, 1.45, -z), u = p.k * unit; if (p.y < top) continue; if (e[0] === '!') { this.horde(c, p.x, p.y, u * .62); continue; } const q = label(e), k = Math.min(1.5, (w - .7) / (.62 * q.length)); sign(c, q, p.x, p.y, u * k, '#FFFFFF'); }
     if (g.demo) return; for (const [o, z, , b] of bands) { if (z < -.5 || z > 46) continue; const e = m.paid.get(o), n = Math.ceil(o.n - (e?.v ?? 0)); if (n < 1) continue; const p = sc.spot(o.x, 1.5 + wide(o.n) * .5, -z - wide(o.n) * .5); if (p.y > top) this.tag(c, String(n), p.x, p.y, clamp(p.k * unit * .62, 9, 22), b, dark ? '#16181D' : '#FFFFFF'); }
     for (const [id, x, n] of tags) { const p = sc.spot(x, 1.6 + wide(n) * .3, -wide(n) * .6); if (p.x > 14 && p.x < W - 14) this.tag(c, String(n), p.x, p.y, 13, COL[SLOT[id]]); }
-    if (!m.off || spy) { const n = Math.round(spy ? spy.n : m.n), R = wide(Math.min(n, CAP)), p = sc.spot(mx, 0, R + .9); this.tag(c, String(n), p.x, Math.min(p.y + 12, A.y + A.h - 26), 26 + hop * 7, COL[SLOT[seen ?? g.id]]); }
-    if (t > .2 && t < 3.4 && g.plays) text(c, 'Glisse pour déplacer ta foule', W / 2, A.y + A.h * .92, 18, T.ink, { w: 700, max: W - 30 });
+    if (!m.off || spy) { const n = Math.round(spy ? spy.n : m.n), R = wide(Math.min(n, CAP)), p = sc.spot(mx, 0, R + .9); this.tag(c, String(n), p.x, Math.min(p.y + 12, A.y + A.h - 26), 26 + hop * 7, COL[SLOT[seen ?? g.id]]); if (t > .2 && t < 3.4 && g.plays) aide(c, 'Glisse ta foule', W / 2, Math.min(p.y + 12, A.y + A.h - 26) - 48); }
   }
   /** La foule d'un autre, sur sa propre voie. */
   flock(G, X, dt, t, max) { const n = Math.min(Math.round(max), Math.ceil(G.n)), id = Object.keys(this.gh).find(i => this.gh[i] === G), col = PAL[SLOT[id]], e = Math.min(1, dt * 9); while (G.l.length > n) G.l.pop(); while (G.l.length < n) G.l.push({ x: G.x, z: 0 }); G.l.forEach((p, i) => { const q = i * 2.39996, r = .27 * Math.sqrt(i + .3); p.x += (clamp(G.x + Math.cos(q) * r, -HW + .2, HW - .2) - p.x) * e; p.z += (Math.sin(q) * r - p.z) * e; this.person(X + p.x, -p.z, col, t > 0 ? t + i * .37 : 0); }); }

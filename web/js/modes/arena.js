@@ -1,6 +1,7 @@
 import { T, COL, SLOT, rrect, text } from '../core/theme.js';
 import { Scene, rgb, tint, tilt } from '../core/gl.js';
 import { clamp, lerp } from '../core/util.js';
+import { aide } from './aide.js';
 
 // Ce que partagent les trois arènes : le pouce, les autres joueurs lissés, la caméra, la petite carte, les façons de jouer.
 export const TAU = Math.PI * 2;
@@ -48,9 +49,11 @@ export class Thumb {
   get on() { return !!this.o || !!this.keyed; }
   off() { this.o = null; this.fast = false; this.f = null; }
   key(e) { const a = { ArrowRight: 0, ArrowDown: Math.PI / 2, ArrowLeft: Math.PI, ArrowUp: -Math.PI / 2 }[e.key]; if (a !== undefined) { this.a = a; this.keyed = true; } if (e.key === 'Escape') this.keyed = false; if (e.key === ' ' && this.boost) this.fast = !this.fast; }
+  /** L'aide du début, sur une étiquette : elle se lit aussi sur une ville ou dans la nuit. */
+  help(c, s) { const x = this.g.W / 2, A = this.g.area, y = A.y + Math.min(A.h * .8, A.h - 146); aide(c, s, x, y); }
   draw(c, ready = true) {
     if (this.o) { const o = this.o; c.globalAlpha = .16; c.fillStyle = T.ink; c.beginPath(); c.arc(o.x, o.y, 52, 0, 7); c.fill(); c.globalAlpha = .4; c.beginPath(); c.arc(o.X, o.Y, 22, 0, 7); c.fill(); c.globalAlpha = 1; }
-    if (this.a === null && !this.o && this.g.t() > .8 && this.g.live()) text(c, this.hint ?? 'Glisse ton pouce pour bouger', this.g.W / 2, this.g.area.y + this.g.area.h * .8, 18, this.night ? '#fff' : T.ink, { w: 700 });
+    if (this.a === null && !this.o && this.g.t() > .8 && this.g.live()) this.help(c, this.hint ?? 'Glisse ton pouce pour bouger');
     if (!this.boost || this.g?.plays === false) return; const b = this.button(), s = 15; c.globalAlpha = ready ? .95 : .4; c.fillStyle = this.fast ? COL[3] : T.panel; c.beginPath(); c.arc(b.x, b.y, b.r, 0, 7); c.fill(); c.fillStyle = c.strokeStyle = this.fast ? '#16181D' : T.ink; ICON[this.icon ?? 'bolt'](c, b.x, b.y, s); c.globalAlpha = 1;
   }
 }

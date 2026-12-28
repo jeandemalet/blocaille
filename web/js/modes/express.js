@@ -5,6 +5,7 @@ import { rng, mix, sac, clamp, lerp, ease } from '../core/util.js';
 import { chord } from '../core/audio.js';
 import { p as P, l as L, o as O } from '../core/art.js';
 import { box, dot, line } from '../core/mini.js';
+import { aide } from './aide.js';
 
 const LONG = 88, GAP = .62, WAIT = 14, TAU = Math.PI * 2, [DROIT, COURBE, CROIX] = [0, 1, 2];
 /** Les caps : est, sud, ouest, nord. */
@@ -101,7 +102,7 @@ class Rails {
     if (d.end) { this.over = true; g.sfx('done'); }
   }
   down(p) {
-    const g = this.g; if (!this.t0) { if (g.t() > -.2 && !this.ok) { this.ok = true; g.send({ ok: 1 }); g.sfx('place'); g.buzz('click'); } return; } if (!g.live() || !g.plays || !this.B || this.over) return; const F = this.F, X = Math.floor((p.x - F.x) / F.S), Y = Math.floor((p.y - F.y) / F.S); if (X < 0 || Y < 0 || X >= F.C || Y >= F.R) return; this.spin(Y * F.C + X);
+    const g = this.g; if (!this.t0) { if (g.t() > -.2 && !this.ok) { this.ok = true; g.send({ ok: 1 }); g.sfx('place'); g.buzz('click'); } return; } if (!g.live() || !g.plays || !this.B || this.over) return; const F = this.F, X = Math.floor((p.x - F.x) / F.S), Y = Math.floor((p.y - F.y) / F.S); if (X < 0 || Y < 0 || X >= F.C || Y >= F.R) return; this.used = true; this.spin(Y * F.C + X);
   }
   spin(i) { const g = this.g, q = this.B.cells[i]; if (q.rust || this.under(i)) { q.no = performance.now(); g.sfx('bad', { vol: .4 }); return; } q.r = (q.r + 1) % 4; q.t = performance.now(); g.sfx('tap', { rate: .9 + q.r * .06 }); g.buzz('tick'); if (this.route()) { g.sfx('done', { vol: .6 }); g.buzz('click'); } }
   /** Une case où roule encore le train. */
@@ -126,6 +127,7 @@ class Rails {
     // les portes : l'arrivée à gauche, les deux sorties à droite
     const arrow = (x, y, col, k = 1) => { c.fillStyle = col; c.beginPath(); c.moveTo(x - 8 * k, y - 11 * k); c.lineTo(x + 8 * k, y); c.lineTo(x - 8 * k, y + 11 * k); c.closePath(); c.fill(); }, y = k => F.y + (B.row(k) + .5) * S, beat = 1 + Math.sin(now / 130) * .12; for (const [i, k] of this.spec.x.entries()) arrow(F.x + S * F.C + 9, y(k), i ? COL[1] : T.dark ? '#A9C46C' : '#8DB52B', this.exit === i ? 1.25 * beat : 1); if (this.spec.e.length > 1 && !o) arrow(F.x - 10, y(this.spec.e[1]), T.line); arrow(F.x - 10, y(this.e), COL[my], o && !o.l.length ? beat * 1.15 : 1);
     if (o && !o.l.length && !o.x) { const s = Math.ceil((o.at - g.now()) / 1000); if (s !== this.sec) { this.sec = s; if (s > 0 && s < 4 && g.live()) { g.sfx('tick', { vol: .7, rate: s < 2 ? 1.5 : 1.1 }); g.buzz('tick'); } } if (s > 0) { const X = F.x + 22, Y = y(this.e) - S * .5 - 2; box(c, X - 24, Y - 15, 48, 32, 10, s < 4 ? COL[1] : T.ink); text(c, String(s), X, Y + 2, 19, s < 4 ? '#fff' : T.bg, { w: 800 }); } }
+    if (!this.used && g.plays && T1 < 9) aide(c, 'Touche pour tourner', A.x + A.w / 2, Math.min(A.y + A.h - 18, F.y + S * F.R + 32));
     this.shout(c, F, T1, now);
   }
   shout(c, F, t, now) {

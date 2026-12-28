@@ -107,7 +107,7 @@ class Thread extends Suivi {
 /** Vignette : le robot joue pour de bon, puisqu'il casse ce qu'il touche. */
 const demo = (() => { let v, was = 1e9; const make = () => { const s = new Beads(11); s.wob = .5; v = Object.create(Thread.prototype); Object.assign(v, { s, demo: true, tr: {}, g: { id: 1, ids: [1] }, u: 1, F: { x: 0, y: 0 } }); while (s.t < 8) { s.auto(); s.step(DT); if (s.dead) s.back(); } }; return [7, (c, t) => { if (t < was) make(); was = t; const s = v.s; while (s.t < 8 + t) { s.auto(); s.step(DT); if (s.dead) s.back(); } s.ev.length = 0; const z = 100 / W; c.save(); c.beginPath(); c.rect(0, 0, 100, 100); c.clip(); c.scale(z, z); c.translate(0, -22); v.world(c, s.t, W, 0); v.hero(c, s.state(), 1, 1, s.t); c.restore(); }]; })();
 export const perles = epreuve({
-  id: 'perles', name: 'Perles', rule: 'Glisse pour guider ton collier. Un bloc coûte autant de perles que son nombre.',
+  id: 'perles', geste: 'Glisse pour guider', name: 'Perles', rule: 'Glisse pour guider ton collier. Un bloc coûte autant de perles que son nombre.',
   how: 'Ramasse des perles pour t\'allonger, et passe par les petits nombres. Chaque passage est différent : trois couloirs dont un seul paie, portes qui ajoutent ou divisent, bombes à faire sauter, coffre qui rend plus qu\'il ne coûte. L\'éclair casse tout, l\'aimant attire les perles. Cinq étoiles font grossir les blocs de celui qui mène. Sans perle, tu perds une vie. Les blocs cassés font les points, et le dernier en vie gagne.',
   art: Q(1.5, 2, 9.6, 'V') + Q(12.9, 2, 9.6, 'R') + O(12, 14.6, 2.6, 'B') + O(10.6, 18.4, 2.1, 'B') + O(12.4, 21.800, 1.800, 'B'), demo,
 }, Beads, Thread);

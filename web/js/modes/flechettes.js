@@ -60,7 +60,7 @@ class Pub extends Stand {
 /** En petit : ce qu'il reste à un autre, et le chemin fait. */
 const peek = (c, m, x, y, s) => { c.save(); rrect(c, x, y, s, s, 4); c.fillStyle = T.cell; c.fill(); if (m) { const [, rem, from] = m, X = x + s / 2, Y = y + s / 2, r = s * .4; c.lineCap = 'round'; c.lineWidth = s * .09; c.strokeStyle = T.line; c.beginPath(); c.arc(X, Y, r, 0, 7); c.stroke(); const k = 1 - rem / from; if (k > .02) { c.strokeStyle = COL[3]; c.beginPath(); c.arc(X, Y, r, -Math.PI / 2, -Math.PI / 2 + k * Math.PI * 2); c.stroke(); } text(c, String(rem), X, Y + s * .02, s * .36, T.ink, { w: 800 }); } c.restore(); };
 export const flechettes = stand({
-  id: 'flechettes', name: 'Fléchettes', cat: 'calcul', secs: 80, peek, rule: 'Chaque fléchette retire ses points. Tombe sur zéro pile.',
+  id: 'flechettes', name: 'Fléchettes', cat: 'calcul', secs: 80, peek, rule: 'Glisse pour viser, lâche pour lancer. Chaque fléchette retire ses points : tombe sur zéro pile.',
   how: 'Glisse le doigt n\'importe où pour viser, lâche pour lancer. L\'anneau du bord compte double, celui du milieu compte triple, le centre vaut 25 puis 50. Si tu dépasses, la fléchette tombe et tu perds un instant. Moins tu en lances, plus ça rapporte, et zéro en deux fléchettes donne la tremblote à un autre. Une fléchette dans le quartier doré vaut deux points de plus, s\'il t\'arrange. La cible se met à tourner, et la fin compte double.',
   art: O(12, 12, 10.800, 'K') + O(12, 12, 9, 'B') + O(12, 12, 6.600, 'W') + O(12, 12, 4.200, 'R') + O(12, 12, 1.800, 'Y') + L('M12 12L19 19', 'K', 2) + L('M18.500 18.500L22 22M18.500 21.500L21.500 18.500', 'O', 2),
   demo: booth(Board, Pub, { seed: 6, from: .3, secs: 7, top: 50.5 }),

@@ -37,7 +37,7 @@ export class Pairs {
   str() { let s = ''; for (let i = 0; i < W * MAX; i++) { const v = this.at(i); s += v < 0 ? 8 : v ? 1 + v % 7 : 0; } return s; }
 }
 export const memedix = {
-  id: 'memedix', name: 'Même ou dix', cat: 'calcul', secs: SECS, mini: [W, MAX], aim: true, rule: 'Deux chiffres égaux, ou qui font dix, partent s\'ils se voient.',
+  id: 'memedix', name: 'Même ou dix', cat: 'calcul', secs: SECS, mini: [W, MAX], aim: true, rule: 'Touche deux chiffres égaux, ou qui font dix. Rien ne doit les séparer.',
   how: 'Touche un chiffre, puis l\'autre, ou glisse de l\'un à l\'autre. Il faut qu\'ils se touchent ou qu\'il n\'y ait que du vide entre eux : en ligne, en colonne, en diagonale, ou de la fin d\'une ligne au début de la suivante. Une paire vaut deux points, et un de plus par case vide franchie : creuse des trous, puis tire de loin. Un chiffre doré vaut trois de plus. Une ligne vidée rapporte trois points et jette deux pierres chez un autre : elles bouchent la vue jusqu\'à ce qu\'on prenne un chiffre à côté.',
   art: Q(2, 2, 8.6, 'B', 1.8) + Q(13.4, 13.4, 8.6, 'B', 1.8) + Q(13.4, 2, 8.6, 'G', 1.8) + Q(2, 13.4, 8.6, 'G', 1.8) + L('M9.500 9.500L14.500 14.500', 'Y', 2.6),
   client: g => new Match(g),

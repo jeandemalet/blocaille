@@ -37,7 +37,7 @@ function player(c, i, k, x, y, s, t, { beat = 0, lit = 1, me = false, crown = 0,
 }
 export const meneur = {
   id: 'meneur', name: 'Qui mène ?', cat: 'nous', secs: 0, referee: true, rounds: true, min: 2,
-  rule: 'L\'orchestre suit un meneur caché. Trouve qui change d\'instrument le premier.',
+  rule: 'L\'orchestre suit un meneur caché. Touche celui qui change d\'instrument le premier.',
   how: 'Tu es l\'un des musiciens, et les autres joueurs aussi, on ne sait pas où. Un seul mène en secret : il change d\'instrument quand il veut, et tout l\'orchestre le suit. Suis vite, un point à chaque fois, et touche celui qui change toujours le premier : huit points, mais deux de moins si tu te trompes. Le meneur marque tant qu\'il reste caché. Chaque téléphone joue l\'instrument de son musicien, alors tends l\'oreille. Sans le son, tout se voit aussi. Chacun mène à son tour, et la fin compte double.',
   art: O(6, 8, 2.700, 'K') + Q(2.500, 12, 7, 'K', 2) + O(18, 8, 2.700, 'K') + Q(14.500, 12, 7, 'K', 2) + O(12, 11, 3, 'R') + Q(8, 15, 8, 'R', 2.200) + P('M8.600 6.800L8 2.600L10.200 4.300L12 1.800L13.800 4.300L16 2.600L15.400 6.800Z', 'Y'),
   server(s) {

@@ -8,7 +8,7 @@ import { chord } from '../core/audio.js';
 import { Rush } from './coups.js';
 
 const SECS = 85, LAST = 15, P = 5, JOKER = 5, RELOAD = 1.2, QUICK = .6, STAR = 4, BIG = 6, PEN = 5, LONG = 28, INKS = [1, 3, 2, 6, 5], sizeOf = n => n < 3 ? [9, 11] : n < 5 ? [10, 13] : [11, 14];
-const KINDS = { stones: 'Des pierres barrent la route', joker: 'Les ronds à cinq couleurs vont avec tout', fog: 'Dans la brume', rich: 'Une pluie d\'étoiles' };
+const KINDS = { stones: 'Des pierres barrent la route', joker: 'Multicolore : va partout', fog: 'Dans la brume', rich: 'Une pluie d\'étoiles' };
 /** La nappe, sans dessin : la même chez l'hôte, sur chaque téléphone et chez les robots. */
 export class Flood {
   constructor(seed, ids, size) { this.seed = seed; this.ids = ids; [this.W, this.H] = size ?? sizeOf(ids.length); this.pts = Object.fromEntries(ids.map(i => [i, 0])); this.n = 0; this.fill(0); }
@@ -39,7 +39,7 @@ export class Flood {
 }
 
 export const inondation = {
-  id: 'inondation', name: 'Inondation', cat: 'tete', secs: SECS, referee: true, trio: true, rule: 'Tous sur la même nappe : appelle une couleur, ta flaque avale celles qui la touchent.',
+  id: 'inondation', name: 'Inondation', cat: 'tete', secs: SECS, referee: true, trio: true, rule: 'Tous sur la même nappe : touche une couleur, ta flaque avale les cases voisines de cette couleur.',
   how: 'Ta flaque part de ton bloc. Touche une couleur : toutes les cases de cette couleur collées à ta flaque sont à toi, un point chacune. Une poche que toi seul touches te revient d\'un coup. L\'étoile vaut quatre points, l\'éclair rend au hasard cinq cases du premier. La plus grande flaque gagne six points de plus, puis la nappe change, avec une règle rare. Le dernier recharge deux fois plus vite, et à la fin tout compte double.',
   art: Q(1.5, 1.5, 6.4, 'B') + Q(8.8, 1.5, 6.4, 'B') + Q(1.5, 8.8, 6.4, 'B') + Q(8.8, 8.8, 6.4, 'G') + Q(16, 1.5, 6.4, 'Y') + Q(16, 8.8, 6.4, 'R') + Q(1.5, 16, 6.4, 'P') + Q(8.8, 16, 6.4, 'R') + Q(16, 16, 6.4, 'R'),
   server(s) {
@@ -84,7 +84,7 @@ class Nappe {
     if (d.w !== undefined) { F.pts[d.w] += BIG * d.m; this.win = d.w; this.wonAt = n; const [x, y] = this.pos(F.base[d.w]); if (d.w === g.id) { g.gain(BIG * d.m, x + this.u / 2, y + this.u / 2, { size: 40 }); chord(4, 5, .8); g.buzz('heavy'); } else g.sfx('flag', { vol: .5 }); return; }
     if (d.p === undefined) return; const e = F.play(d.p, d.c, d.m), mine = d.p === g.id; if (!e) return; for (const [i, k] of e.on) this.at[i] = n + k * 34; for (const [i, id] of e.shut) { this.at[i] = n + 240; if (id === g.id && !mine) this.gift = true; } const u = this.u;
     if (mine) { this.ready = n + (F.late(g.id) ? QUICK : RELOAD) * 1000; const [x, y] = this.pos([...e.on.keys()].at(-1)); g.gain(e.gain, x + u / 2, y + u / 2, { size: 24 + Math.min(16, e.gain) }); g.sfx('splash', { vol: .45, rate: 1.1 + Math.min(.5, e.on.size * .03) }); g.buzz(e.gain > 8 ? 'heavy' : 'click'); if (e.shut.length > 2) g.fx.text(x, y - 26, 'Poche fermée', { size: 20 }); } else g.sfx('drop', { vol: .18, rate: .8 });
-    for (const { id, l } of e.hits) { for (const i of l) { const [x, y] = this.pos(i); g.fx.burst(x + u / 2, y + u / 2, SLOT[id], 5, 170, 8); } g.sfx('zap', { vol: .5 }); if (id === g.id) { g.fx.shake(8); g.buzz('twice'); g.fx.text(g.W / 2, this.Y + u * 2, `${l.length} cases perdues`, { size: 26, color: COL[1] }); } } this.look();
+    for (const { id, l } of e.hits) { for (const i of l) { const [x, y] = this.pos(i); g.fx.burst(x + u / 2, y + u / 2, SLOT[id], 5, 170, 8); } g.sfx('zap', { vol: .5 }); if (id === g.id) { g.fx.shake(8); g.buzz('twice'); g.fx.text(g.W / 2, this.Y + u * 2, l.length > 1 ? `${l.length} cases perdues` : 'Une case perdue', { size: 26, color: COL[1] }); } } this.look();
   }
   call(c) { const { g } = this, n = performance.now(); if (!g.live() || this.win !== null && this.win !== undefined) return; if (n < this.ready || !this.gets[c].size) { g.sfx('pass', { vol: .35 }); this.no = { c, n }; return; } this.ready = n + RELOAD * 1000; this.hit = { c, n }; g.send({ k: this.F.k, c }); g.sfx('tap'); g.buzz('click'); }
   down(p) {

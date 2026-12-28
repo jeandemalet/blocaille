@@ -1,6 +1,6 @@
 # Blocaille
 
-337 petits jeux à jouer à plusieurs, côte à côte, chacun sur son téléphone. Une manche dure une minute environ. De 1 à 6 joueurs, et des robots pour compléter.
+349 petits jeux à jouer à plusieurs, côte à côte, chacun sur son téléphone. Une manche dure une minute environ. De 1 à 6 joueurs, et des robots pour compléter.
 
 ![Le salon, Serpents, Territoire et Trou noir](docs/apercu.png)
 
@@ -25,7 +25,7 @@ Apple n'ouvre pas le Bluetooth aux jeux du web : un iPhone passe donc toujours p
 ## Les jeux
 
 <details>
-<summary><b>Arènes</b>, 50 jeux. Tout le monde sur le même terrain.</summary>
+<summary><b>Arènes</b>, 51 jeux. Tout le monde sur le même terrain.</summary>
 
 | Jeu | Règle |
 | --- | --- |
@@ -62,7 +62,7 @@ Apple n'ouvre pas le Bluetooth aux jeux du web : un iPhone passe donc toujours p
 | Corsaires | Donne le cap, puis tire sur les côtés. Mets-toi de travers. Aussi : Dernier debout, Turbo. |
 | Circuit | Quatre tours. La voiture va où ton pouce pointe, l'éclair donne un coup de turbo. |
 | Pétards | Pose des bombes, casse les caisses, et ne reste pas dans l'axe. Aussi : Dernier debout, Turbo. |
-| Cellules | Avale plus petit que toi. L'éclair te coupe en deux et lance une moitié. Aussi : Dernier debout, Turbo. |
+| Cellules | Avale plus petit que toi. Le bouton à gauche te coupe en deux et lance une moitié. Aussi : Dernier debout, Turbo. |
 | Obus | Tire en arrière et relâche, comme un lance-pierre. Vise les autres canons. |
 | Cohue | Glisse ta foule vers les bonnes portes. La plus grande foule à l'arrivée gagne. |
 | La mine | Le grappin se balance. Touche pour le lancer, et touche encore pour lâcher ta prise. |
@@ -77,8 +77,9 @@ Apple n'ouvre pas le Bluetooth aux jeux du web : un iPhone passe donc toujours p
 | Les pigeons | Picore des miettes, vole au-dessus des passants, et lâche tout. |
 | Aspirateurs | Aspire tout ce qui traîne, et avale les autres par derrière. |
 | Radeaux | Ramasse les caisses pour agrandir ton radeau, et arrache celles des autres avec ta proue. |
-| Traînées | Glisse pour tourner. Ni murs ni traces : elles s'effacent, mais s'allongent. |
+| Traînées | Glisse pour tourner. Évite les murs et les traces, et tiens plus longtemps que les autres. |
 | Racines | Tire une racine de ton bulbe vers un autre : elle nourrit les tiens et vide les autres. |
+| Le château gonflable | Saute, puis fais la bombe : la vague envoie les autres en l'air. |
 
 </details>
 
@@ -92,16 +93,16 @@ Apple n'ouvre pas le Bluetooth aux jeux du web : un iPhone passe donc toujours p
 | Le pli | On plie la feuille, on fait un trou. Que voit-on en la dépliant ? |
 | Le patron | Replie le cube dans ta tête. Lequel obtient-on ? |
 | Hors la loi | Cinq dessins suivent la même règle. Touche celui qui ne la suit pas. |
-| La pesée | Lis les balances et trouve qui pèse le plus lourd. |
+| La pesée | Lis les balances, puis touche le plus lourd ou le plus léger, selon la question. |
 | Le profil | Place-toi au bout de la flèche. Quelle silhouette vois-tu ? |
-| Le même rapport | Le premier mot est au deuxième ce que le troisième est à… quoi ? |
+| Le même rapport | Chat est à chaton ce que chien est à… Touche le mot qui manque. |
 | Le mot en trop | Quatre mots vont ensemble. Touche celui qui n'a rien à faire là. |
-| Deux avant | Touche quand la carte est la même que juste avant. Puis que deux avant. |
+| Deux avant | Touche quand la carte est la même que juste avant. Plus tard, la même que deux avant. |
 | Le code secret | Chaque signe a son chiffre, écrit en haut. Traduis le plus vite possible. |
 | À rebours | Des blocs s'allument. Refais le parcours à l'envers, du dernier au premier. |
 | Barrage | Barre tous les signes identiques au modèle, et rien d'autre. |
 | La mosaïque | Choisis un carreau, pose-le, et refais le dessin du haut. |
-| Les voisins | Lis les indices et range les blocs dans le seul ordre possible. |
+| Les voisins | Lis les indices, puis glisse les blocs dans le seul ordre possible. |
 | Trois tiges | Déplace les boules une par une pour refaire le modèle du haut. |
 | Le fil | Relie les ronds dans l'ordre, sans lever le doigt : un, A, deux, B. |
 | À l'aveugle | Un bloc se cache, des flèches le déplacent. Suis-le de tête et touche sa case. |
@@ -168,7 +169,7 @@ Apple n'ouvre pas le Bluetooth aux jeux du web : un iPhone passe donc toujours p
 | Blocs | Pose tes pièces, finis des lignes. Un défi court pour tous : le premier le prend. Aussi : Attaque, Bombes, Dans le noir. |
 | Blocs partagés | Une seule grille pour tous. Finis une ligne avant les autres, triple dans la bande dorée. Aussi : Pioche, Passe-passe. |
 | Fusion | Glisse : deux blocs pareils n'en font qu'un. À 64, une pierre chez un autre. Aussi : Sprint, Sursis. |
-| Mainmise | Pose ton nombre contre le même : il double, et il est à toi. |
+| Mainmise | Touche une colonne pour lâcher ton nombre. Contre le même, il double et il est à toi. |
 | Évacuation | Glisse chaque bloc jusqu'à la porte de sa couleur. |
 | Cascade | Échange deux formes voisines pour en aligner trois. Quatre ou plus : une arme. |
 | Lance-cubes | Glisse pour viser, lâche pour lancer. Deux cubes pareils n'en font qu'un, qui vaut le double. |
@@ -180,15 +181,15 @@ Apple n'ouvre pas le Bluetooth aux jeux du web : un iPhone passe donc toujours p
 </details>
 
 <details>
-<summary><b>Calcul</b>, 43 jeux. Du calcul tout simple, mais il faut aller vite.</summary>
+<summary><b>Calcul</b>, 45 jeux. Du calcul tout simple, mais il faut aller vite.</summary>
 
 | Jeu | Règle |
 | --- | --- |
 | Dix pile | Entoure des chiffres qui font dix ensemble. Aussi : Cible, Balance. |
-| Dominos | Complète un bout de la chaîne : les deux chiffres qui se touchent font dix, puis un autre total. |
+| Dominos | Touche un domino qui fait dix avec un bout de la chaîne. Ensuite, le total change. |
 | La chasse au dix | Tu portes un chiffre. Cours attraper celui qui fait dix avec le tien. |
 | La crue | Les chiffres montent. Entoure ce qui fait dix avant qu'ils débordent. |
-| Même ou dix | Deux chiffres égaux, ou qui font dix, partent s'ils se voient. |
+| Même ou dix | Touche deux chiffres égaux, ou qui font dix. Rien ne doit les séparer. |
 | Doublons | Envoie ton nombre dans une colonne. Deux voisins pareils font le double. |
 | Dix au vol | Relie d'un trait des chiffres en l'air qui font dix. |
 | Dix ou le vide | Cours sur le chiffre qui complète à dix. Le reste tombe. |
@@ -198,7 +199,7 @@ Apple n'ouvre pas le Bluetooth aux jeux du web : un iPhone passe donc toujours p
 | La ferraille | Promène l'aimant : la ferraille s'y colle, et la charge part à dix pile. |
 | Les gloutons | Lance des fruits à ton monstre : à dix pile, il rote et tu marques. |
 | La montgolfière | Jette des sacs : ton ballon doit peser juste le nombre du trou. |
-| Fléchettes | Chaque fléchette retire ses points. Tombe sur zéro pile. |
+| Fléchettes | Glisse pour viser, lâche pour lancer. Chaque fléchette retire ses points : tombe sur zéro pile. |
 | Loto | Calcule, puis coche le résultat s'il est sur ton carton. |
 | Le manège de dix | Glisse ta bille entre deux autres. Deux voisines qui font dix disparaissent. |
 | Dix aux billes | Tire en arrière, lâche, et touche la bille qui fait dix avec la tienne. |
@@ -206,17 +207,19 @@ Apple n'ouvre pas le Bluetooth aux jeux du web : un iPhone passe donc toujours p
 | La chenille | Lance un chiffre dans la file. Ce qui se suit et fait dix disparaît. |
 | Le coffre | Tourne les anneaux : chaque rayon doit faire le nombre du milieu. |
 | Le tas de dix | Prends les tuiles du dessus jusqu'à faire dix pile. |
-| Le compte | Fusionne tes nombres pour fabriquer une des trois cibles. |
+| Le compte | Touche un nombre, un signe, un nombre : ils n'en font plus qu'un. Fabrique une des trois cibles. |
 | Serpentin | Trace un chemin dont la somme fait une des deux cibles. Plus il est long, plus il rapporte. |
 | Le bon signe | Choisis le signe : il t'envoie sur le nuage qui porte le résultat. |
 | Dans l'ordre | Une grille pour tous. Touche les nombres dans l'ordre, avant les autres. |
 | La monnaie | Fais l'appoint avec les pièces de ta bourse. Plus tu en donnes, plus tu gagnes. |
 | Ratures | Choisis ta grille, puis barre des nombres : chaque ligne et chaque colonne fait son total. |
 | Un de plus | Touche des nombres égaux collés : ils n'en font plus qu'un, un cran plus haut. |
-| Sept | Un jeton part quand son nombre dit combien se touchent dans sa ligne ou sa colonne. |
+| Sept | Lâche les jetons dans les colonnes. Un 3 part dans une suite de trois, un 5 dans une suite de cinq. |
 | Vingt et un | Range les cartes. Une colonne qui fait vingt et un part, au-delà elle brûle. |
 | Cinq dés | Garde les bons dés, relance les autres. Le premier à réussir un défi le prend. |
 | Douze cartes | Remplace tes cartes par de plus petites. Le total le plus bas gagne. |
+| Les puces | Touche une carte : tu sautes d'autant de cases. Tombe pile sur les trésors, ou sur la tête des autres. |
+| Les tapis | Glisse le doigt pour dérouler un tapis qui a juste le nombre de carreaux commandé. |
 | Devine | Un nombre secret à deux chiffres. Trouve-le avant les autres. |
 | Multiples | Une règle, des bulles qui montent. Touche les bonnes avant les autres. |
 | Éclair | Des nombres passent un par un. Donne la somme, et encaisse avant de te tromper. |
@@ -231,7 +234,7 @@ Apple n'ouvre pas le Bluetooth aux jeux du web : un iPhone passe donc toujours p
 </details>
 
 <details>
-<summary><b>Adresse</b>, 54 jeux. Du rythme, des réflexes et un pouce qui ne tremble pas.</summary>
+<summary><b>Adresse</b>, 58 jeux. Du rythme, des réflexes et un pouce qui ne tremble pas.</summary>
 
 | Jeu | Règle |
 | --- | --- |
@@ -289,6 +292,10 @@ Apple n'ouvre pas le Bluetooth aux jeux du web : un iPhone passe donc toujours p
 | Patate chaude | Finis l'épreuve, puis passe la bombe à qui tu veux avant qu'elle saute. |
 | Les abeilles | Dessine d'un trait un abri autour de ton bloc. Quand tu lâches, les abeilles arrivent. |
 | Passe-trappe | Tire tes palets avec l'élastique et fais-les passer par la trappe : ils tombent chez un autre. |
+| Les girafes | Attrape les fruits mûrs avec ta tête. Chaque bouchée allonge ton cou. |
+| À table ! | Fais tourner le plateau pour avoir un bon plat devant toi quand le gong sonne. |
+| La couette | Glisse le doigt vers toi pour tirer la couette. Plus tu es couvert, plus tu marques. |
+| Le distributeur | Pousse la machine en cadence, attrape ce qui tombe de ton côté, et file si elle bascule. |
 
 </details>
 
@@ -319,15 +326,18 @@ Apple n'ouvre pas le Bluetooth aux jeux du web : un iPhone passe donc toujours p
 </details>
 
 <details>
-<summary><b>Entre nous</b>, 38 jeux. On se devine, on se trahit, et on choisit tous en secret.</summary>
+<summary><b>Entre nous</b>, 43 jeux. On se devine, on se trahit, et on choisit tous en secret.</summary>
 
 | Jeu | Règle |
 | --- | --- |
 | Le carillon | Un air pour tous les téléphones. Fais sonner tes cloches au bon moment. |
 | Le trombone | Appuie pour souffler, glisse pour changer de note. Suis le ruban. |
 | Le tam-tam | Invente un rythme que les autres rateront, mais que tu sauras refaire. |
-| Qui mène ? | L'orchestre suit un meneur caché. Trouve qui change d'instrument le premier. |
+| Qui mène ? | L'orchestre suit un meneur caché. Touche celui qui change d'instrument le premier. |
 | L'équipage | Crie ton ordre : la commande est sur le téléphone d'un autre. |
+| Le casse | Un seul voleur pour toute l'équipe, et chacun n'a que ses flèches. Parlez-vous. |
+| Ho hisse | Tirez tous la rame au même instant. Criez la cadence. |
+| Taxi de nuit | Le conducteur ne voit que ses phares. Les passagers ont le plan : guidez-le. |
 | Le déminage | Ta bombe est ici, son manuel est sur le téléphone d'un autre. Parlez-vous. |
 | Sur le front | Pose le téléphone sur ton front. Un autre te fait deviner le mot affiché. |
 | Mission secrète | Bavardez. Chacun a une mission secrète à faire sans se faire prendre. |
@@ -339,6 +349,8 @@ Apple n'ouvre pas le Bluetooth aux jeux du web : un iPhone passe donc toujours p
 | Le loup | Tonds les moutons dans le noir. L'un de vous les croque : au matin, trouvez qui. |
 | La classe | Fais des bêtises quand le prof a le dos tourné, sans te faire remarquer. |
 | Le ballet | Danse en mesure pour te fondre dans la troupe, et jette une tomate à qui se trompe. |
+| Les automates | Tu es caché dans un jouet. Marche comme une machine, vole les écrous, et touche le jouet qui se trompe. |
+| Les invisibles | Personne ne te voit, mais tes pas te trahissent. Mange les gâteaux, et lance de la farine sur les autres. |
 | Qui de nous | Vote pour la personne que les autres vont choisir. |
 | Le chapeau | Glissez vos mots dans le chapeau, puis faites-les deviner : en parlant, d'un seul mot, en mimant. |
 | Le dico des menteurs | Un mot rare. Invente sa définition, puis trouve la vraie parmi celles des autres. |
@@ -408,7 +420,7 @@ Apple n'ouvre pas le Bluetooth aux jeux du web : un iPhone passe donc toujours p
 | Jeu | Règle |
 | --- | --- |
 | Écho | Écoute, regarde, puis refais la mélodie. À chaque tour, une nouvelle règle. |
-| Coin à coin | Tes pièces ne se touchent que par les coins. |
+| Coin à coin | Pose tes pièces sur la grille de tous. Elles ne se touchent que par les coins. |
 | Les paires cachées | Retourne deux cartes. Pareilles, elles sont à toi. Regarde aussi celles des autres. |
 | Le schéma | Regarde le trait, puis refais-le de mémoire. |
 | Où était-il ? | Des blocs apparaissent puis s'effacent. Remets celui qu'on te donne à sa place. |
@@ -431,11 +443,11 @@ Apple n'ouvre pas le Bluetooth aux jeux du web : un iPhone passe donc toujours p
 | Le chemin | Passe par toutes les cases, d'un seul trait, avant les autres. |
 | La glissade | Ton bloc file jusqu'à un obstacle. Arrête-le pile sur un rond, avant les autres. |
 | Tout éteindre | Une touche change la lampe et ses voisines. Éteins tout, avant les autres. |
-| Inondation | Tous sur la même nappe : appelle une couleur, ta flaque avale celles qui la touchent. |
+| Inondation | Tous sur la même nappe : touche une couleur, ta flaque avale les cases voisines de cette couleur. |
 | Le taquin | Glisse les pièces pour refaire le modèle, avant les autres. |
 | Logigramme | Les nombres disent combien de cases se suivent. Remplis les bonnes, avant les autres. |
 | Mémoire | Retiens les cases allumées, puis retrouve-les toutes. |
-| Démineur | Un champ pour tous. Appui long : drapeau, +3. Mine : −5. |
+| Démineur | Un champ pour tous : touche les cases sans mine. Appui long sur une mine : un drapeau, +3. Mine touchée : −5. |
 | L'usine | Achète des machines, pompe la vapeur, et finis la journée avec le plus de pièces en caisse. |
 | Tourelles | Pose des canons, fusionne les pareils, et arrête les bestioles avant la porte. |
 

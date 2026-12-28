@@ -24,7 +24,7 @@ const wet = (q, s) => { const n = q.n, w = Array(n * n).fill(0); q.src.forEach((
 const lit = (q, w, was = []) => { const s = new Set(was); w.forEach((on, i) => { if (on) { s.add(i); for (const j of near(i, q.n)) if (j >= 0) s.add(j); } }); return s; };
 export const tuyaux = mur({
   id: 'tuyaux', keep: ['r'], see: (q, s) => { s.w = wet(q, s); s.lit = lit(q, s.w); }, flip: true, name: 'Tuyaux', rule: 'Tourne les tuyaux pour que l\'eau arrive partout. Le premier prend la grille.', slow: 19, fast: 8, title: 'De l\'eau partout',
-  twist: { deux: 'Deux eaux, sans les mélanger', twins: 'Les jumeaux tournent ensemble', noir: 'Dans le noir' },
+  twist: { deux: 'Deux eaux, sans mélange', twins: 'Les jumeaux tournent ensemble', noir: 'Dans le noir' },
   how: 'Touche un tuyau pour le tourner d\'un quart de tour. Quand l\'eau du réservoir arrive à tous les bouts, la grille est finie. Des grilles rares changent la règle : deux eaux qui ne se mélangent pas, des tuyaux jumeaux, ou le noir complet.',
   art: L('M3 6H11V18H21', 'B', 4.4) + O(3.5, 6, 3.3, 'R') + O(20.5, 18, 3.3, 'B') + L('M18 3V9', 'G', 4.4),
   make(r, lv, x = null) {
@@ -70,7 +70,7 @@ const drain = q => { const seen = new Set(); let left = 4000; const go = (t, m) 
 const rows = (n, lie) => lie || n < 6 ? [n, 1] : [Math.ceil(n / 2), 2], tubeAt = (i, n, lie) => { const [C, R] = rows(n, lie), r = i / C | 0, m = r === R - 1 ? n - C * (R - 1) : C; return [(C - m) * .8 + i % C * 1.6 + .2, r * 5.5 + .8]; };
 export const tubes = mur({
   id: 'tubes', keep: ['t', 'sel', 'hid'], name: 'Les tubes', rule: 'Verse les couleurs d\'un tube à l\'autre, jusqu\'à les trier. Le premier prend la grille.', slow: 21, fast: 9.5, redo: true, title: 'Une couleur par tube',
-  twist: { cache: 'Le dessous est caché', lock: 'Trie une couleur, le cadenas s\'ouvre', seul: 'Un seul tube vide' },
+  twist: { cache: 'Le dessous est caché', lock: 'Trie, le cadenas s\'ouvre', seul: 'Un seul tube vide' },
   how: 'Touche un tube, puis celui où le verser. On ne verse que sur la même couleur, ou dans un tube vide. Quand chaque tube n\'a plus qu\'une couleur, c\'est gagné. Des grilles rares cachent le dessous, ferment un tube au cadenas ou n\'en laissent qu\'un vide.',
   art: '<path d="M3 2V18A3.5 3.5 0 0 0 10 18V2" fill="#D9DCE1"/><path d="M3 9H10V18A3.5 3.5 0 0 1 3 18Z" fill="#2C54A6"/><path d="M3 5H10V11H3Z" fill="#C5402D"/><path d="M14 2V18A3.5 3.5 0 0 0 21 18V2" fill="#D9DCE1"/><path d="M14 8H21V18A3.5 3.5 0 0 1 14 18Z" fill="#E4AE33"/>',
   make(r, lv, x = null) { const k = 3 + rank(lv), h = r.shuffle([...HUES]).slice(0, k); for (; ;) { const l = r.shuffle(h.flatMap(c => Array(H4).fill(c))), t = Array.from({ length: k }, (_, j) => l.slice(j * H4, j * H4 + H4)); if (t.some(full)) continue; t.push([]); if (x !== 'seul') t.push([]); const q = { t, x, lock: x === 'lock' ? k + 1 : -1 }; q.sol = drain(q); if (q.sol) return q; } },

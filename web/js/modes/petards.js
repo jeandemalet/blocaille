@@ -80,7 +80,7 @@ class Bombs extends Ring {
  * On mange plus petit que soi. Le bouton coupe en deux et lance la moitié devant. */
 const size = m => .46 * Math.sqrt(m), rush = m => 8.6 * m ** -.2, dish = n => 19 + n * 3, START = 4, MERGE = 7, MANY = 8;
 const cellule = {
-  id: 'cellules', name: 'Cellules', arena: true, referee: true, cat: 'arenes', how: 'Avale les grains, puis les cellules plus petites que toi. L\'éclair te coupe en deux et lance une moitié : parfait pour attraper quelqu\'un, risqué si un plus gros rôde. Les moitiés se recollent au bout de sept secondes. Les oursins font éclater les grosses cellules. Avalé, tu repars avec un quart de la taille du plus gros.',
+  id: 'cellules', name: 'Cellules', arena: true, referee: true, cat: 'arenes', how: 'Avale les grains, puis les cellules plus petites que toi. Le bouton aux deux ronds te coupe en deux et lance une moitié : parfait pour attraper quelqu\'un, risqué si un plus gros rôde. Les moitiés se recollent au bout de sept secondes. Les oursins font éclater les grosses cellules. Avalé, tu repars avec un quart de la taille du plus gros.',
   art: O(9.500, 13, 8, 'R') + O(19.500, 5.500, 3.500, 'B') + O(20.500, 17, 1.600, 'Y') + O(3.500, 3, 1.500, 'L') + O(12.200, 11.200, 1.500, 'K') + O(7.200, 11.200, 1.500, 'K'),
   server(s, k) {
     const n = s.ids.length, R0 = dish(n), P = {}, F = [], spikes = []; const count = Math.round(110 + n * 45), any = (R, m = 1) => { const a = s.rng() * TAU, d = Math.sqrt(s.rng()) * (R - m); return [r2(Math.cos(a) * d), r2(Math.sin(a) * d)]; }; let back = 0, dead = []; for (const i of s.ids) P[i] = { on: false, l: [], safe: 0 };
@@ -117,7 +117,7 @@ const drift = (l, a, dt, t, R, k) => { const M = l.reduce((s, p) => s + p.m, 0),
 const divide = (l, a, t, id) => { let did = false; for (const p of [...l]) { if (p.m < 5 || l.length >= MANY) continue; p.m /= 2; p.t = t + MERGE; l.push(cell(id(), p.x + Math.cos(a) * .3, p.z + Math.sin(a) * .3, p.m, { u: Math.cos(a) * 21, w: Math.sin(a) * 21, t: t + MERGE })); did = true; } return did; };
 /** Un oursin fait éclater une grosse cellule. */
 const burst = (l, S, t, id) => { for (const p of [...l]) { if (p.m < 13 || t < p.t - MERGE + 1) continue; for (const [x, z] of S) if (Math.hypot(p.x - x, p.z - z) < size(p.m) * .9) { const n = Math.min(5, MANY - l.length); if (n < 1) return false; const m = p.m / (n + 1); p.m = m; p.t = t + MERGE; for (let i = 0; i < n; i++) { const a = i / n * TAU + x; l.push(cell(id(), p.x, p.z, m, { u: Math.cos(a) * 15, w: Math.sin(a) * 15, t: t + MERGE })); } return true; } } return false; };
-export const cellules = kinds({ ...cellule, demo: reel(() => cellules[0], { span: 9, seed: 5, secs: 9 }) }, ['Avale plus petit que toi. L\'éclair te coupe en deux et lance une moitié.', 'Une seule vie, et le bocal rétrécit. La dernière cellule gagne.', 'Tout glisse plus vite, une minute seulement.']);
+export const cellules = kinds({ ...cellule, demo: reel(() => cellules[0], { span: 9, seed: 5, secs: 9 }) }, ['Avale plus petit que toi. Le bouton à gauche te coupe en deux et lance une moitié.', 'Une seule vie, et le bocal rétrécit. La dernière cellule gagne.', 'Tout glisse plus vite, une minute seulement.']);
 class Cells extends Arena {
   constructor(g, k) { super(g, k, dish(g.ids.length), true); this.F = new Map(); this.S = []; this.P = Object.fromEntries(g.ids.map(i => [i, { on: false, l: [], gh: new Map() }])); this.id = 0; this.combo = 0; this.th.icon = 'cut'; }
   get me() { return this.P[this.g.id]; }

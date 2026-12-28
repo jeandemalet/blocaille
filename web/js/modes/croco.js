@@ -8,6 +8,7 @@ import { box } from '../core/mini.js';
 import { hero, group } from '../core/ring.js';
 import { PAL, fine } from './arena.js';
 import { qmul } from './cassecou.js';
+import { de } from './aide.js';
 
 const BITE = 3, FIRST = 9, MORE = 7, DROP = .66, RX = 1.95, RZ = 2.3, GUM = .62, WHITE = [.97, .97, .94], INK = [.09, .095, .115];
 /** Les bêtes : dents, pièges, valeur d'une dent, et ce qui change. */
@@ -109,7 +110,7 @@ class Mouth {
     this.over(c, o, now);
   }
   over(c, o, now) {
-    const g = this.g, A = g.area, sc = this.sc, my = this.w === g.id, left = (this.end - g.now()) / 1000, w = o.land ? Math.max(120, Math.min(200, o.cx - o.s * 2.7 - A.x - 12)) : A.w - 30, x = o.land ? A.x + 6 + w / 2 : A.x + A.w / 2; let say = '', col = T.ink; if (this.shut) say = this.who === g.id ? 'Mordu !' : `${g.name(this.who)} s'est fait mordre`; else if (this.win) say = 'Toutes les dents !'; else if (my) say = this.pot ? 'Encore une ?' : 'À toi, choisis une dent'; else if (this.w !== null && this.w !== undefined) { say = `Au tour de ${g.name(this.w)}`; col = g.color(this.w); }
+    const g = this.g, A = g.area, sc = this.sc, my = this.w === g.id, left = (this.end - g.now()) / 1000, w = o.land ? Math.max(120, Math.min(200, o.cx - o.s * 2.7 - A.x - 12)) : A.w - 30, x = o.land ? A.x + 6 + w / 2 : A.x + A.w / 2; let say = '', col = T.ink; if (this.shut) say = this.who === g.id ? 'Mordu !' : `${g.name(this.who)} s'est fait mordre`; else if (this.win) say = 'Toutes les dents !'; else if (my) say = this.pot ? 'Encore une ?' : 'À toi, choisis une dent'; else if (this.w !== null && this.w !== undefined) { say = `Au tour ${de(g.name(this.w))}`; col = g.color(this.w); }
     if (say) text(c, say, x, A.y + (o.land ? 24 : 18), o.land ? 18 : 23, this.shut ? COL[1] : col, { w: 800, max: w }); if (this.B.say) text(c, this.B.say, x, A.y + (o.land ? 48 : 43), o.land ? 12.5 : 14, T.sub, { w: 600, max: w });
     const sec = Math.ceil(left); if (my && !this.busy && sec !== this.sec) { this.sec = sec; if (sec > 0 && sec < 4) g.sfx('tick', { vol: .5 }); }
     for (const [id, X, Y, Z, act] of this.heads) { const p = sc.spot(X, Y, Z); if (act && this.pot) { const k = ease.back(clamp((now - (this.pt ?? 0)) / 260, 0, 1)), s = `+${this.pot}`, W = 26 + s.length * 11; c.save(); c.translate(p.x, p.y - 15); c.scale(.7 + k * .3, .7 + k * .3); box(c, -W / 2 - 2.5, -17.500, W + 5, 35, 12, T.panel); box(c, -W / 2, -15, W, 30, 10, g.color(id)); text(c, s, 0, 1, 19, onColor(id), { w: 800 }); c.restore(); } else if (Z > 3.6) { const n = g.ids.length, q = sc.spot(X, -.2, 5.05); text(c, id === g.id ? 'Toi' : g.name(id), q.x, q.y + 9, 12.5, g.color(id), { w: 700, max: Math.min(1.25, 5.6 / n) * o.s - 4 }); } }

@@ -107,7 +107,7 @@ class Crossing extends Vue {
   hero(c, s, id, a, n) { const [x, y] = this.place(s, n, n), h = s[2]; c.save(); c.globalAlpha *= a; c.fillStyle = 'rgba(0,0,0,.2)'; c.beginPath(); c.ellipse(x, this.y(s[1]) + 2.9, 2.9 - h * .6, 1.2, 0, 0, 7); c.fill(); for (const q of [-1, 1]) box(c, x + q * 1.4 - .7, y + 1.6, 1.4, 1.6, .5, shade(COL[SLOT[id]], -.35)); c.restore(); guy(this, c, x, y - .6, 6, id, a, 0, 2); if (id === this.g.id) this.halo(c, x, y - .4, 5); }
 }
 export const traversee = epreuve({
-  id: 'traversee', name: 'Traversée', rule: 'Touche pour avancer, glisse pour aller sur le côté. Attention à ce qui passe.', calm: 1.5, trio: true,
+  id: 'traversee', geste: 'Touche pour avancer', name: 'Traversée', rule: 'Touche pour avancer, glisse pour aller sur le côté. Attention à ce qui passe.', calm: 1.5, trio: true,
   how: 'Tous les douze rangs, un autre pays tiré au sort. Les troncs t\'emportent, un nénuphar coule si tu restes dessus, la glace te fait glisser jusqu\'au bout, le train sonne avant de passer. Cinq étoiles font bondir l\'ombre derrière celui qui mène. La bulle encaisse un choc, le cœur rend une vie. L\'ombre avance de plus en plus vite : trois vies, le dernier debout gagne.',
   art: P('M1 9H23V16H1Z', 'G') + Q(3, 9.800, 5.400, 'B', 1.300) + Q(15.500, 9.800, 5.400, 'Y', 1.300) + Q(9, 17.500, 5.500, 'R', 1.300) + L('M11.750 7V2.500M8.500 5L11.750 1.800L15 5', 'K', 2), demo: clip(Cross, Crossing, { seed: 5, from: 1, w: CW, top: 26 }),
 }, Cross, Crossing);
@@ -179,7 +179,7 @@ class Tower extends Vue {
   hero(c, s, id, a, n) { const [x, y] = this.place(s), me = id === this.g.id, near = me && this.s.hit && n - this.s.hit < .09 ? .8 : 1, st = clamp(s[2] / 260, -.12, .3); if (me && this.s.fall > 2) for (let i = 1; i < 5; i++) { c.globalAlpha = .4 - i * .08; dot(c, x, y - i * 3, 2.6 - i * .35, i % 2 ? COL[3] : COL[7]); } c.globalAlpha = a; c.fillStyle = 'rgba(0,0,0,.2)'; if (me) { c.beginPath(); c.ellipse(x, this.s.k * HZ - this.e + (HR + HI) / 2 * HE + .6, 2.6, .9, 0, 0, 7); c.fill(); } c.save(); c.translate(x, y); c.scale((2 - near) * (1 - st * .5), near * (1 + st)); guy(this, c, 0, -2.6, me ? 5.6 : 4.6, id, me ? 1 : .8, 0, 2); if (me) this.halo(c, 0, -2.6, 4.8); c.restore(); c.globalAlpha = 1; }
 }
 export const helice = epreuve({
-  id: 'helice', name: 'Hélice', rule: 'Glisse pour tourner la tour. Tombe par les trous, jamais sur le rouge.', calm: 1.5, trio: true,
+  id: 'helice', geste: 'Glisse pour tourner', name: 'Hélice', rule: 'Glisse pour tourner la tour. Tombe par les trous, jamais sur le rouge.', calm: 1.5, trio: true,
   how: 'Trois étages traversés d\'un coup, et tu casses le suivant, même rouge. Tous les neuf étages, un autre genre : étages qui tournent, dalles fissurées qui cèdent au premier rebond, trappes qui s\'ouvrent et se ferment, longs puits. Cinq étoiles font bondir le plafond de celui qui mène. La bulle encaisse un choc, le cœur rend une vie. Le plafond descend de plus en plus vite : trois vies, le dernier debout gagne.',
   art: L('M12 1V23', 'G', 4) + P('M2 8Q12 13 22 8V10.500Q12 15.500 2 10.500Z', 'B') + P('M2 17Q12 22 22 17V19.500Q12 24.500 2 19.500Z', 'V') + O(7.500, 5.500, 2.600, 'R'), demo: clip(Helix, Tower, { seed: 9, from: 2, w: 70, top: 14 }),
 }, Helix, Tower);
@@ -264,7 +264,7 @@ class Anneaux extends Vue {
   hero(c, s, id, a) { const [x, y] = this.place(s); if (id !== this.g.id) { const X = x + (this.g.ids.indexOf(id) - (this.g.ids.length - 1) / 2) * 9; if (Math.abs(y) < 200) guy(this, c, X, y, 4, id, a, 0, 2); return; } this.halo(c, x, y, 4.2); const k = COL[INK4[this.s.col]], st = clamp(s[1] / 300, -.14, .2); c.save(); c.translate(x, y); c.scale(1 - st * .5, 1 + st); dot(c, 0, 0, 2.9, shade(k, -.25)); dot(c, 0, -.15, 2.6, k); for (const q of [-1, 1]) { dot(c, q * .95, -.5, .75, '#fff'); dot(c, q * .95, -.6 - st * 1.5, .36, '#16181D'); } c.restore(); }
 }
 export const anneaux = epreuve({
-  id: 'anneaux', name: 'Anneaux', rule: 'Touche pour sauter. Ne traverse que la partie de ta couleur.', calm: 1.2, trio: true,
+  id: 'anneaux', geste: 'Touche pour sauter', name: 'Anneaux', rule: 'Touche pour sauter. Ne traverse que la partie de ta couleur.', calm: 1.2, trio: true,
   how: 'Chaque pastille donne une nouvelle couleur à la balle. Tous les cinq obstacles, une autre forme tirée au sort : anneaux, carrés, barrières qui défilent, moulins. Chez le caméléon, la pastille change toute seule : prends-la au bon moment pour choisir ta couleur. Cinq étoiles font bondir les pointes sous celui qui mène. La bulle encaisse un choc, le cœur rend une vie. Trois vies, le dernier debout gagne.',
   art: `<g fill="none" stroke-width="3.600"><path d="M12 2.500A8.500 8.500 0 0 1 20.500 11" stroke="#C5402D"/><path d="M20.500 11A8.500 8.500 0 0 1 12 19.500" stroke="#2C54A6"/><path d="M12 19.500A8.500 8.500 0 0 1 3.500 11" stroke="#E4AF33"/><path d="M3.500 11A8.500 8.500 0 0 1 12 2.500" stroke="#4B9AB3"/></g>` + O(12, 11, 2.600, 'R') + L('M12 22.800V22.600', 'K', 2), demo: clip(Rings, Anneaux, { seed: 4, from: 3, w: 62, top: 14 }),
 }, Rings, Anneaux);
@@ -335,7 +335,7 @@ class Vines extends Vue {
 }
 const WOODY = '#B98A5E';
 export const liane = epreuve({
-  id: 'liane', name: 'Liane', rule: 'Reste appuyé pour t\'accrocher et te balancer, lâche pour sauter.', calm: 1.4, trio: true,
+  id: 'liane', geste: 'Appuie pour t\'accrocher', name: 'Liane', rule: 'Reste appuyé pour t\'accrocher et te balancer, lâche pour sauter.', calm: 1.4, trio: true,
   how: 'Lâche en remontant pour aller loin. En bas, des pointes. Tous les huit crochets, un autre passage tiré au sort : crochets qui bougent, crochets fragiles qui cèdent, tremplins au sol, scies, cerceaux qui te lancent. Cinq étoiles font bondir l\'ombre derrière celui qui mène. La bulle encaisse un choc, le cœur rend une vie. Trois vies, le dernier debout gagne.',
   art: O(6, 4, 2.600, 'O') + O(19, 6, 2.600, 'G') + L('M6 4L13.500 14', 'K', 1.800) + Q(10.700, 11.500, 7, 'R', 1.500) + P('M1 23L4.500 18.500L8 23L11.500 18.500L15 23L18.500 18.500L22 23Z', 'V'), demo: clip(Swing, Vines, { seed: 6, from: 2 }),
 }, Swing, Vines);

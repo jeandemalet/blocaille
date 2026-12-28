@@ -41,7 +41,7 @@ const step = (c, d, F) => { let x = c % TW + DX[d], y = (c / TW | 0) + DY[d]; if
 const GIFT = ['etoile', 'gomme', 'fantome'], PASS = 20;
 
 export const trainees = {
-  id: 'trainees', name: 'Traînées', rule: 'Glisse pour tourner. Ni murs ni traces : elles s\'effacent, mais s\'allongent.', secs: 0, referee: true, rounds: true, demo: reel(() => trainees, { secs: 9, seed: 6 }),
+  id: 'trainees', name: 'Traînées', rule: 'Glisse pour tourner. Évite les murs et les traces, et tiens plus longtemps que les autres.', secs: 0, referee: true, rounds: true, demo: reel(() => trainees, { secs: 9, seed: 6 }),
   how: 'Glisse pour tourner. Chaque adversaire éliminé rapporte un point à tous ceux qui roulent encore. Chaque manche a son terrain, et quand les bords sont ouverts, on ressort de l\'autre côté. L\'étoile vaut un point, la gomme efface toutes les traces, le fantôme les traverse un court moment. À la dernière manche, tout compte double.',
   server(s) {
     let k = -1, R = null;

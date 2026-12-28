@@ -99,6 +99,6 @@ class Table {
     const L = t > SECS - LAST; if (L && !this.last) { this.last = true; g.fx.text(cx, cy - r * 2.6, 'Le totem vaut double', { size: 26, color: COL[1] }); g.sfx('go', { vol: .5 }); }
     c.fillStyle = T.dark ? 'rgba(0,0,0,.35)' : 'rgba(22,24,29,.12)'; c.beginPath(); c.ellipse(cx, cy + r * 1.6, r * 1.15, r * .32, 0, 0, 7); c.fill(); pole(c, x, y, r * (1 - p * .08), a); if (L) { const X = cx + r * 1.15, Y = cy + r * 1.25; c.fillStyle = COL[1]; rrect(c, X - 19, Y - 13, 38, 26, 8); c.fill(); text(c, '×2', X, Y + 1, 17, '#fff', { w: 800 }); }
     const say = this.col ? 'La couleur compte' : Object.values(this.top).some(o => o.f === -3) ? 'Toutes les cartes changent' : ''; if (say) { text(c, say, cx, A.y + A.h - 10, 18, T.ink, { w: 700, max: A.w - 20 }); return; }
-    if (t < 7 && g.plays && !this.hit) text(c, 'Même signe que toi : touche', cx, A.y + A.h - 10, 16, T.sub, { w: 600, max: A.w - 20 });
+    if (t < 7 && g.plays && !this.hit) text(c, 'Même signe ? Le totem !', cx, A.y + A.h - 10, 16, T.sub, { w: 600, max: A.w - 20 });
   }
 }

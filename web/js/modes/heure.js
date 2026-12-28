@@ -6,6 +6,7 @@ import { o as O, l as L } from '../core/art.js';
 import { k01, pop, tip, io } from '../core/mini.js';
 import { box, dot, line, now, since, born, inkOn } from '../core/kit.js';
 import { Rush } from './coups.js';
+import { aide, de } from './aide.js';
 
 const SECS = 80, LAST = 15, H12 = 720, beds = n => n > 3 ? 6 : 4;
 const HN = ['minuit', 'une heure', 'deux heures', 'trois heures', 'quatre heures', 'cinq heures', 'six heures', 'sept heures', 'huit heures', 'neuf heures', 'dix heures', 'onze heures', 'midi'];
@@ -67,7 +68,7 @@ class Heure {
     if (d.j !== undefined) { this.bed[d.b] = { ...sleeper(g.seed, d.j), t: now(), g0: Math.max(0, g.t()) }; if (this.bed[d.b].gold && d.j) g.note(12, { vol: .35 }); if (this.bed[d.b].cock) g.sfx('tick', { rate: .7, vol: .5 }); }
   }
   /** Le coq d'un autre : les aiguilles partent dans tous les sens. */
-  spin(by) { const g = this.g, n = now(); this.stop = n + 1100; this.part = 0; this.hold = null; this.m = 5 * (Math.random() * 144 | 0); this.v = this.m + H12 * (Math.random() < .5 ? 2 : -2); this.sp = n; g.sfx('warn', { vol: .7 }); g.buzz('twice'); g.fx.shake(9); g.fx.text(this.C.x, this.C.y - this.C.R * .34, `Le coq de ${g.name(by)}`, { size: 22, color: g.color(by), dur: 1.3 }); }
+  spin(by) { const g = this.g, n = now(); this.stop = n + 1100; this.part = 0; this.hold = null; this.m = 5 * (Math.random() * 144 | 0); this.v = this.m + H12 * (Math.random() < .5 ? 2 : -2); this.sp = n; g.sfx('warn', { vol: .7 }); g.buzz('twice'); g.fx.shake(9); g.fx.text(this.C.x, this.C.y - this.C.R * .34, `Le coq ${de(g.name(by))}`, { size: 22, color: g.color(by), dur: 1.3 }); }
   down(p) { const { x, y, R } = this.C, d = Math.hypot(p.x - x, p.y - y); if (d > R * 1.18 || now() < this.stop) return; this.hold = p.id; this.part = d < R * .62 ? 1 : 2; this.turn(p); }
   move(p) { if (this.hold === p.id && now() > this.stop) this.turn(p); }
   up(p) { if (this.hold !== p.id) return; this.hold = null; this.part = 0; this.tell(true); this.try(); }
@@ -83,7 +84,7 @@ class Heure {
     // Les aiguilles rejoignent leur place par le plus court ; après un coq, elles font deux tours
     if (n < this.stop) this.v = lerp(this.v, this.m, Math.min(1, dt * 5)); else { const d = ((this.m - this.v) % H12 + H12 * 1.5) % H12 - H12 / 2; this.v = Math.abs(d) < .4 ? this.m : this.v + d * k; } dial(c, C.x, C.y, C.R, this.m, { part: this.part, smooth: this.v }); const hit = this.bed.some(e => e && e.w === undefined && !e.bye && e.m === this.m) && !this.hold, w = C.R * .5; box(c, C.x - w / 2, C.y + C.R * .16, w, C.R * .17, C.R * .05, T.ink); text(c, digit(this.m || H12), C.x, C.y + C.R * .25, C.R * .115, T.bg, { w: 700 });
     for (const id of g.others) { const e = this.eye[id]; if (!e) continue; const d = ((e.m - e.v) % H12 + H12 * 1.5) % H12 - H12 / 2; e.v += d * Math.min(1, dt * 8); const a = e.v / H12 * Math.PI * 2, s = Math.max(12, C.R * .1), q = C.R + 1; c.save(); c.translate(C.x + Math.sin(a) * q, C.y - Math.cos(a) * q); c.rotate(a); box(c, -s / 2, -s / 2, s, s, s * .28, COL[SLOT[id]]); c.restore(); }
-    this.rush.draw(c, C.x + C.R * .86, C.y - C.R * .86, 26); if (g.live() && t < 9 && !this.run) { const y = this.lie ? C.y + C.R * .5 : C.y + C.R * .5; text(c, t % 4 < 2 ? 'Au milieu : les heures' : 'Au bord : les minutes', C.x, C.y - C.R * .22, Math.min(17, C.R * .11), T.ink, { w: 700 }); }
+    this.rush.draw(c, C.x + C.R * .86, C.y - C.R * .86, 26); if (g.live() && t < 9 && !this.run) { const y = this.lie ? C.y + C.R * .5 : C.y + C.R * .5; aide(c, t % 4 < 2 ? 'Au milieu : les heures' : 'Au bord : les minutes', C.x, C.y - C.R * .24, Math.min(17, C.R * .11)); }
   }
 }
 export { sleeper };

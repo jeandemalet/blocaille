@@ -5,6 +5,7 @@ import { chord } from '../core/audio.js';
 import { o as O, l as L } from '../core/art.js';
 import { box, dot } from '../core/mini.js';
 import { PAL, fine } from './arena.js';
+import { aide } from './aide.js';
 
 /* ---------- Pétanque ----------
  * Un seul terrain, tout le monde lance quand il veut. L'hôte tient les boules, chaque téléphone les fait rouler pareil. */
@@ -92,7 +93,7 @@ class Terrain {
     const { g, P } = this, A = g.area, x = g.W / 2, y = A.y + (g.land ? 4 : 10); for (const b of P.l) { const v = top.get(b.n); if (!v) continue; const p = this.sc.spot(b.x, .62, -b.z), k = this.score ? ease.back(clamp((now - this.score.t - (3 - v) * 0 - (v - 1) * 190) / 260, 0, 1)) : .78, r = 13 * k; if (r < 1) continue; dot(c, p.x, p.y, r + 2, T.bg); dot(c, p.x, p.y, r, g.color(b.id)); text(c, String(v), p.x, p.y + 1, 15 * k, onColor(b.id), { w: 800 }); }
     if (this.k < 0) return; const w = 30; for (let i = 0; i < ROUNDS; i++) { const X = x - ROUNDS * w / 2 + i * w + 2; box(c, X, y, w - 4, 6, 3, i < this.k ? T.sub : T.line); if (i === this.k) { const u = this.score ? 0 : clamp((this.stop - g.now()) / 1000 / TIME, 0, 1); if (u > 0) box(c, X, y, Math.max(6, (w - 4) * u), 6, 3, u < .3 ? COL[1] : T.ink); } }
     const s = (this.stop - g.now()) / 1000; if (!this.score && s < 5 && s > 0 && this.left > 0) { text(c, String(Math.ceil(s)), x, y + 34, 30, COL[1], { w: 800 }); if (Math.ceil(s) !== this.beep) { this.beep = Math.ceil(s); g.sfx('tick', { vol: .5 }); } }
-    if (!g.plays) return; for (let i = 0; i < EACH; i++) { const X = x + (i - 1) * 26, Y = A.y + A.h - (g.land ? 14 : 24); dot(c, X, Y, 9, i < this.left ? g.color(g.id) : T.line); } if (this.k === 0 && this.left === EACH && t > .3 && !this.aim) text(c, 'Tire en arrière, puis lâche', x, A.y + A.h - (g.land ? 40 : 56), 17, T.ink, { w: 700, max: g.W - 24 });
+    if (!g.plays) return; for (let i = 0; i < EACH; i++) { const X = x + (i - 1) * 26, Y = A.y + A.h - (g.land ? 14 : 24); dot(c, X, Y, 9, i < this.left ? g.color(g.id) : T.line); } if (this.k === 0 && this.left === EACH && t > .3 && !this.aim) aide(c, 'Tire en arrière, puis lâche', x, A.y + A.h - (g.land ? 40 : 56));
   }
 }
 { let v = null, was = 1e9, n = 1, at = 0, r = null; petanque.demo = [8.500, (c, t) => { const none = () => { }; if (t < was) { v?.close(); r = rng(21); v = new Terrain({ id: 1, ids: [0, 1, 2], others: [0, 2], outs: [], scores: {}, seed: 5, plays: false, W: 100, H: 100, sl: 0, sr: 0, area: { x: 0, y: 0, w: 100, h: 100 }, live: () => true, now: () => v.clock, name: () => '', color: i => COL[SLOT[i]], sfx: none, note: none, buzz: none, gain: none, cast: none, send: none, fx: new Proxy({}, { get: () => none }) }); v.demo = true; v.clock = 0; v.on(-1, { k: 0, stop: 1e6 }); n = 1; at = 0; } const dt = clamp(t - was, 0, .1); was = t; v.clock = t * 1000; if (t >= at && n < 8) { at = t + .95; const id = n % 3, x = seatX([0, 1, 2], id), top = v.P.rank()[0], o = n > 3 && top && top.b.id !== id ? top.b : v.P.jack, D = Math.hypot(o.x - x, o.z), a = Math.atan2(o.x - x, o.z); v.on(-1, { b: [n++, id, x, a + r.range(-.03, .03), (o === v.P.jack ? land(D) : D - .1) + r.range(-.3, .3), t * 1000 - 650] }); } v.q = c.getTransform().a; v.draw(c, dt || .016, t); }]; }

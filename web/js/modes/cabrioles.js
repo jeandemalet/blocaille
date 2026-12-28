@@ -3,6 +3,7 @@ import { Scene, rgb, tint, tilt } from '../core/gl.js';
 import { rng, mix, clamp, lerp } from '../core/util.js';
 import { q as Q, p as P } from '../core/art.js';
 import { PAL, fine } from './arena.js';
+import { aide } from './aide.js';
 
 /* ---------- Cabrioles ----------
  * Un couteau qui saute en tournant sur lui-même. Tout ce que la lame rencontre est tranché, et elle se plante en retombant. */
@@ -94,7 +95,7 @@ class Kitchen {
     if (!sc.render(c, g.demo ? this.q : fine.q)) text(c, 'Ce téléphone n\'affiche pas la 3D', W / 2, H / 2, 18, T.ink, { max: W - 40 }); if (g.demo) return;
     const A = g.area, y = A.y - (g.land ? 8 : 12), f = g.land ? 18 : 34, gr = c.createLinearGradient(0, y, 0, y + f); gr.addColorStop(0, T.bg); gr.addColorStop(1, T.bg + '00'); c.fillStyle = T.bg; c.fillRect(-20, -20, W + 40, y + 20.5); c.fillStyle = gr; c.fillRect(-20, y, W + 40, f);
     for (const [id, x, h, z] of tags) { const q = sc.spot(x, h, z); if (q.y < A.y + 14 || q.x < 20 || q.x > W - 20) continue; c.lineWidth = 4; c.strokeStyle = T.bg; c.font = '700 13px Lexend, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round'; c.strokeText(g.name(id), q.x, q.y); text(c, g.name(id), q.x, q.y, 13, g.color(id), { w: 700 }); }
-    if (t > .2 && t < 6 && g.plays && !this.moved) text(c, 'Touche pour sauter', W / 2, A.y + A.h * .93, 18, T.ink, { w: 700 });
+    if (t > .2 && t < 6 && g.plays && !this.moved) aide(c, 'Touche pour sauter', W / 2, A.y + A.h * .93);
   }
   world(m, D, dt) {
     const sc = this.sc, x0 = this.cx - 12, x1 = this.cx + 34, put = (...a) => sc.put(...a), leg = rgb(D ? '#262A32' : '#C9CED7');
