@@ -300,15 +300,15 @@ class App {
 
   // --- Partie ---
   listen(c) {
-    this.client = c; this.due = [];
-    c.on('in', () => { ui.querySelector('.lost')?.remove(); });
+    this.client = c; this.due = []; const on = (k, f) => c.on(k, v => { if (this.client === c) f(v); }); // un message en retard d'une partie quittée ne compte plus
+    on('in', () => { ui.querySelector('.lost')?.remove(); });
     clearInterval(this.mark); if (!this.host) this.mark = setInterval(() => c === this.client && c.code && store.set('last', { code: c.code, t: Date.now() }), 4000);
-    c.on('room', () => this.voters?.());
-    c.on('room', r => { const n = r.players.filter(p => p.on).length; if (this.count !== undefined && n > this.count) { sfx('join', { vol: .8 }); buzz('click'); } else if (this.count !== undefined && n < this.count) sfx('leave', { vol: .5 }); this.count = n; if (r.phase !== 'lobby') { this.sig = null; return; } const sig = JSON.stringify([r.sel, r.cupN, r.cupIn, r.players.map(p => [p.id, p.name, p.on, p.wins, p.vote, p.lv])]); if (sig !== this.sig || this.screen !== 'lobby') { this.sig = sig; this.lobby(); } else for (const p of r.players) { const s = ui.querySelector(`[data-ping="${p.id}"]`); if (s && p.rtt) s.textContent = p.rtt + ' ms'; } });
-    c.on('start', m => { if (this.game?.start.n === m.n) return; this.startGame(m); });
-    c.on('end', m => { this.results(m); }); c.on('pick', m => { if (this.last?.n === m.n) this.chosen?.(m.m); }); c.on('twice', m => { if (this.last?.n === m.n) { this.last.x2 = m.x2; this.doubled?.(); } });
-    c.on('cut', () => { ui.querySelector('.lost')?.remove(); const w = h('div.lost', 'Reconnexion'), name = c.room?.players.find(p => p.via === 'local')?.name; ui.append(w); this.finder.start(); setTimeout(() => { if (name) w.replaceChildren(h('p', 'On attend ' + name), h('small', 'La partie reprend dès son retour.'), btn('Quitter', () => this.quit(true))); }, 7000); }); c.on('back', () => { ui.querySelector('.lost')?.remove(); this.finder.stop(); });
-    c.on('no', why => { this.quit(true); this.toast(WHY[why] ?? 'Partie terminée.'); });
+    on('room', () => this.voters?.());
+    on('room', r => { const n = r.players.filter(p => p.on).length; if (this.count !== undefined && n > this.count) { sfx('join', { vol: .8 }); buzz('click'); } else if (this.count !== undefined && n < this.count) sfx('leave', { vol: .5 }); this.count = n; if (r.phase !== 'lobby') { this.sig = null; return; } const sig = JSON.stringify([r.sel, r.cupN, r.cupIn, r.players.map(p => [p.id, p.name, p.on, p.wins, p.vote, p.lv])]); if (sig !== this.sig || this.screen !== 'lobby') { this.sig = sig; this.lobby(); } else for (const p of r.players) { const s = ui.querySelector(`[data-ping="${p.id}"]`); if (s && p.rtt) s.textContent = p.rtt + ' ms'; } });
+    on('start', m => { if (this.game?.start.n === m.n) return; this.startGame(m); });
+    on('end', m => { this.results(m); }); on('pick', m => { if (this.last?.n === m.n) this.chosen?.(m.m); }); on('twice', m => { if (this.last?.n === m.n) { this.last.x2 = m.x2; this.doubled?.(); } });
+    on('cut', () => { ui.querySelector('.lost')?.remove(); const w = h('div.lost', 'Reconnexion'), name = c.room?.players.find(p => p.via === 'local')?.name; ui.append(w); this.finder.start(); setTimeout(() => { if (name) w.replaceChildren(h('p', 'On attend ' + name), h('small', 'La partie reprend dès son retour.'), btn('Quitter', () => this.quit(true))); }, 7000); }); on('back', () => { ui.querySelector('.lost')?.remove(); this.finder.stop(); });
+    on('no', why => { this.quit(true); this.toast(WHY[why] ?? 'Partie terminée.'); });
   }
   /** Ouvre une partie. try_ : un jeu à essayer tout de suite, avec assez de robots. */
   create(solo = false, try_ = null, memo = null) {

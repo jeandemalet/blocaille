@@ -3,6 +3,7 @@ import { Play, Stand, stand, booth, rng, mix, clamp, lerp, T, COL, SLOT, box, do
 import { shade } from '../core/theme.js';
 import { ease } from '../core/util.js';
 import { line } from '../core/mini.js';
+import { doigt } from './aide.js';
 import { q as Q, o as O, l as L } from '../core/art.js';
 
 const H = 150, WALL = 32, BAND = 124, PULL = 19, EDGE = 3, PERIOD = 19, LEFT = 1, FUSE = 11, hyp = Math.hypot, TAU = Math.PI * 2, ANCH = [[3, BAND], [97, BAND]];
@@ -17,7 +18,7 @@ const elan = x => { const u = (50 - x) * .0024, d = hyp(u, 1); return [u / d, -1
 
 class Planche extends Play {
   constructor(seed) {
-    super(seed, 8710); this.H = H; this.l = []; this.no = 0; this.held = new Map(); const r = rng(mix(seed, 8711)); this.murs = [MURS[r.int(3)], ...r.shuffle(MURS.slice(3))].map(f => f(r)); this.drops = Array.from({ length: 8 }, (_, i) => ({ t: 3.5 + (i >> 1) * PERIOD + (i % 2) * 6 + r() * 4, k: r.pick([1, 3, 2, 1, 3, 0]), x: r() })); this.turn = 0; this.bell = PERIOD; this.col = 8; this.rung = -9; this.gone = 0; this.vib = -9; this.fill = 0; this.old = []; this.pose = Array.from({ length: 4 }, () => [[50, 100], [28, 90], [72, 90], [38, 78], [62, 78], [50, 88]].map(([x, y]) => [x + (r() - .5) * 8, y + (r() - .5) * 5])); this.servir();
+    super(seed, 8710); this.H = H; this.l = []; this.no = 0; this.held = new Map(); const r = rng(mix(seed, 8711)); this.murs = [MURS[r.int(3)], ...r.shuffle(MURS.slice(3))].map(f => f(r)); this.drops = Array.from({ length: 8 }, (_, i) => ({ t: 3.5 + (i >> 1) * PERIOD + (i % 2) * 6 + r() * 4, k: r.pick(i < 2 ? [1, 2, 2, 1, 1, 0] : [1, 3, 2, 1, 3, 0]), x: r() })); this.turn = 0; this.bell = PERIOD; this.col = 8; this.rung = -9; this.gone = 0; this.vib = -9; this.fill = 0; this.old = []; this.pose = Array.from({ length: 4 }, () => [[50, 100], [28, 90], [72, 90], [38, 78], [62, 78], [50, 88]].map(([x, y]) => [x + (r() - .5) * 8, y + (r() - .5) * 5])); this.servir();
   }
   /** Après chaque cloche, tout le monde repart avec la même table. */
   servir() { const n = this.turn > 1 ? 6 : 5; this.pose[this.turn]?.slice(0, n).forEach(([x, y], i) => this.l.push(this.puck(0, x, y, { born: this.t + i * .05 }))); }
@@ -41,7 +42,7 @@ class Planche extends Play {
   bang(p) { this.l = this.l.filter(o => o !== p); for (const [i, h] of this.held) if (h.p === p) this.held.delete(i); this.add(-4, p.x, p.y); this.boom = { x: p.x, y: p.y, t: this.t }; for (const o of this.l) { const d = hyp(o.x - p.x, o.y - p.y) || 1, f = clamp(1 - d / 60, 0, 1) * 190; o.u += (o.x - p.x) / d * f; o.v += (o.y - p.y) / d * f; } this.ev.push(['sfx', 'boom', { vol: .7 }, 'fall'], ['shake', 14], ['burst', 1, p.x, p.y, 22, 380, 11]); }
   step(dt) {
     const t = this.t += dt; if (this.seul && t > (this.venu ?? 1)) { this.venu = t + .95; this.recv([0, [1, 3, 6][Math.floor(t) % 3], 0]); } this.enter(); while (this.drops.length && t > this.drops[0].t) { const d = this.drops.shift(); this.recv([d.k, 8, FUSE]); if (d.k === 3) this.ev.push(['sfx', 'warn', { vol: .4 }]); } if (this.fill && t > this.fill) { this.fill = 0; if (!this.l.length) for (let i = 0; i < 2; i++) this.recv([0, 8, 0]); }
-    if (t > this.bell) { const n = this.l.filter(p => !p.in); this.rung = t; this.turn++; this.bell += PERIOD; this.held.clear(); this.job = null; if (n.length) this.add(-LEFT * n.length, 50, 74); else this.add(5, 50, 74); this.ev.push(['sfx', 'cloche5', { vol: .6 }, 'heavy'], ...n.map(p => ['burst', p.k === 1 ? 3 : p.c ?? this.col, p.x, p.y, 4, 170, 8])); if (n.length > 5) this.ev.push(['shake', 8]); if (!n.length) this.ev.push(['say', 'Rien ne traîne', 50, 62]); this.l = []; this.wait = []; this.fill = 0; this.servir(); }
+    if (t > this.bell) { const n = this.l.filter(p => !p.in); this.rung = t; this.turn++; this.bell += PERIOD; this.held.clear(); this.job = null; if (n.length) this.add(-LEFT * n.length, 82, 22); else this.add(5, 50, 74); this.ev.push(['sfx', 'cloche5', { vol: .6 }, 'heavy'], ...n.map(p => ['burst', p.k === 1 ? 3 : p.c ?? this.col, p.x, p.y, 4, 170, 8]), ...n.slice(0, 9).map(p => ['say', '−1', p.x, p.y, 1])); if (n.length > 5) this.ev.push(['shake', 8]); if (!n.length) this.ev.push(['say', 'Rien ne traîne', 50, 62]); this.l = []; this.wait = []; this.fill = 0; this.servir(); }
     for (const h of this.held.values()) { const p = h.p, px = p.x, py = p.y, X = clamp(h.x, EDGE + p.r, 100 - EDGE - p.r), Y = clamp(h.y, WALL + 16, BAND + PULL), d = hyp(X - p.x, Y - p.y), m = Math.min(d, 420 * dt); if (d > .01) { p.x += (X - p.x) / d * m; p.y += (Y - p.y) / d * m; } const a = Math.min(1, dt * 18); h.u = lerp(h.u ?? 0, (p.x - px) / dt, a); h.v = lerp(h.v ?? 0, (p.y - py) / dt, a); p.u = p.v = 0; }
     const on = new Set([...this.held.values()].map(h => h.p)), gates = this.gates(), m = this.mur, out = []; for (const p of this.l) {
       if (!on.has(p)) { const s = hyp(p.u, p.v), k = Math.max(0, s - (34 + s * .42) * dt); if (s > 0) { p.u *= k / s; p.v *= k / s; } p.x += p.u * dt; p.y += p.v * dt; }
@@ -78,7 +79,9 @@ class PlancheView extends Stand {
   world(c, s, _, dt) {
     const t = s.t, D = T.dark, me = s.col, wood = D ? '#2B2F38' : '#E4E7EB', rail = D ? '#4A515E' : '#A9B1BD', left = s.bell - t, n = s.l.filter(p => !p.in).length; box(c, 0, 0, 100, H, 0, wood); box(c, 0, 0, 100, WALL, 0, D ? '#22262D' : '#D3D8DF'); box(c, 0, BAND, 100, H - BAND, 0, D ? '#22262D' : '#D3D8DF');
     // Le compte à rebours de la cloche, et ce qu'elle coûterait
-    const near = left < 5, ring = t - s.rung < .8 ? Math.sin((t - s.rung) * 40) * (1 - (t - s.rung) / .8) * .5 : near ? Math.sin(t * 26) * .12 : 0; c.save(); c.translate(11, 8); c.rotate(ring); const bc = near ? COL[1] : D ? '#969DA9' : '#656B76'; c.fillStyle = bc; c.beginPath(); c.moveTo(-5, 4); c.bezierCurveTo(-3.2, 2, -4.4, -5, 0, -5); c.bezierCurveTo(4.4, -5, 3.2, 2, 5, 4); c.fill(); dot(c, 0, 5.4, 1.4, bc); c.restore(); box(c, 20, 5.4, 58, 5, 2.5, D ? '#363B44' : '#BFC6CF'); const k = clamp(left / PERIOD, 0, 1); if (k > .03) box(c, 20, 5.4, 58 * k, 5, 2.5, bc);
+    // Elle n'arrive qu'une fois le premier palet passé, ou après quelques secondes
+    if (s.turn || s.gone || t > 7 || this.demo) s.hb ??= t; const hb = this.demo ? 1 : s.hb === undefined ? 0 : ease.back(clamp((t - s.hb) / .4, 0, 1)); c.save(); c.translate(0, -18 * (1 - hb));
+    const near = left < 5, ring = t - s.rung < .8 ? Math.sin((t - s.rung) * 40) * (1 - (t - s.rung) / .8) * .5 : near ? Math.sin(t * 26) * .12 : 0; c.save(); c.translate(11, 8); c.rotate(ring); const bc = near ? COL[1] : D ? '#969DA9' : '#656B76'; c.fillStyle = bc; c.beginPath(); c.moveTo(-5, 4); c.bezierCurveTo(-3.2, 2, -4.4, -5, 0, -5); c.bezierCurveTo(4.4, -5, 3.2, 2, 5, 4); c.fill(); dot(c, 0, 5.4, 1.4, bc); c.restore(); box(c, 20, 5.4, 49, 5, 2.5, D ? '#363B44' : '#BFC6CF'); const k = clamp(left / PERIOD, 0, 1); if (k > .03) box(c, 20, 5.4, 49 * k, 5, 2.5, bc); if (n) palet(c, { x: 77, y: 7.8, r: 3.6, k: 0 }, t, me); c.restore();
     // Le mur et ses trappes
     const g = s.gates().sort((a, b) => a[0] - b[0]); let x = -2; for (const [gx, w] of [...g, [104, 2]]) { const e = gx - w; if (e > x) { box(c, x, WALL - 2.5 + 1, e - x, 5, 2.5, shade(rail, -.25)); box(c, x, WALL - 2.5, e - x, 5, 2.5, rail); } x = gx + w; } const m = s.mur; for (const [X, Y] of m.pegs ?? []) { dot(c, X, Y + 1, 4, shade(rail, -.25)); dot(c, X, Y, 4, rail); } if (m.bat) { const a = (t - s.since0) * 1.7, u = Math.cos(a) * 17, v = Math.sin(a) * 17; line(c, shade(rail, -.25), 5.6, [50 - u, 67 - v], [50 + u, 67 + v]); line(c, rail, 5.6, [50 - u, 66 - v], [50 + u, 66 + v]); dot(c, 50, 66, 1.5, wood); }
     // L'élastique : il suit le palet qu'on tire, et tremble quand il l'a lâché
@@ -86,9 +89,20 @@ class PlancheView extends Stand {
     for (const { p } of L0) { const f = s.pull(p); if (f < .1) continue; const [a, b] = elan(p.x), far = 24 + f * 58; for (let i = 1; i < 9; i++) { const d = p.r + 3 + i * far / 9; c.globalAlpha = 1 - i / 11; dot(c, p.x + a * d, p.y + b * d, 1.05, T.ink); } c.globalAlpha = 1; }
     if (s.boom && t - s.boom.t < .35) { const q = (t - s.boom.t) / .35; c.globalAlpha = .5 * (1 - q); dot(c, s.boom.x, s.boom.y, 24 * ease.out(q), COL[1]); c.globalAlpha = 1; }
     for (const p of [...s.l].sort((a, b) => a.y - b.y)) { const b = ease.back(clamp((t - p.born) / .22, 0, 1)), h = [...s.held.values()].some(e => e.p === p); if (hyp(p.u, p.v) > 110) { c.globalAlpha = .22; line(c, COL[p.k === 1 ? 3 : p.c ?? me], p.r * 1.3, [p.x - p.u * .045, p.y - p.v * .045], [p.x, p.y]); c.globalAlpha = 1; } palet(c, p, t, me, b * (h ? 1.08 : 1)); }
-    if (this.demo && n) text(c, '−' + n * LEFT, 89, 8.2, 8, near ? COL[1] : T.sub, { w: 800 });
+    if (this.demo && n) text(c, '−' + n * LEFT, 90, 8.2, 8, near ? COL[1] : T.sub, { w: 800 });
   }
-  after(c, t) { const s = this.s, g = this.g, n = s.l.filter(p => !p.in).length, near = s.bell - s.t < 5, q = this.px(89.5, 8.3); text(c, n ? '−' + n * LEFT : '+5', q.x, q.y, Math.min(26, 8 * this.u), near && n ? COL[1] : n ? T.ink : COL[5], { w: 800 }); if (g.live() && t < 8 && !s.gone) { const a = this.px(50, BAND + 13); if (!s.held.size) text(c, 'Tire un palet ici, et lâche', a.x, a.y, Math.min(18, 5 * this.u), T.ink, { w: 700 }); } }
+  after(c, t) {
+    const s = this.s, g = this.g, u = this.u, l = s.l.filter(p => !p.in), n = l.length, near = s.bell - s.t < 5, q = this.px(90, 8.3); if (s.hb !== undefined && s.t > s.hb + .25) text(c, n ? '−' + n * LEFT : '+5', q.x, q.y, Math.min(26, 8 * u) * (near && n ? 1 + Math.abs(Math.sin(t * 6)) * .12 : 1), near && n ? COL[1] : n ? T.ink : COL[5], { w: 800 });
+    // Quand la cloche va sonner, chaque palet montre ce qu'il va coûter
+    if (near) for (const p of l) { const a = this.px(p.x + p.r * .8, p.y - p.r * .8), z = 2.9 * u * ease.back(clamp((5 - s.bell + s.t) / .3, 0, 1)); dot(c, a.x, a.y, z, COL[1]); text(c, '−1', a.x, a.y + .5, z * 1.15, '#fff', { w: 800 }); }
+    if (g.live() && t < 14 && !s.gone && !s.held.size && l.length) this.montre(c, s, t - .5, l);
+  }
+  /** Le geste, montré par un doigt : il prend un palet, le tire sous l'élastique, le lâche, et le palet file par la trappe. */
+  montre(c, s, t, l) {
+    if (t < 0) return; const u = t % 2.6, p = l.reduce((a, b) => b.y > a.y ? b : a), [gx] = s.gates()[0], x = clamp((gx - 12.6) / .748, 12, 88), y = BAND + 12, e = ease.io(clamp((u - .25) / .8, 0, 1)), f = clamp((u - 1.35) / .45, 0, 1), [a, b] = elan(x), k = this.u; let X = lerp(p.x, x, e), Y = lerp(p.y, y, e); const fx = X, fy = Y; if (f) { const d = f * (y - WALL + 12); X = x + a * d; Y = y + b * d; }
+    c.save(); c.globalAlpha = u > 1.8 ? 0 : .5; c.translate(this.F.x, this.F.y); c.scale(k, k); if (e > .5 && !f) line(c, COL[s.col], 1.7, [2, BAND], [X, Y + 5], [98, BAND]); if (e >= 1) for (let i = 1; i < 12; i++) { const d = i * (y - WALL + 4) / 12; dot(c, x + a * d, y + b * d, 1, T.ink); } palet(c, { x: X, y: Y, r: 5.4, k: 0 }, 0, s.col); c.restore();
+    if (u < 1.75) { const q = this.px(fx + 2, fy + 3); doigt(c, q.x, q.y, t, 4.4 * k, u > .12 && u < 1.35 ? 1 : 0); } const q = this.px(50, BAND + 21.5); text(c, u < 1.3 ? 'Tire' : 'Lâche', q.x, q.y, Math.min(20, 5.4 * k), T.ink, { w: 800 });
+  }
   /** Ce qui part garde ma couleur, et vole depuis la trappe. */
   ev(e) { if (e[0] !== 'pose') return; }
   feel(e) { if (e[0] !== 'send') return super.feel(e); const g = this.g, id = g.foe(); if (id === null) return; g.to(id, { a: e[1] }); const p = this.px(this.s.gates()[0][0], 14), q = g.foeAt(id); g.fx.fly(p.x, p.y, q.x, q.y, e[1][0] === 1 ? 3 : SLOT[g.id], e[1][0] === 2 ? 3 : 1, 22); }

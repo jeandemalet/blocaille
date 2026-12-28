@@ -4,6 +4,7 @@ import { rng, mix, clamp, lerp } from '../core/util.js';
 import { chord } from '../core/audio.js';
 import { q as Q, p as P, l as L } from '../core/art.js';
 import { box } from '../core/mini.js';
+import { aide, doigt } from './aide.js';
 import { hero } from '../core/ring.js';
 import { PAL, fine } from './arena.js';
 import { programme, full, soon, chip } from './tumulte.js';
@@ -90,7 +91,7 @@ class Pestle {
     const { g, s } = this, A = g.area, x = g.W / 2, Y = A.y + A.h - (g.land ? 14 : 26); for (const [id, X, , d, o] of this.marks) { const p = this.sc.spot(X + .36, UP + o.y + .24, .6); if (g.plays) text(c, d > 0 ? '+' + d : String(d), p.x, p.y, 14, g.color(id), { w: 800, al: 'left' }); else text(c, g.name(id), p.x, p.y, 12, g.color(id), { w: 700, al: 'left', max: g.W - p.x - 4 }); }
     if (s.fast > s.t && g.plays) for (const d of [-1, 1]) { const X = x + d * Math.min(118, g.W * .31), Y0 = A.y + A.h * .5; c.strokeStyle = COL[1]; c.lineWidth = 5; c.lineCap = 'round'; const q = this.now / 90 % 6.283; c.beginPath(); c.arc(X, Y0, 15, q, q + 4.2); c.stroke(); }
     const y = A.y + 10; let busy = false; for (const [e, a, z] of s.plan) { const [w, col] = EVENTS[e]; soon(c, g, w, a - t, y, col); if (t > a && t < z && g.live()) { chip(c, g, w, clamp((z - t) / (z - a), 0, 1), y, col); busy = true; if (this.said2 !== e) { this.said2 = e; g.sfx('boom', { vol: .5, rate: .7 }); g.buzz('click'); } } else if (a - t < 3.6 && a > t) busy = true; } if (!busy) { soon(c, g, 'Points doubles', s.dbl - t, y); if (t > s.dbl && g.live()) chip(c, g, 'Points doubles', clamp((g.secs - t) / (g.secs - s.dbl), 0, 1), y, 3); }
-    if (!g.plays) return; const u = s.burn ? s.burn / BURN : s.heat; box(c, x - 60, Y, 120, 8, 4, T.line); if (u > .02) box(c, x - 60, Y, Math.max(8, 120 * u), 8, 4, s.burn ? COL[1] : COL[7]); if (t > .2 && t < 7 && s.k < 6 && !s.hold) text(c, 'Garde le doigt posé', x, Y - 20, 17, T.ink, { w: 700, max: g.W - 24 });
+    if (!g.plays) return; const u = s.burn ? s.burn / BURN : s.heat; box(c, x - 60, Y, 120, 8, 4, T.line); if (u > .02) box(c, x - 60, Y, Math.max(8, 120 * u), 8, 4, s.burn ? COL[1] : COL[7]); if (t > .2 && t < 7 && s.k < 6 && !s.hold) { aide(c, 'Garde le doigt posé', x, Y - 26); doigt(c, x, Y - 76, t, 20, t % 2.2 < 1.7 ? 1 : 0); }
   }
 }
 { let v = null, was = 1e9; pilon.demo = [7, (c, t) => { const none = () => { }; if (t < was) { v?.close(); v = new Pestle({ id: 1, ids: [1], others: [], outs: [], seed: 12, plays: false, W: 100, H: 100, area: { x: 0, y: 0, w: 100, h: 100 }, live: () => true, sfx: none, note: none, buzz: none, gain: none, cast: none, fx: new Proxy({}, { get: () => none }) }); v.demo = true; while (v.s.t < 2) { v.s.hold = v.s.wise(); v.s.step(DT); } v.s.ev.length = 0; v.e = v.s.k; } const dt = clamp(t - was, 0, .1); was = t; v.q = c.getTransform().a; v.draw(c, dt || .016, t + 2); }]; }

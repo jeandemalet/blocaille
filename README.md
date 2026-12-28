@@ -1,6 +1,6 @@
 # Blocaille
 
-349 petits jeux à jouer à plusieurs, côte à côte, chacun sur son téléphone. Une manche dure une minute environ. De 1 à 6 joueurs, et des robots pour compléter.
+356 petits jeux à jouer à plusieurs, côte à côte, chacun sur son téléphone. Une manche dure une minute environ. De 1 à 6 joueurs, et des robots pour compléter.
 
 ![Le salon, Serpents, Territoire et Trou noir](docs/apercu.png)
 
@@ -25,7 +25,7 @@ Apple n'ouvre pas le Bluetooth aux jeux du web : un iPhone passe donc toujours p
 ## Les jeux
 
 <details>
-<summary><b>Arènes</b>, 51 jeux. Tout le monde sur le même terrain.</summary>
+<summary><b>Arènes</b>, 54 jeux. Tout le monde sur le même terrain.</summary>
 
 | Jeu | Règle |
 | --- | --- |
@@ -80,6 +80,9 @@ Apple n'ouvre pas le Bluetooth aux jeux du web : un iPhone passe donc toujours p
 | Traînées | Glisse pour tourner. Évite les murs et les traces, et tiens plus longtemps que les autres. |
 | Racines | Tire une racine de ton bulbe vers un autre : elle nourrit les tiens et vide les autres. |
 | Le château gonflable | Saute, puis fais la bombe : la vague envoie les autres en l'air. |
+| La pièce montée | Empile des gâteaux sur ta tête, sans pencher, et porte-les à une table. |
+| La grosse bulle | Reste appuyé pour gonfler ta bulle, lâche pour gober tout ce qu'elle touche. |
+| La scie | Reste appuyé pour scier le plancher : le morceau qui se détache tombe, et tout ce qu'il porte est à toi. |
 
 </details>
 
@@ -114,7 +117,7 @@ Apple n'ouvre pas le Bluetooth aux jeux du web : un iPhone passe donc toujours p
 </details>
 
 <details>
-<summary><b>Courses</b>, 30 jeux. On avance, on évite, et ça va de plus en plus vite.</summary>
+<summary><b>Courses</b>, 32 jeux. On avance, on évite, et ça va de plus en plus vite.</summary>
 
 | Jeu | Règle |
 | --- | --- |
@@ -131,6 +134,8 @@ Apple n'ouvre pas le Bluetooth aux jeux du web : un iPhone passe donc toujours p
 | Raccourci | Ramasse des planches, puis coupe par l'eau : elles se posent sous tes pieds. |
 | Copeaux | Appuie pour raboter, lâche pour lancer ton copeau sur les caisses. |
 | Cabrioles | Touche pour faire sauter le couteau. Tranche tout, sauf le métal. |
+| Les urgences | Appuie des deux pouces pour pousser le lit. Lâche d'un côté pour tourner de ce côté. |
+| Le ressort | Glisse vers une marche pour étirer ton ressort, lâche : il bascule dessus. |
 | Dérapages | Appuie pour t'accrocher au poteau, relâche quand la route est droite. À gauche ou à droite : ta file. |
 | Échasses | Glisse pour ramasser des cubes. Chaque mur en garde : garde-en toujours un. |
 | Pattes | Dessine des pattes à ton bloc. Elles tournent, il avance. Arrive le premier. |
@@ -152,7 +157,7 @@ Apple n'ouvre pas le Bluetooth aux jeux du web : un iPhone passe donc toujours p
 </details>
 
 <details>
-<summary><b>Blocs</b>, 21 jeux. Des pièces à poser, à glisser, à casser. Chacun voit la grille des autres.</summary>
+<summary><b>Blocs</b>, 23 jeux. Des pièces à poser, à glisser, à casser. Chacun voit la grille des autres.</summary>
 
 | Jeu | Règle |
 | --- | --- |
@@ -177,6 +182,8 @@ Apple n'ouvre pas le Bluetooth aux jeux du web : un iPhone passe donc toujours p
 | La valise | Attrape les affaires avant les autres, range-les, et boucle ta valise avant le départ. |
 | Tourneboule | Lâche un bloc, ou tourne toute la boîte. Quatre pareils qui se touchent s'en vont. |
 | Silhouette | Remplis la forme avec les pièces. Le plus rapide prend le plus. |
+| La petite planète | Tourne autour de la planète et lâche ta bille : deux pareilles n'en font qu'une. |
+| L'enfilade | Relie du doigt des nombres égaux ou doubles : ils fondent en un seul. |
 
 </details>
 
@@ -362,7 +369,7 @@ Apple n'ouvre pas le Bluetooth aux jeux du web : un iPhone passe donc toujours p
 | Dernière carte | Même couleur ou même signe. Vide ta main avant les autres. |
 | Menteur | Annonce combien de dés montrent un chiffre, sur toute la table. Ou crie au menteur. |
 | Le croco | Saute de dent en dent, et arrête-toi avant qu'il morde. |
-| Le crâne | Parie combien de fleurs tu sais retourner, sans tomber sur un crâne. |
+| Le crâne | Cache des cartes, puis parie combien de fleurs tu sais retourner sans tomber sur un crâne. |
 | Les escargots | Mise sur le gagnant. Plus tu mises tôt, plus ça rapporte. |
 | Petit bac | Une lettre, trois thèmes. Trouve un mot pour chacun, puis contestez ceux des autres. |
 | La sixième | Chacun pose une carte en secret. Celui qui pose la sixième d'une rangée la ramasse. |

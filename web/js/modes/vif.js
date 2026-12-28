@@ -96,7 +96,7 @@ export const intrus = vif({
 
 /* ---------- La paire ---------- */
 const card = (c, x, y, w, h, e, col, k = 1) => { if (k <= 0) return; const [s, hue, n] = e, W = w * k, H = h * k; box(c, x - W / 2, y - H / 2, W, H, 3, col ?? T.panel); const r = Math.min(w * (n > 2 ? .128 : .18), h * .3) * k, gap = n > 2 ? 2.35 : 2.3; for (let i = 0; i < n; i++) sign(c, s, x + (i - (n - 1) / 2) * r * gap, y, r, hue); };
-const board = v => v.S.w > v.S.h ? [4, 3] : [3, 4], cellAt = (v, i) => { const [C, R] = board(v), w = v.S.w / C, h = v.S.h / R; return [(i % C + .5) * w, ((i / C | 0) + .5) * h, w - 3, h - 3]; };
+const board = v => v.S.w > v.S.h ? [4, 3] : [3, 4], cellAt = (v, i) => { const [C, R] = board(v), [X, Y, W, H] = v.G.cadre?.(v) ?? [0, 0, v.S.w, v.S.h], w = W / C, h = H / R; return [X + (i % C + .5) * w, Y + ((i / C | 0) + .5) * h, w - 3, h - 3]; };
 const cards = (r, k, need) => { const S = r.shuffle([...Array(SIGNS).keys()]).slice(0, 3), H = r.shuffle([...HUES]).slice(0, 3), all = r.shuffle([...Array(27).keys()]).map(i => [S[i % 3], H[(i / 3 | 0) % 3], 1 + (i / 9 | 0), i]); return { all }; };
 const table = { size: lie => lie ? [150, 88] : [100, 128], play(c, q, t, v) { q.l.forEach((e, i) => { const [x, y, w, h] = cellAt(v, i), on = v.pick.includes(i), ok = v.end && v.end.by !== null && v.end.a.includes(i), no = bad(v) && v.no.a.includes(i), k = ease.back(k01(t, i * .025, .24 + i * .025)); if (on || ok) box(c, x - w / 2 - 1.5, y - h / 2 - 1.5, w + 3, h + 3, 4, ok ? won(v) : T.ink); card(c, x, y, w, h, e, null, k); if (no) nope(c, x + w / 2 - 2, y - h / 2 + 2, 3.6); }); }, hit(q, x, y, v) { const i = q.l.findIndex((_, i) => { const [X, Y, w, h] = cellAt(v, i); return Math.abs(X - x) < w / 2 + 1.5 && Math.abs(Y - y) < h / 2 + 1.5; }); return i < 0 ? null : v.add(i, this.take); }, where: (q, a, v) => cellAt(v, a.at(-1)) };
 export const paires = vif({
@@ -108,12 +108,28 @@ export const paires = vif({
 });
 const isSet = (a, b, c) => [0, 1, 2].every(i => { const x = a[i] === b[i], y = b[i] === c[i], z = a[i] === c[i]; return x && y || !x && !y && !z; });
 const oneSet = l => { for (let i = 0; i < l.length; i++) for (let j = i + 1; j < l.length; j++) for (let k = j + 1; k < l.length; k++) if (isSet(l[i], l[j], l[k])) return [i, j, k]; return null; };
+/** Un témoin : la forme, la couleur ou le nombre de trois cartes, côte à côte. ok : vrai, une coche ; faux, une croix ; rien sinon. flou : la troisième case attend ce nombre-là. */
+const temoin = (c, i, x, y, w, h, l, ok, flou) => {
+  const q = Math.min(w / 3.5, h * .62), Y = y + h / 2; box(c, x, y, w, h, Math.min(w, h) * .2, T.panel); if (ok !== undefined) { c.strokeStyle = ok ? '#8DB52B' : COL[1]; c.lineWidth = 1.6; c.beginPath(); c.roundRect(x + .8, y + .8, w - 1.6, h - 1.6, Math.min(w, h) * .2); c.stroke(); }
+  for (let j = 0; j < 3; j++) { const X = x + w / 2 + (j - 1) * w * .285, v = l[j], a = c.globalAlpha; if (v === undefined) { dot(c, X, Y, q * .16, T.line); continue; } if (j === 2 && flou !== undefined) c.globalAlpha = a * flou; if (v === '=' || v === '≠') text(c, v, X, Y + q * .05, q * .95, T.sub, { w: 800 }); else if (!i) sign(c, v, X, Y, q * .4, T.ink); else if (i === 1) dot(c, X, Y, q * .4, COL[v]); else text(c, String(v), X, Y + q * .06, q * 1.05, T.ink, { w: 800 }); c.globalAlpha = a; }
+  if (ok === undefined) return; const r = Math.min(w, h) * .19, X = x + w - r * .8, Z = y + h - r * .5; if (!ok) return nope(c, X, Z, r); dot(c, X, Z, r, '#8DB52B'); line(c, '#fff', r * .32, [X - r * .42, Z + r * .02], [X - r * .1, Z + r * .36], [X + r * .45, Z - r * .32]);
+};
+const pareil = l => l[0] === l[1] && l[1] === l[2] || new Set(l).size === 3;
+/** Les trois témoins de l'accord. Sans carte choisie, les deux premières fois, ils montrent la règle : trois pareils, trois différents, et le raté. */
+const temoins = (c, q, t, v) => {
+  const lie = v.S.w > v.S.h, fin = v.end && v.end.by !== null ? v.end.a : bad(v) ? v.no.a : null, L = (fin ?? v.pick).map(i => q.l[i]); for (let i = 0; i < 3; i++) {
+    const at = lie ? [0, i * 30, 40, 27] : [i * 34, 0, 32, 19], all = [...new Set(q.l.map(e => e[i]))]; let l = L.map(e => e[i]), ok, flou;
+    if (fin) ok = pareil(l); else if (!l.length && v.k < 2) { const p = Math.floor(t / 1.7) % 3; l = [[0, 0, 0], [0, 1, 2], [0, 0, 1]][p].map(j => all[j]); ok = p < 2; } else if (l.length === 2) { const eq = l[0] === l[1]; if (v.k < 3) { l.push(eq ? l[0] : all.find(e => !l.includes(e)) ?? '?'); flou = .45 + .2 * Math.sin(t * 7); } else l.push(eq ? '=' : '≠'); }
+    temoin(c, i, ...at, l, ok, flou);
+  }
+};
 export const accord = vif({
-  ...table, take: 3, cat: 'tests', id: 'accord', name: 'L\'accord', rule: 'Trois cartes où forme, couleur et nombre sont tous pareils ou tous différents.', max: 40, secs: 100,
-  how: 'Prends trois cartes. Pour la forme, la couleur et le nombre, il faut que ce soit chaque fois trois fois pareil, ou trois fois différent. Deux pareils et un différent : raté.',
+  ...table, size: lie => lie ? [194, 88] : [100, 152], cadre: v => v.S.w > v.S.h ? [44, 0, 150, 88] : [0, 24, 100, 128], play(c, q, t, v) { table.play.call(this, c, q, t, v); temoins(c, q, t, v); }, take: 3, cat: 'tests', id: 'accord', name: 'L\'accord', rule: 'Trois cartes où forme, couleur et nombre sont tous pareils ou tous différents.', max: 40, secs: 100,
+  how: 'Prends trois cartes. Pour la forme, la couleur et le nombre, il faut que ce soit chaque fois trois fois pareil, ou trois fois différent. Deux pareils et un différent : raté. Les trois témoins le disent, et aux trois premières questions ils montrent la carte qui manque.',
   art: Q(1, 6, 6.6, 'R', 1.4) + Q(8.7, 6, 6.6, 'B', 1.4) + Q(16.4, 6, 6.6, 'Y', 1.4) + L('M4 18.500H20', 'K', 2.6),
-  make(r, k) { for (; ;) { const l = cards(r, k).all.slice(0, 12); if (oneSet(l)) return { l }; } }, title: () => 'Trois cartes qui s\'accordent', good: (q, a) => Array.isArray(a) && a.length === 3 && new Set(a).size === 3 && a.every(i => q.l[i]) && isSet(...a.map(i => q.l[i])), solve: q => oneSet(q.l), slow: 24, fast: 8,
-  demo: [3.8, (c, t) => { const l = [[1, 1, 1], [3, 2, 2], [1, 2, 3], [1, 2, 2], [5, 3, 2], [1, 3, 3]], S = [0, 3, 5]; l.forEach((e, i) => { const x = 18 + i % 3 * 32, y = 32 + (i / 3 | 0) * 37, j = S.indexOf(i); if (j >= 0 && t > .8 + j * .6) box(c, x - 15.5, y - 17, 31, 34, 4, t > 2.2 ? COL[2] : T.ink); box(c, x - 13.5, y - 15, 27, 30, 3, T.cell); for (let j = 0; j < e[2]; j++) sign(c, e[0], x + (j - (e[2] - 1) / 2) * 8.4, y, 3.7, e[1]); }); }],
+  make(r, k) { for (; ;) { const l = cards(r, k).all.slice(0, 12); if (oneSet(l)) return { l }; } }, title: () => 'Trouve trois cartes', good: (q, a) => Array.isArray(a) && a.length === 3 && new Set(a).size === 3 && a.every(i => q.l[i]) && isSet(...a.map(i => q.l[i])), solve: q => oneSet(q.l), slow: 24, fast: 8,
+  demo: [5.4, (c, t) => { const l = [[1, 1, 1], [3, 2, 2], [1, 2, 3], [1, 2, 2], [5, 3, 2], [1, 3, 3]], S = [0, 3, 5]; l.forEach((e, i) => { const x = 18 + i % 3 * 32, y = 17 + (i / 3 | 0) * 31, j = S.indexOf(i); if (j >= 0 && t > .5 + j * .6) box(c, x - 15.5, y - 14.5, 31, 29, 4, t > 3.6 ? COL[2] : T.ink); box(c, x - 13.5, y - 12.5, 27, 25, 3, T.cell); for (let j = 0; j < e[2]; j++) sign(c, e[0], x + (j - (e[2] - 1) / 2) * 8.4, y, 3.7, e[1]); });
+    for (let i = 0; i < 3; i++) temoin(c, i, 2 + i * 32.5, 70, 31, 20, S.map(j => l[j][i]).slice(0, clamp(Math.floor((t - .5) / .6) + 1, 0, 3)), t > 2.4 + i * .4 ? true : undefined); }],
 });
 
 /* ---------- L'unique ---------- */

@@ -19,8 +19,8 @@ with sync_playwright() as p:
     A = phone('Ada'); ok('prénom tapé', A.locator('.me').inner_text().strip() == 'Ada')
     # Accueil : thème, vibrations, son
     for want in ('light', 'dark', 'auto'): A.locator('.foot .ico').nth(0).tap(); A.wait_for_timeout(150); ok('thème ' + want, A.evaluate("JSON.parse(localStorage['blocaille.theme'])") == want)
-    for i, k in ((1, 'vib'), (2, 'sound')):
-        for v in (False, True): A.locator('.foot .ico').nth(i).tap(); A.wait_for_timeout(120); ok(f'{k} {v}', A.evaluate(f"JSON.parse(localStorage['blocaille.{k}'])") == v)
+    for i, k in (('Vibrations', 'vib'), ('Sons', 'sound')):
+        for v in (False, True): A.locator('.foot').get_by_label(i, exact=True).tap(); A.wait_for_timeout(120); ok(f'{k} {v}', A.evaluate(f"JSON.parse(localStorage['blocaille.{k}'])") == v)
     # Les jeux expliqués, puis l'essai d'un jeu depuis l'accueil
     A.locator('.more').tap(); A.wait_for_timeout(1200); ok('défile jusqu\'aux jeux', A.evaluate("document.querySelector('.home').scrollTop") > 300); shot(A, 'jeux')
     A.locator('#j-memoire').scroll_into_view_if_needed(); A.locator('#j-memoire').tap(); A.wait_for_function("app.screen==='game'"); ok('essai lancé depuis l\'accueil', A.evaluate("app.game.mode.id") == 'memoire'); A.wait_for_timeout(5200)
@@ -30,7 +30,7 @@ with sync_playwright() as p:
     A.get_by_text('Créer une partie').tap(); A.wait_for_selector('.invite'); code = A.locator('.invite .big').inner_text().strip(); ok('code affiché ' + code, len(code) == 4); shot(A, 'invite'); A.get_by_text('Fermer', exact=True).tap()
     B = phone('Bob'); B.get_by_text('Entrer un code').tap(); B.wait_for_timeout(450); B.keyboard.type(code.lower()); B.wait_for_function("app.screen==='lobby'", timeout=25000); ok('rejoint en tapant le code'); A.wait_for_timeout(700); ok('Bob visible chez Ada', A.locator('.chip', has_text='Bob').count() == 1); shot(B, 'salon-invite')
     B.get_by_role('button', name='Bluff', exact=True).tap(); A.wait_for_timeout(500); ok('proposition visible', A.get_by_role('button', name='Bluff', exact=True).locator('em u').count() == 1)
-    B.locator('.chip', has_text='Bob').tap(); B.wait_for_timeout(450); B.keyboard.type('Bobby'); B.get_by_text('Valider').tap(); A.wait_for_timeout(500); ok('pseudo de l\'invité changé partout', A.locator('.chip', has_text='Bobby').count() == 1)
+    B.locator('.chip', has_text='Bob').tap(); B.wait_for_timeout(450); B.keyboard.type('Bobby'); B.get_by_role('button', name='Valider', exact=True).tap(); A.wait_for_timeout(500); ok('pseudo de l\'invité changé partout', A.locator('.chip', has_text='Bobby').count() == 1)
     A.locator('.chip.add').tap(); A.wait_for_timeout(300); A.locator('.chip', has_text='Normal').tap(); A.get_by_text('Fort', exact=True).tap(); A.wait_for_timeout(300); A.locator('.veil').tap(position={'x': 190, 'y': 40}); A.wait_for_timeout(300); ok('robot fort', A.locator('.chip', has_text='Fort').count() == 1)
     A.locator('.tile', has_text='Dix pile').tap(); A.wait_for_timeout(200); A.locator('.kinds button', has_text='Balance').tap(); A.wait_for_timeout(300); ok('variante choisie, vue par l\'invité', 'lourd' in B.locator('.rule').inner_text())
     A.get_by_role('button', name='Jouer', exact=True).tap(); [g.wait_for_function("app.screen==='game'") for g in (A, B)]; A.wait_for_timeout(5200)
