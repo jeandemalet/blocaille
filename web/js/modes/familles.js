@@ -1,4 +1,4 @@
-// Les familles : seize mots, quatre familles de quatre. Un mot peut avoir l'air d'aller dans deux familles : une seule répartition marche.
+// Les familles : seize mots, quatre familles de quatre. Un mot peut avoir l'air d'aller dans deux familles : une seule répartition marche. Chaque grille a sa règle : un mot doré, des mots cachés, une famille demandée, ou un sans-faute.
 import { Play, Stand, stand, booth, clamp, T, COL, text, box } from '../core/stand.js';
 import { lerp, ease } from '../core/util.js';
 import { q as Q } from '../core/art.js';
@@ -37,26 +37,32 @@ export const grid = (r, n, used = []) => {
     return { fam: L, words: r.shuffle(out.flatMap((l, f) => l.map(w => ({ w, f })))) };
   } return null;
 };
-const H = 142, TOP = 3, ROW = 34, TONE = [2, 3, 5, 7, 6, 4];
+const H = 150, TOP = 11.500, ROW = 34, LAST = 28, KINDS = ['or', 'cache', 'titre', 'faute'], SAY = { or: 'Un mot doré : sa famille vaut six', cache: 'Six mots cachés : touche pour voir', faute: 'Sans une erreur : six de plus' }, TONE = [2, 3, 5, 7, 6, 4];
 
 class Play4 extends Play {
-  constructor(seed) { super(seed, 6060); this.H = H; this.n = -1; this.used = []; this.next(); this.wait = 1.5; }
-  next() { this.n++; const G = grid(this.r, this.n ? Math.min(3, 1 + (this.n >> 1)) : 0, this.used) ?? grid(this.r, 0); this.used = [...G.fam, ...this.used].slice(0, 16); this.fam = G.fam; this.tiles = G.words.map((e, i) => ({ ...e, i, on: false, x: 50, y: 170, gone: false })); this.won = []; this.born = this.t; this.fail = 0; this.pause = 0; this.lay(); this.tone = this.r.shuffle([...TONE]); }
+  constructor(seed) { super(seed, 6060); this.H = H; this.n = -1; this.used = []; this.bag = []; this.next(); this.wait = 1.5; }
+  next() { this.n++; const G = grid(this.r, this.n ? Math.min(3, 1 + (this.n >> 1)) : 0, this.used) ?? grid(this.r, 0); this.used = [...G.fam, ...this.used].slice(0, 16); this.fam = G.fam; this.tiles = G.words.map((e, i) => ({ ...e, i, on: false, x: 50, y: 170, gone: false })); this.won = []; this.born = this.t; this.fail = 0; this.pause = 0; this.lay(); this.tone = this.r.shuffle([...TONE]);
+    if (!this.bag.length) this.bag = this.r.shuffle([...KINDS]); this.kind = this.n ? this.bag.pop() : ''; const l = this.r.shuffle([...this.tiles]); if (this.kind === 'or') l[0].gold = true; if (this.kind === 'cache') for (const e of l.slice(0, 6)) e.veil = true; this.ask = this.kind === 'titre' ? this.r.int(4) : -1;
+  }
+  /** Les dernières secondes : tout compte double. */
+  get twice() { return this.t > 120 - LAST ? 2 : 1; }
+  /** Un rival a fini sa grille : quatre de nos mots se cachent, et tout se mélange. */
+  recv() { if (this.full) return; const l = this.tiles.filter(e => !e.gone); for (const e of l) e.on = false; this.pause = 0; const k = this.rb.shuffle([...l]); for (const e of k.slice(0, 4)) { e.veil = true; e.flip = this.t; } this.tiles = [...this.tiles.filter(e => e.gone), ...this.rb.shuffle(l)]; this.lay(); this.todo = null; this.ev.push(['say', 'Mélangé', 50, 60]); }
   /** Les tuiles restantes se rangent sous les familles trouvées. */
   lay() { this.tiles.filter(e => !e.gone).forEach((e, i) => { e.tx = 2 + i % 4 * 24; e.ty = TOP + (this.won.length + (i >> 2)) * ROW; }); }
   down(x, y) { if (this.pause) return; const e = this.tiles.find(e => !e.gone && x > e.tx - .5 && x < e.tx + 24.5 && y > e.ty - 1 && y < e.ty + ROW); if (e) this.tap(e); }
   tap(e) {
-    if (this.pause || e.gone) return; const s = this.tiles.filter(q => q.on); if (!e.on && s.length > 3) return; e.on = !e.on; e.hop = this.t; this.ev.push(['sfx', e.on ? 'pick' : 'tap', { vol: .5 }, 'tick']); if (e.on && s.length === 3) { this.pause = this.t + .38; }
+    if (this.pause || e.gone) return; if (e.veil) { e.veil = false; e.flip = this.t; this.ev.push(['sfx', 'pop', { vol: .5 }, 'tick']); return; } const s = this.tiles.filter(q => q.on); if (!e.on && s.length > 3) return; e.on = !e.on; e.hop = this.t; this.ev.push(['sfx', e.on ? 'pick' : 'tap', { vol: .5 }, 'tick']); if (e.on && s.length === 3) { this.pause = this.t + .38; }
   }
   judge() {
     const s = this.tiles.filter(q => q.on); this.pause = 0; const n = this.fam.map((_, f) => s.filter(q => q.f === f).length), f = n.indexOf(4);
-    if (f >= 0) { for (const q of s) { q.gone = true; q.on = false; } this.won.push({ f, at: this.t, w: s.map(q => q.w) }); const y = TOP + (this.won.length - .5) * ROW; this.combo++; this.add(3); this.ev.push(['note', 2 + this.won.length * 2, .9], ['burst', this.tone[f], 50, y, 14, 300, 9], ['sfx', 'done', { vol: .5 }, 'heavy']); this.lay(); if (this.won.length === 4) { this.add(3, 50, 71); this.full = this.t + 1.5; this.ev.push(['sfx', 'win', { vol: .6 }]); } return; }
+    if (f >= 0) { for (const q of s) { q.gone = true; q.on = false; } this.won.push({ f, at: this.t, w: s.map(q => q.w) }); const y = TOP + (this.won.length - .5) * ROW; this.combo++; const x = this.twice, first = this.ask === f && this.won.length === 1, v = (s.some(q => q.gold) || first ? 6 : 3) * x; this.add(v, 50, y - 8); if (first || v > 3 * x) this.ev.push(['say', first ? 'La bonne en premier' : 'Dorée', 50, y + 8]); this.ev.push(['note', 2 + this.won.length * 2, .9], ['burst', this.tone[f], 50, y, 14, 300, 9], ['sfx', 'done', { vol: .5 }, 'heavy']); this.lay(); if (this.won.length === 4) { this.add((this.kind === 'faute' && !this.fail ? 9 : 3) * x, 50, 71); this.ev.push(['send', 1]); this.full = this.t + 1.5; this.ev.push(['sfx', 'win', { vol: .6 }]); } return; }
     for (const q of s) { q.on = false; q.bad = this.t; } this.fail++; this.combo = 0; this.add(-1, 50, 70); this.ev.push(['sfx', 'bad', { vol: .5 }, 'fall'], ['shake', 6]); if (Math.max(...n) === 3) this.near = this.t;
   }
   step(dt) { this.t += dt; for (const e of this.tiles) { const k = 1 - Math.exp(-dt * 14); e.x += (e.tx - e.x) * k; e.y += (e.ty - e.y) * k; } if (this.pause && this.t > this.pause) this.judge(); if (this.full && this.t > this.full) { this.full = 0; this.next(); this.ev.push(['sfx', 'swish', { vol: .6 }]); } }
   auto() {
     if (this.pause || this.full || this.t < this.wait) return; if (!this.todo?.length) { const f = this.fam.map((_, f) => f).filter(f => !this.won.some(w => w.f === f)); if (!f.length) return; const k = this.rb.pick(f), l = this.tiles.filter(e => !e.gone && e.f === k); if (this.rb() < lerp(.42, .1, this.lv) && f.length > 1) { const o = this.tiles.filter(e => !e.gone && e.f !== k); l[3] = this.rb.pick(o); } for (const e of this.tiles) if (e.on) this.tap(e); this.todo = l; }
-    const e = this.todo.shift(); if (!e.on) this.tap(e); this.wait = this.t + (this.todo.length ? .3 + this.rb() * .3 : lerp(13, 5, this.lv) * (.6 + this.rb() * .8) * (this.won.length > 1 ? .55 : 1)); if (this.quick) this.wait = this.t + (this.todo.length ? .3 : .9);
+    const e = this.todo.shift(); if (e.veil) { this.tap(e); this.todo.unshift(e); this.wait = this.t + .3; return; } if (!e.on) this.tap(e); this.wait = this.t + (this.todo.length ? .3 + this.rb() * .3 : lerp(13, 5, this.lv) * (.6 + this.rb() * .8) * (this.won.length > 1 ? .55 : 1)); if (this.quick) this.wait = this.t + (this.todo.length ? .3 : .9);
   }
   look() { const o = []; this.won.forEach((w, i) => { for (let j = 0; j < 4; j++) o.push(14 + j * 24, TOP + (i + .5) * ROW, 9, this.tone[w.f]); }); for (const e of this.tiles) if (!e.gone) o.push(e.tx + 12, e.ty + ROW / 2, 7, 0); return o; }
 }
@@ -65,17 +71,17 @@ class Families extends Stand {
   key(e) { const i = '1234567890'.indexOf(e.key); if (i >= 0) { const l = this.s.tiles.filter(q => !q.gone); if (l[i]) this.s.tap(l[i]); } }
   fit(c, s, w, z) { c.font = `700 ${z}px Lexend, sans-serif`; const n = c.measureText(s).width; return n > w ? z * w / n : z; }
   world(c, s) {
-    if (!this.demo) this.g.side = `Grille ${s.n + 1}`; const out = s.full ? clamp((s.t - s.full + .25) / .25, 0, 1) : 0;
+    const x = s.twice; if (!this.demo) this.g.side = x > 1 ? 'Tout compte double' : `Grille ${s.n + 1}`; const say = s.kind === 'titre' ? s.won.some(w => w.f === s.ask) ? 'Trouvée' : `D'abord : ${F[s.fam[s.ask]][0].toLowerCase()}` : SAY[s.kind] ?? 'Quatre familles de quatre'; if (x > 1 && !this.demo) { box(c, 85, 1.600, 12, 8, 2.500, COL[1]); text(c, '×2', 91, 5.900, 5.200, '#fff', { w: 800 }); } text(c, say, x > 1 ? 44 : 50, 6, this.fit(c, say, x > 1 ? 78 : 92, 5.800), s.kind ? T.ink : T.sub, { w: 800 }); const out = s.full ? clamp((s.t - s.full + .25) / .25, 0, 1) : 0;
     s.won.forEach((w, i) => { const u = ease.back(clamp((s.t - w.at) / .32, 0, 1)), y = TOP + i * ROW, col = COL[s.tone[w.f]], ink = onTone(s.tone[w.f]); if (u < .05) return; c.save(); c.translate(50, y + ROW / 2 - 1); c.scale(u * (1 - out * .4), u * (1 - out)); box(c, -48, -ROW / 2 + 1, 96, ROW - 2, 5, col); const n = F[s.fam[w.f]][0]; text(c, n, 0, -5.500, this.fit(c, n, 88, 8), ink, { w: 800 }); const l = w.w.join(', '); text(c, l, 0, 6, this.fit(c, l, 88, 5.400), ink, { w: 500 }); c.restore(); });
-    for (const e of s.tiles) { if (e.gone) continue; const k = ease.back(clamp((s.t - s.born - .15 - e.i * .025) / .3, 0, 1)); if (k < .05) continue; const sh = e.bad !== undefined && s.t - e.bad < .35 ? Math.sin(s.t * 60) * 1.4 : 0, h = e.hop !== undefined ? Math.sin(clamp((s.t - e.hop) / .16, 0, 1) * Math.PI) * .06 : 0, x = e.x + 12 + sh, y = e.y + ROW / 2 - 1; c.save(); c.translate(x, y); c.scale(k * (1 + h) * (e.on ? .96 : 1), k * (1 + h) * (e.on ? .96 : 1)); box(c, -11.200, -ROW / 2 + 1, 22.400, ROW - 2, 4, e.on ? T.ink : T.cell); text(c, e.w, 0, .3, this.fit(c, e.w, 20.400, 6), e.on ? T.bg : T.ink, { w: 700 }); c.restore(); }
+    for (const e of s.tiles) { if (e.gone) continue; const k = ease.back(clamp((s.t - s.born - .15 - e.i * .025) / .3, 0, 1)); if (k < .05) continue; const sh = e.bad !== undefined && s.t - e.bad < .35 ? Math.sin(s.t * 60) * 1.4 : 0, h = e.hop !== undefined ? Math.sin(clamp((s.t - e.hop) / .16, 0, 1) * Math.PI) * .06 : 0, x = e.x + 12 + sh, y = e.y + ROW / 2 - 1; c.save(); c.translate(x, y); c.scale(k * (1 + h) * (e.on ? .96 : 1), k * (1 + h) * (e.on ? .96 : 1)); const fl = e.flip === undefined ? 1 : Math.abs(Math.cos(clamp((s.t - e.flip) / .24, 0, 1) * Math.PI)); c.scale(Math.max(.08, fl), 1); box(c, -11.200, -ROW / 2 + 1, 22.400, ROW - 2, 4, e.veil ? T.line : e.on ? T.ink : e.gold ? COL[3] : T.cell); if (e.veil) text(c, '?', 0, .5, 13, T.sub, { w: 800 }); else text(c, e.w, 0, .3, this.fit(c, e.w, 20.400, 6), e.on ? T.bg : e.gold ? '#16181D' : T.ink, { w: 700 }); c.restore(); }
     const u = s.near === undefined ? 9 : s.t - s.near; if (u < 1.5) { const k = ease.back(clamp(u / .22, 0, 1)) * clamp((1.5 - u) / .15, 0, 1), y = TOP + (s.won.length + (4 - s.won.length) / 2) * ROW - 1; c.save(); c.translate(50, y); c.scale(k, k); box(c, -41, -9, 82, 18, 9, COL[1]); text(c, 'Trois sur quatre', 0, .5, 9, '#fff', { w: 800 }); c.restore(); }
   }
 }
 const onTone = k => k === 3 || k === 4 || k === 7 ? '#16181D' : '#fff';
 export const familles = stand({
   id: 'familles', name: 'Les familles', cat: 'culture', secs: 120, trio: true, wide: true, rule: 'Seize mots, quatre familles. Touche les quatre mots qui vont ensemble.',
-  how: 'Dès que quatre mots sont choisis, la réponse tombe : trois points pour une famille juste, un point de moins pour une erreur. Une grille complète rapporte trois points de plus, puis une nouvelle arrive. Attention aux mots pièges : une orange est un fruit, mais aussi une couleur.',
+  how: 'Dès que quatre mots sont choisis, la réponse tombe : trois points pour une famille juste, un point de moins pour une erreur. Une grille complète rapporte trois points de plus et mélange les mots d\'un rival. Chaque nouvelle grille a sa règle : un mot doré, des mots cachés, une famille à trouver en premier, ou un sans-faute à tenir. À la fin, tout compte double. Attention aux mots pièges : une orange est un fruit, mais aussi une couleur.',
   art: Q(2, 2, 9, 'B', 2) + Q(13, 2, 9, 'Y', 2) + Q(2, 13, 9, 'R', 2) + Q(13, 13, 9, 'P', 2),
 }, Play4, Families);
 class Quick extends Play4 { constructor(s) { super(s); this.quick = true; this.wait = .8; } }
-familles.demo = booth(Quick, Families, { seed: 9, from: 0, secs: 9, zoom: .7, left: -21.500 });
+familles.demo = booth(Quick, Families, { seed: 9, from: 0, secs: 9, zoom: .667, left: -25 });

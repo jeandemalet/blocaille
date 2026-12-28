@@ -1,6 +1,6 @@
 # Blocaille
 
-333 petits jeux à jouer à plusieurs, côte à côte, chacun sur son téléphone. Une manche dure une minute environ. De 1 à 6 joueurs, et des robots pour compléter.
+337 petits jeux à jouer à plusieurs, côte à côte, chacun sur son téléphone. Une manche dure une minute environ. De 1 à 6 joueurs, et des robots pour compléter.
 
 ![Le salon, Serpents, Territoire et Trou noir](docs/apercu.png)
 
@@ -231,7 +231,7 @@ Apple n'ouvre pas le Bluetooth aux jeux du web : un iPhone passe donc toujours p
 </details>
 
 <details>
-<summary><b>Adresse</b>, 52 jeux. Du rythme, des réflexes et un pouce qui ne tremble pas.</summary>
+<summary><b>Adresse</b>, 54 jeux. Du rythme, des réflexes et un pouce qui ne tremble pas.</summary>
 
 | Jeu | Règle |
 | --- | --- |
@@ -240,33 +240,35 @@ Apple n'ouvre pas le Bluetooth aux jeux du web : un iPhone passe donc toujours p
 | Pétanque | Tire en arrière, puis lâche. Les trois boules les plus proches du cochonnet marquent. |
 | Mini-golf | Tire en arrière comme un lance-pierre, puis lâche. Le moins de coups possible. |
 | Quilles | Place la boule, puis lance-la d'un coup de doigt vers le haut. |
-| Billard | Tire en arrière, puis lâche. Vide la table avant les autres. |
+| Billard | Tire en arrière, puis lâche. Rentre les billes, et renvoie la bombe. |
 | Catapulte | Tire en arrière, puis lâche. Fais tomber tous les gardes de leur château. |
 | Aiguillages | Bascule les voies pour que chaque train rentre dans la gare de sa couleur. |
 | Tour de contrôle | Pars de l'avion et trace sa route jusqu'à la piste de sa couleur. |
 | Le verre | Trace un trait pour que l'eau tombe dans le verre, jusqu'au pointillé. |
 | Alunissage | Pose ta capsule sur une piste, sans la casser. Appuie pour freiner, glisse pour pencher. |
 | Le tremplin | Touche au bout du tremplin pour bondir, puis garde l'équilibre en l'air. |
-| Perceur de coffre | Tourne la molette et sens le bon cran. Arrête-toi dessus, trois fois par coffre. |
+| Perceur de coffre | Tourne la molette, arrête-toi où ça sursaute. Et plus un geste quand le gardien passe ! |
 | L'ascenseur | Touche un étage pour y envoyer la cabine. Dépose chacun à l'étage de sa couleur. |
 | Les météores | Touche le ciel : la fusée y explose. Une explosion en allume une autre. |
-| Les doigts croisés | Pose un doigt sur chaque rond et suis-le partout. Ne lâche rien. |
+| Les doigts croisés | Un doigt sur chaque rond, et suis-les. Lève tout d'un coup pour prendre le pot. |
 | Au bord | Reste appuyé pour foncer, lâche pour freiner. Le plus près du vide gagne. |
 | Les engrenages | Tu tournes avec la roue. Touche pour sauter sur la suivante. |
 | Ricochets | Touche pile quand le galet frôle l'eau. Il rebondit, de plus en plus vite. |
 | Pas dans mon jardin | Lance tes détritus chez tes voisins, à gauche ou à droite, avant que l'inspecteur passe. |
+| Le coup de la nappe | Tire la nappe d'un coup sec, à gauche ou à droite. Tout doit rester debout. |
+| Ça va sauter | Frotte pour secouer ta bouteille, puis touche un joueur : le bouchon part sur lui. |
 | Grattage | Frotte les cases pour gagner, et encaisse avant de découvrir un crâne. |
 | La carafe | Glisse vers le bas pour verser, relâche juste au trait. |
 | Tranche | Tranche les fruits en l'air d'un coup de doigt. Jamais les bombes. |
 | Recul | Touche à gauche ou à droite pour tirer de ce côté. Fais tomber les autres du toit. |
 | Couteaux | Touche pour planter un couteau dans la bûche. Jamais sur un autre couteau. |
 | La tour | Touche pour poser la dalle. Ce qui dépasse tombe. |
-| Canonnade | Glisse le chariot, il tire tout seul. Vide les boulets sans te faire toucher. |
+| Canonnade | Glisse le chariot, il tire tant que tu le tiens. Vide les boulets sans te faire toucher. |
 | L'escorte | Ton ballon monte. Pousse du doigt tout ce qui va le toucher. |
 | La pêche | Plonge en évitant les poissons, puis remonte en les attrapant tous. |
 | Flipper | Un pouce par batteur. Garde la balle en jeu et vise les cibles. |
 | Paniers | Pousse le ballon vers le cercle d'un coup de doigt. |
-| Invasion | Glisse pour bouger, ça tire tout seul. Esquive ce qui tombe. |
+| Invasion | Glisse pour bouger, ça tire tout seul. Esquive ce qui tombe, choisis tes armes. |
 | Passerelle | Reste appuyé pour allonger la planche, lâche quand elle est à la bonne longueur. |
 | Quatre secondes | Un ordre, quatre secondes pour obéir. Trois ratés et tu sors. |
 | Le sable | Creuse le sable du doigt pour mener les billes jusqu'au camion. |
@@ -363,7 +365,7 @@ Apple n'ouvre pas le Bluetooth aux jeux du web : un iPhone passe donc toujours p
 </details>
 
 <details>
-<summary><b>Culture</b>, 28 jeux. Des choses à savoir, et à dire avant les autres.</summary>
+<summary><b>Culture</b>, 30 jeux. Des choses à savoir, et à dire avant les autres.</summary>
 
 | Jeu | Règle |
 | --- | --- |
@@ -375,6 +377,8 @@ Apple n'ouvre pas le Bluetooth aux jeux du web : un iPhone passe donc toujours p
 | Quel air ? | Le piano joue un air connu. Touche son titre avant les autres. |
 | Quel bruit ? | Écoute bien, et touche ce que tu entends avant les autres. |
 | Sur la carte | Une ville, une carte muette. Plante ton épingle au plus près. Aussi : L'Europe, Le monde. |
+| Le puzzle des pays | Une carte sans frontières. Glisse chaque pays à sa place avant les autres. |
+| D'un trait | Dessine le contour d'un pays sans lever le doigt. Le plus ressemblant marque le plus. |
 | Le grand tour | Passe par toutes les villes et reviens au départ, par le chemin le plus court. |
 | La boussole | Une question de géographie, quatre réponses : la première juste marque. |
 | La frise | Un événement, une ligne du temps. Pose ton jeton à la bonne année. Aussi : Depuis 1850. |
@@ -385,13 +389,13 @@ Apple n'ouvre pas le Bluetooth aux jeux du web : un iPhone passe donc toujours p
 | La mise | Tu ne vois que le thème. Pose ta carte, et seulement après vient la question. |
 | La roue | La roue dit ce que vaut une lettre. Choisis-en une en secret, et complète la phrase dès que tu la devines. |
 | Les familles | Seize mots, quatre familles. Touche les quatre mots qui vont ensemble. |
-| Le mot mystère | Six essais pour trouver le mot. Rouge : bien placée. Rond jaune : ailleurs dans le mot. |
-| Qui a fait ça ? | Un livre, un tableau, une chanson, une invention. Trouve qui l'a fait. |
-| Avant, après | Deux événements. Touche celui qui est arrivé en premier. |
-| Plus ou moins | Le plus haut, le plus lourd, le plus peuplé : touche le bon des deux. |
-| Proverbes | Le début d'un proverbe ou d'une expression. Trouve la fin avant les autres. |
-| Orthographe | Trois façons de l'écrire, une seule est juste. |
-| Contraires | Un mot s'affiche. Trouve son contraire parmi les quatre. |
+| Le mot mystère | Trouve le mot caché. Rouge : bien placée. Rond jaune : ailleurs dans le mot. |
+| Qui a fait ça ? | Une œuvre et quatre noms, ou un nom et quatre œuvres. Relie-les avant les autres. |
+| Avant, après | Des événements dans le désordre. Trouve le plus ancien, ou remets-les dans l'ordre. |
+| Plus ou moins | Le plus haut, le plus léger, le moins peuplé : trouve le bon, ou range-les. |
+| Proverbes | Un proverbe coupé, troué ou mélangé, une expression à expliquer. Trouve avant les autres. |
+| Orthographe | Le mot bien écrit, la faute qui se cache, le genre ou le pluriel : trouve avant les autres. |
+| Contraires | Le contraire, le même sens, ou les deux mots qui s'opposent : lis bien la question. |
 | Animaux | Le petit de la laie, le cri du cerf, la femelle du lièvre : trouve le mot juste. |
 | Lettres en vrac | Remets les lettres dans l'ordre. La première est déjà posée. |
 | Le mot caché | Un mot est caché dans la grille. Trouve-le et raye-le du doigt. |

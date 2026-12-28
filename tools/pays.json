@@ -1,0 +1,262 @@
+{
+ "europe": {
+  "box": [
+   -10.8,
+   41,
+   34.6,
+   71.4
+  ],
+  "tol": 0.09,
+  "res": 0.05,
+  "mini": 0.25,
+  "part": 0.012,
+  "pays": [
+   {
+    "La France": "France",
+    "L'Espagne": "Spain",
+    "Le Portugal": "Portugal",
+    "L'Italie": "Italy",
+    "L'Allemagne": "Germany",
+    "Le Royaume-Uni": "United Kingdom",
+    "La Belgique": "Belgium",
+    "La Suisse": "Switzerland",
+    "La Grèce": "Greece",
+    "L'Irlande": "Ireland",
+    "Les Pays-Bas": "Netherlands",
+    "La Suède": "Sweden",
+    "La Norvège": "Norway",
+    "La Pologne": "Poland"
+   },
+   {
+    "L'Autriche": "Austria",
+    "Le Danemark": "Denmark",
+    "La Finlande": "Finland",
+    "L'Ukraine": "Ukraine",
+    "La Roumanie": "Romania",
+    "La Hongrie": "Hungary",
+    "La Tchéquie": "Czechia",
+    "La Croatie": "Croatia",
+    "La Bulgarie": "Bulgaria",
+    "L'Albanie": "Albania",
+    "La Biélorussie": "Belarus",
+    "La Serbie": "Serbia"
+   },
+   {
+    "La Slovaquie": "Slovakia",
+    "La Slovénie": "Slovenia",
+    "La Bosnie-Herzégovine": "Bosnia and Herz.",
+    "Le Monténégro": "Montenegro",
+    "La Macédoine du Nord": "Macedonia",
+    "La Moldavie": "Moldova",
+    "L'Estonie": "Estonia",
+    "La Lettonie": "Latvia",
+    "La Lituanie": "Lithuania"
+   }
+  ],
+  "fond": [
+   "Russia",
+   "Turkey",
+   "Kosovo",
+   "Luxembourg",
+   "Morocco",
+   "Algeria",
+   "Tunisia",
+   "Georgia",
+   "Syria",
+   "Cyprus",
+   "N. Cyprus"
+  ]
+ },
+ "afrique": {
+  "box": [
+   -18.6,
+   52,
+   -35.8,
+   38
+  ],
+  "tol": 0.15,
+  "res": 0.06,
+  "mini": 0.8,
+  "part": 0.02,
+  "pays": [
+   {
+    "Le Maroc": "Morocco",
+    "L'Algérie": "Algeria",
+    "La Tunisie": "Tunisia",
+    "L'Égypte": "Egypt",
+    "L'Afrique du Sud": "South Africa",
+    "Madagascar": "Madagascar",
+    "Le Sénégal": "Senegal",
+    "La Libye": "Libya",
+    "La Côte d'Ivoire": "Côte d'Ivoire",
+    "Le Mali": "Mali",
+    "La RD Congo": "Dem. Rep. Congo",
+    "Le Kenya": "Kenya"
+   },
+   {
+    "La Mauritanie": "Mauritania",
+    "Le Niger": "Niger",
+    "Le Tchad": "Chad",
+    "Le Soudan": "Sudan",
+    "L'Éthiopie": "Ethiopia",
+    "La Somalie": "Somalia",
+    "La Tanzanie": "Tanzania",
+    "Le Cameroun": "Cameroon",
+    "Le Nigeria": "Nigeria",
+    "Le Gabon": "Gabon",
+    "Le Burkina Faso": "Burkina Faso",
+    "La Guinée": "Guinea",
+    "L'Angola": "Angola",
+    "Le Mozambique": "Mozambique",
+    "La Namibie": "Namibia",
+    "Le Congo": "Congo",
+    "La Centrafrique": "Central African Rep."
+   },
+   {
+    "Le Ghana": "Ghana",
+    "Le Togo": "Togo",
+    "Le Bénin": "Benin",
+    "Le Liberia": "Liberia",
+    "La Sierra Leone": "Sierra Leone",
+    "La Guinée-Bissau": "Guinea-Bissau",
+    "Le Soudan du Sud": "S. Sudan",
+    "L'Ouganda": "Uganda",
+    "La Zambie": "Zambia",
+    "Le Zimbabwe": "Zimbabwe",
+    "Le Botswana": "Botswana",
+    "Le Malawi": "Malawi",
+    "L'Érythrée": "Eritrea"
+   }
+  ],
+  "fond": [
+   "W. Sahara",
+   "Gambia",
+   "Burundi",
+   "Lesotho",
+   "eSwatini",
+   "Eq. Guinea",
+   "Djibouti",
+   "Saudi Arabia",
+   "Yemen",
+   "Israel",
+   "Palestine",
+   "Jordan",
+   "Spain",
+   "Italy",
+   "Portugal",
+   "Greece",
+   "Turkey",
+   "Syria",
+   "Lebanon",
+   "Iraq",
+   "Oman",
+   "Kuwait",
+   "Rwanda"
+  ]
+ },
+ "amerique": {
+  "box": [
+   -117.5,
+   -34,
+   -56,
+   33
+  ],
+  "tol": 0.14,
+  "res": 0.06,
+  "mini": 0.5,
+  "part": 0.012,
+  "pays": [
+   {
+    "Le Mexique": "Mexico",
+    "Cuba": "Cuba",
+    "Le Brésil": "Brazil",
+    "L'Argentine": "Argentina",
+    "Le Chili": "Chile",
+    "Le Pérou": "Peru",
+    "La Colombie": "Colombia",
+    "Le Venezuela": "Venezuela"
+   },
+   {
+    "La Bolivie": "Bolivia",
+    "L'Équateur": "Ecuador",
+    "L'Uruguay": "Uruguay",
+    "Le Paraguay": "Paraguay",
+    "Haïti": "Haiti",
+    "Le Guatemala": "Guatemala",
+    "Le Panama": "Panama",
+    "Le Costa Rica": "Costa Rica"
+   },
+   {
+    "La Rép. dominicaine": "Dominican Rep.",
+    "Le Guyana": "Guyana",
+    "Le Suriname": "Suriname",
+    "Le Honduras": "Honduras",
+    "Le Nicaragua": "Nicaragua"
+   }
+  ],
+  "fond": [
+   "United States of America",
+   "Jamaica",
+   "Puerto Rico",
+   "French Guiana",
+   "El Salvador",
+   "Belize"
+  ]
+ },
+ "asie": {
+  "box": [
+   60.5,
+   146,
+   -10.6,
+   54
+  ],
+  "tol": 0.13,
+  "res": 0.06,
+  "mini": 1.4,
+  "part": 0.03,
+  "pays": [
+   {
+    "La Chine": "China",
+    "L'Inde": "India",
+    "Le Japon": "Japan",
+    "L'Indonésie": "Indonesia",
+    "La Mongolie": "Mongolia",
+    "Le Vietnam": "Vietnam",
+    "La Thaïlande": "Thailand",
+    "Le Pakistan": "Pakistan"
+   },
+   {
+    "L'Afghanistan": "Afghanistan",
+    "La Corée du Sud": "South Korea",
+    "La Corée du Nord": "North Korea",
+    "Les Philippines": "Philippines",
+    "La Malaisie": "Malaysia",
+    "Le Cambodge": "Cambodia",
+    "Le Népal": "Nepal",
+    "Le Sri Lanka": "Sri Lanka",
+    "La Birmanie": "Myanmar"
+   },
+   {
+    "Le Laos": "Laos",
+    "Le Bangladesh": "Bangladesh",
+    "Le Kirghizistan": "Kyrgyzstan",
+    "Le Tadjikistan": "Tajikistan"
+   }
+  ],
+  "fond": [
+   "Russia",
+   "Taiwan",
+   "Kazakhstan",
+   "Uzbekistan",
+   "Turkmenistan",
+   "Iran",
+   "Bhutan",
+   "Timor-Leste",
+   "Brunei",
+   "Papua New Guinea",
+   "Oman",
+   "Siachen Glacier",
+   "Australia"
+  ]
+ }
+}
