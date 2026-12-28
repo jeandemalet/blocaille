@@ -6,6 +6,7 @@ import { chord } from '../core/audio.js';
 import { box, dot, io, k01, tip } from '../core/mini.js';
 import { q as Q, l as L } from '../core/art.js';
 import { Theatre } from './theatre.js';
+import { glisse, chez } from './aide.js';
 
 const SHOW = { melange: ['Tout se mélange', 6], libre: ['Pousse sans attendre', 1, 5], couronne: ['Le plus gros redevient gris', 7], jokers: ['Pluie de jokers', 4] }, DX = [0, 1, 0, -1], DY = [-1, 0, 1, 0];
 /** Plus on est nombreux, plus la recharge est longue : la grille reste lisible. */
@@ -78,28 +79,30 @@ export const remue = {
 };
 
 class Remue {
-  constructor(g) { this.g = g; this.h = new Heap(g.seed, g.ids.length); this.th = theatre(g.seed); this.sw = new Swipe(d => this.go(d), 18); this.moved = 0; this.ghosts = []; this.pop = new Map(); this.ready = 0; this.full = 1; this.share = Object.fromEntries(g.ids.map(i => [i, 0])); this.push = null; }
-  layout() { const A = this.g.area, n = this.h.n, land = !!this.g.bar, s = Math.min(A.w - 28, A.h - (land ? 58 : 128), 560); this.q = s / n; this.x = A.x + (A.w - s) * (land ? .1 : .5); this.wx = land ? (this.x + s + A.x + A.w) / 2 + 6 : A.x + A.w / 2; this.y = land ? A.y + 30 : A.y + 58 + Math.max(0, A.h - s - 128) * .3; }
+  constructor(g) { this.g = g; this.h = new Heap(g.seed, g.ids.length); this.th = theatre(g.seed); this.sw = new Swipe(d => this.go(d), 18); this.moved = 0; this.ghosts = []; this.pop = new Map(); this.ready = 0; this.full = 1; this.push = null; this.flip = new Map(); }
+  layout() { const A = this.g.area, n = this.h.n, land = !!this.g.bar, s = Math.min(A.w - 28, A.h - (land ? 58 : 134), 560); this.q = s / n; this.x = A.x + (A.w - s) * (land ? .1 : .5); this.wx = land ? (this.x + s + A.x + A.w) / 2 + 6 : A.x + A.w / 2; this.y = land ? A.y + 12 : A.y + 58 + Math.max(0, A.h - s - 134) * .3; }
   mid(i) { const n = this.h.n; return { x: this.x + (i % n + .5) * this.q, y: this.y + ((i / n | 0) + .5) * this.q }; }
   down(p) { this.sw.down(p); } move(p) { this.sw.move(p); } up() { this.sw.up(); } key(e) { this.sw.key(e); } cancel() { this.sw.up(); }
   go(d) {
-    const g = this.g, now = performance.now(); if (!g.live() || this.asked && now - this.asked < 700) return; this.nudge = { d, t: now }; if (now < this.ready - 90) { this.flash = now; g.sfx('tap', { rate: .7, vol: .4 }); return; } if (!this.h.peek(d, g.id).ok) { g.sfx('tap', { rate: .7, vol: .4 }); return; }
+    const g = this.g, now = performance.now(); if (!g.live() || this.asked && now - this.asked < 700) return; this.nudge = { d, t: now }; this.told = true; if (now < this.ready - 90) { this.flash = now; g.sfx('tap', { rate: .7, vol: .4 }); return; } if (!this.h.peek(d, g.id).ok) { g.sfx('tap', { rate: .7, vol: .4 }); return; }
     this.asked = now; g.buzz('tick'); g.send({ d });
   }
   on(_, d) {
     const { g, h, q } = this, now = performance.now(); if (d.no !== undefined) { this.asked = 0; this.ready = now + d.no * 1000; return; }
     if (d.d !== undefined) {
       const me = d.w === g.id, r = h.move(d.d, d.w); if (me) { this.asked = 0; this.full = d.c * 1000; this.ready = now + this.full; } this.push = { d: d.d, w: d.w, t: now }; if (r) {
-        this.moved = now; this.ghosts = r.ghosts; this.pop.clear(); for (const e of r.made) { this.pop.set(e, now + 90); const p = this.mid(e.i), z = Math.log2(e.v); if (me || e.v > 31) { g.fx.burst(p.x, p.y, SLOT[d.w], 5 + z, 210, q * .1); if (e.v > 31) g.fx.ring(p.x, p.y, q * .9, SLOT[d.w]); } }
+        this.moved = now; this.ghosts = r.ghosts; this.pop.clear(); this.flip.clear(); r.made.forEach((e, k) => { const was = [r.ghosts[2 * k], r.ghosts[2 * k + 1]].filter(o => o.w >= 0 && o.w !== d.w); if (was.length) this.flip.set(e, { t: now + 130, w: was[0].w }); const mine = was.filter(o => o.w === g.id).reduce((s, o) => s + o.v, 0); if (mine) this.vole(e, mine, d.w); }); for (const e of r.made) { this.pop.set(e, now + 90); const p = this.mid(e.i), z = Math.log2(e.v); if (me || e.v > 31) { g.fx.burst(p.x, p.y, SLOT[d.w], 5 + z, 210, q * .1); if (e.v > 31) g.fx.ring(p.x, p.y, q * .9, SLOT[d.w]); } }
         g.sfx('swish', { vol: me ? .35 : .12, rate: 1.3 }); if (r.made.length) { const top = r.made.reduce((a, e) => e.v > a.v ? e : a), sum = r.made.reduce((s, e) => s + e.v, 0), p = this.mid(top.i); if (me) { g.note(Math.log2(top.v), { vol: .8, when: .06 }); g.buzz('click'); g.gain(sum, p.x, p.y - q * .5, { size: 18 + Math.min(22, Math.log2(sum) * 2.4) }); if (top.v > 63) { chord(4, 4, .7); g.fx.shake(8); } } }
         for (const e of r.boom) { const p = this.mid(e.i); g.fx.burst(p.x, p.y, SLOT[d.w], 30, 420, q * .17); g.fx.ring(p.x, p.y, q * 2.6, SLOT[d.w]); g.fx.text(p.x, p.y, String(e.v), { size: 54, dur: 1.2, color: g.color(d.w) }); g.sfx('boom', { vol: .6 }); g.fx.shake(16); if (me) { chord(7, 6, 1); g.buzz('fall'); } }
-        const mine = r.lost[g.id]; if (mine && !me) { g.sfx('steal', { vol: .6 }); g.buzz('twice'); if (now - (this.took ?? -1e9) > 900) { this.took = now; const w = q * h.n; g.fx.text(this.wx, g.bar ? this.y + w * .5 : this.y + w + 88, `${g.name(d.w)} te prend ${mine}`, { size: 22, dur: 1, rise: 14, color: g.color(d.w) }); } } if (me) for (const id in r.lost) { const e = g.foeAt(+id), p = this.mid(r.made[0].i); g.fx.fly(e.x, e.y, p.x, p.y, SLOT[id], 4, 14); }
+        const mine = r.lost[g.id]; if (mine && !me) { g.sfx('steal', { vol: .6 }); g.buzz('twice'); } if (me) for (const id in r.lost) { const e = g.foeAt(+id), p = this.mid(r.made[0].i); g.fx.fly(e.x, e.y, p.x, p.y, SLOT[id], 4, 14); }
       }
     }
     if (d.s) for (const [i, v] of d.s) { const e = h.put(i, v); this.pop.set(e, now + 70); }
     if (d.x) { for (const e of h.clear()) { const p = this.mid(e.i); g.fx.fall(p.x - q / 2, p.y - q / 2, q * .9, e.w < 0 ? 8 : SLOT[e.w], Math.random() * .15); } g.fx.text(g.W / 2, this.y + q * h.n / 2, 'Tout est bouché', { size: 28, dur: 1.4 }); g.sfx('crash'); g.buzz('fall'); g.fx.shake(14); }
     if (d.m) { h.mix(d.m); this.moved = now; this.slow = now + 420; this.ghosts = []; g.sfx('swish'); g.buzz('heavy'); g.fx.shake(10); } if (d.k !== undefined && h.a[d.k]) { const e = h.a[d.k], p = this.mid(d.k); if (e.w === g.id) g.buzz('twice'); e.w = -1; this.pop.set(e, now); g.fx.ring(p.x, p.y, q * 1.6, 7); g.sfx('zap', { vol: .6 }); }
   }
+  /** On me prend un bloc : ce qu'il valait s'en va d'ici, et mes blocs volent chez le voleur. */
+  vole(e, v, by) { const g = this.g, p = this.mid(e.i), q = chez(g, by); g.fx.fly(p.x, p.y, q.x, q.y, SLOT[g.id], 5, 20); g.gain(-v, p.x, p.y - this.q * .3, { size: 30, color: COL[1] }); g.fx.ring(p.x, p.y, this.q, SLOT[by]); }
   tile(c, x, y, e, k) {
     const n = this.q, s = (n - 7) * k; if (s <= 1) return; const mine = e.w === this.g.id, col = e.w < 0 ? T.dark ? '#5A6273' : '#9AA1AE' : COL[SLOT[e.w]]; box(c, x - s / 2, y - s / 2, s, s, n * .15 * k, e.v ? col : T.ink);
     if (mine) { c.strokeStyle = T.ink; c.lineWidth = 3; rrect(c, x - s / 2 + 1.5, y - s / 2 + 1.5, s - 3, s - 3, n * .13 * k); c.stroke(); } if (!e.v) { [1, 3, 2, 5].forEach((v, i) => { const a = performance.now() / 600 + i * Math.PI / 2; dot(c, x + Math.cos(a) * s * .2, y + Math.sin(a) * s * .2, s * .13, COL[v]); }); return; }
@@ -107,16 +110,18 @@ class Remue {
   }
   draw(c, dt, t) {
     const { g, h, q, x: X, y: Y } = this, n = h.n, w = q * n, now = performance.now(), live = g.live(); this.th.tick(t); if (this.pilot && live && now > this.ready + 250) { let b = 0, top = -1; for (let d = 0; d < 4; d++) { const e = h.peek(d, g.id); if (e.ok && e.gain > top) { top = e.gain; b = d; } } this.go(b); }
-    // la part de chacun, en une seule barre
-    const own = g.ids.map(i => h.own(i)), sum = own.reduce((a, b) => a + b, 0) || 1; let bx = X; box(c, X, Y - 22, w, 12, 6, T.cell); c.save(); rrect(c, X, Y - 22, w, 12, 6); c.clip(); g.ids.forEach((id, i) => { this.share[id] = lerp(this.share[id], own[i] / sum, Math.min(1, dt * 8)); c.fillStyle = COL[SLOT[id]]; c.fillRect(bx, Y - 22, w * this.share[id] + .5, 12); bx += w * this.share[id]; }); c.restore();
     const nd = this.nudge && now - this.nudge.t < 140 ? Math.sin((now - this.nudge.t) / 140 * Math.PI) * 6 : 0, ox = nd * DX[this.nudge?.d ?? 0], oy = nd * DY[this.nudge?.d ?? 0], f = ease.out(clamp((now - this.moved) / (now < (this.slow ?? 0) ? 420 : 105), 0, 1));
     box(c, X - 7, Y - 7, w + 14, w + 14, 16, T.panel); for (let i = 0; i < n * n; i++) box(c, X + i % n * q + 3.5, Y + (i / n | 0) * q + 3.5, q - 7, q - 7, q * .15, T.cell); this.arrow(c, now, w);
-    const put = (e, k) => { const a = this.mid(e.from), b = this.mid(e.i); this.tile(c, lerp(a.x, b.x, f) + ox, lerp(a.y, b.y, f) + oy, e, k); }; if (f < 1) for (const e of this.ghosts) put(e, 1);
+    const put = (e, k) => { const a = this.mid(e.from), b = this.mid(e.i); this.tile(c, lerp(a.x, b.x, f) + ox, lerp(a.y, b.y, f) + oy, e, k); const fl = this.flip.get(e); if (fl && k) { const u = clamp((now - fl.t) / 420, 0, 1); if (u < 1) this.tile(c, b.x + ox, b.y + oy, { ...e, w: fl.w }, k * (1 - ease.io(u))); } }; if (f < 1) for (const e of this.ghosts) put(e, 1);
     for (const e of h.a) if (e) { const p = this.pop.get(e); if (p === undefined) put(e, 1); else if (now >= p) put(e, e.born ? ease.back(clamp((now - p) / 200, 0, 1)) : 1 + Math.sin(clamp((now - p) / 190, 0, 1) * Math.PI) * .15); }
-    // ma recharge, sous la grille
-    const k = clamp(1 - (this.ready - now) / this.full, 0, 1), by = Y + w + 15, bh = g.bar ? 8 : 12, fl = now - (this.flash ?? -1e9) < 260 && (now / 60 | 0) % 2; box(c, X, by, w, bh, bh / 2, T.cell); if (live && k > .02) box(c, X, by, Math.max(bh, w * k), bh, bh / 2, fl ? T.ink : COL[SLOT[g.id]]); if (k === 1 && live) { if (!this.said) { this.said = true; g.sfx('tick', { vol: .25, rate: 1.4 }); } } else this.said = false;
-    if (!g.bar) { if (t > 0 && t < 4) text(c, 'Glisse pour pousser la grille', g.W / 2, by + 36, 16, T.sub, { w: 600 }); else if (k === 1 && live) text(c, 'Pousse', g.W / 2, by + 36, 17, T.ink, { w: 700 }); } this.th.draw(c, g, t, Y - (g.bar ? 8 : 58), this.wx);
+    // Mon bouton, sous la grille : il se remplit, et plein, je peux pousser
+    const k = clamp(1 - (this.ready - now) / this.full, 0, 1), by = Y + w + 14, bh = g.bar ? 26 : 46, br = g.bar ? 9 : 15, fl = now - (this.flash ?? -1e9) < 260 && (now / 60 | 0) % 2; box(c, X, by, w, bh, br, T.cell); if (g.plays && k > .02) { c.save(); rrect(c, X, by, w, bh, br); c.clip(); c.globalAlpha = k < 1 ? .45 : 1; c.fillStyle = fl ? T.ink : COL[SLOT[g.id]]; c.fillRect(X, by, w * k, bh); c.restore(); } if (k === 1 && live) { if (!this.said) { this.said = true; g.sfx('tick', { vol: .25, rate: 1.4 }); } } else this.said = false;
+    if (g.plays) text(c, k < 1 ? 'Recharge' : this.told ? 'Pousse' : 'Glisse la grille', X + w / 2, by + bh / 2 + 1, g.bar ? 15 : 20, k < 1 ? T.ink : onColor(g.id), { w: 800 });
+    // Tant que je n'ai rien poussé, un doigt montre le meilleur sens, et ce qui va fusionner est cerclé
+    if (live && !this.told && t > .4) { let b = -1, top = 0; if (f >= 1) for (let d = 0; d < 4; d++) { const e = h.peek(d, g.id); if (e.ok && e.gain > top) { top = e.gain; b = d; } } if (b >= 0) { const m = w * .26, cx = X + w / 2, cy = Y + w / 2; for (const i of this.pairs(b)) { const p = this.mid(i), z = q - 4; c.strokeStyle = T.ink; c.lineWidth = 3.5; rrect(c, p.x - z / 2, p.y - z / 2, z, z, q * .16); c.stroke(); } glisse(c, cx - DX[b] * m, cy - DY[b] * m, cx + DX[b] * m, cy + DY[b] * m, t, 17); } } this.th.draw(c, g, t, Y - (g.bar ? 8 : 58), this.wx);
   }
+  /** Les cases qui fusionneraient en poussant par là. */
+  pairs(d) { const { n, a } = this.h, o = []; for (let l = 0; l < n; l++) { let last = -1; for (let k = 0; k < n; k++) { const i = spot(n, d, l, k); if (!a[i]) continue; if (last >= 0 && Heap.pair(a[last], a[i])) { o.push(last, i); last = -1; } else last = i; } } return o; }
   /** Qui vient de pousser, et dans quel sens. */
   arrow(c, now, w) {
     const p = this.push; if (!p) return; const u = (now - p.t) / 520; if (u > 1) return; const cx = this.x + w / 2 + DX[p.d] * w * .3 * (ease.out(u) - .5), cy = this.y + w / 2 + DY[p.d] * w * .3 * (ease.out(u) - .5), s = w * .16; c.save(); c.translate(cx, cy); c.rotate(p.d * Math.PI / 2); c.globalAlpha = (1 - u) * .5; c.strokeStyle = COL[SLOT[p.w]]; c.lineWidth = s * .3; c.lineCap = c.lineJoin = 'round'; for (const o of [-1, 0, 1]) { c.beginPath(); c.moveTo(-s, o * s * .8 + s * .5); c.lineTo(0, o * s * .8 - s * .5); c.lineTo(s, o * s * .8 + s * .5); c.stroke(); } c.restore(); c.globalAlpha = 1;

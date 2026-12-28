@@ -3,18 +3,19 @@ import { Play, Stand, stand, booth, rng, mix, clamp, lerp, T, COL, SLOT, box, do
 import { shade, onColor } from '../core/theme.js';
 import { ease } from '../core/util.js';
 import { line, eyes } from '../core/mini.js';
+import { doigt, glisse } from './aide.js';
 import { q as Q, o as O, p as P, l as L } from '../core/art.js';
 
 const C = 5, N = 3, Q0 = 13.4, X0 = 16.5, Y0 = 39, TOP = 6, WAVE = 8, FINAL = 74, PACK = 12, hyp = Math.hypot, TAU = Math.PI * 2, FORCE = [1, 2.3, 5.2, 11.5, 25, 54];
-/** Les canons : cadence, dégâts, et ce qu'ils ont de particulier. Quatre sortes seulement par manche. */
+/** Les canons : cadence, dégâts, et ce qu'ils ont de particulier, en un mot. Quatre sortes seulement par manche. */
 const SORTES = [
-  { nom: 'Rafale', col: 7, rate: 3.2, dmg: 1 },
-  { nom: 'Feu', col: 1, rate: 1, dmg: 2, zone: 11 },
-  { nom: 'Éclair', col: 3, rate: 1.1, dmg: 1.7, saute: 3 },
-  { nom: 'Boulet', col: 6, rate: .5, dmg: 7.6 },
-  { nom: 'Glace', col: 5, rate: 1.3, dmg: 1.5, gel: 1.6 },
-  { nom: 'Fanion', col: 4, rate: 0, dmg: 0, elan: .4 },
-  { nom: 'Banque', col: 2, rate: .42, dmg: 0, or: 2 },
+  { fait: 'Rafale', col: 7, rate: 3.2, dmg: 1 },
+  { fait: 'Explose', col: 1, rate: 1, dmg: 2, zone: 11 },
+  { fait: 'Ricoche', col: 3, rate: 1.1, dmg: 1.7, saute: 3 },
+  { fait: 'Cogne', col: 6, rate: .5, dmg: 7.6 },
+  { fait: 'Ralentit', col: 5, rate: 1.3, dmg: 1.5, gel: 1.6 },
+  { fait: 'Accélère', col: 4, rate: 0, dmg: 0, elan: .4 },
+  { fait: 'Pièces', col: 2, rate: .42, dmg: 0, or: 2 },
 ];
 /** Les bestioles : combien, solidité, allure, points, pièces, taille. */
 const BETES = { foule: { n: 12, hp: .5, v: 1.4, pts: 1, or: 3, z: 5 }, troupe: { n: 8, hp: 1, v: 1, pts: 1, or: 4, z: 6.6 }, blindes: { n: 3, hp: 3.4, v: .78, pts: 3, or: 11, z: 8.6 }, chef: { n: 1, hp: 11, v: .62, pts: 10, or: 34, z: 12 } };
@@ -32,17 +33,21 @@ const vie = t => 3.4 * 1.66 ** (t / 8), prix = n => 6 + Math.floor(n * .6), case
 class Garde extends Play {
   constructor(seed) {
     super(seed, 8520); this.H = 146; const r = rng(mix(seed, 8521)), flip = r() < .5, arme = r.shuffle([0, 1, 2, 3]).slice(0, 2), aide = r.shuffle([4, 5, 6]).slice(0, 2); this.kinds = [...arme, ...aide]; this.ways = CHEMINS[r.int(CHEMINS.length)].map(l => plan(l.map(([x, y]) => [flip ? 100 - x : x, y])));
-    this.list = Array.from({ length: 60 }, (_, w) => w % 4 === 3 ? 'chef' : r.pick(['foule', 'troupe', 'blindes', 'troupe', 'foule'])); this.g = Array(C * N).fill(null); this.gold = 34; this.bought = 0; this.no = 0; this.m = []; this.shots = []; this.wave = 0; this.nextAt = 2; this.kills = 0; this.drag = null; this.spawn = rng(mix(seed, 8522)); this.lost = 0; this.fin = false; this.boums = [];
+    this.list = Array.from({ length: 60 }, (_, w) => w % 4 === 3 ? 'chef' : r.pick(['foule', 'troupe', 'blindes', 'troupe', 'foule'])); this.g = Array(C * N).fill(null); this.gold = 34; this.bought = 0; this.no = 0; this.m = []; this.shots = []; this.wave = 0; this.nextAt = 2; this.kills = 0; this.drag = null; this.vu = {}; this.spawn = rng(mix(seed, 8522)); this.lost = 0; this.fin = false; this.boums = [];
     for (let i = 0; i < 2; i++) this.pose(this.kinds[i]);
   }
   /** Un canon au hasard, sur une case au hasard : la suite est la même pour tout le monde. */
-  pose(k = null, at = null, lvl = 0) { const u = this.spawn(), v = this.spawn(), free = this.g.map((e, i) => e ? -1 : i).filter(i => i >= 0); if (at === null) { if (!free.length) return null; at = free[Math.floor(v * free.length)]; } const w = [.36, .31, .17, .16]; let a = 0, s = u; while (a < 3 && s > w[a]) s -= w[a++]; return this.g[at] = { id: ++this.no, k: k ?? this.kinds[a], lvl, at, cd: .3, born: this.t, kick: -9, a: -Math.PI / 2 }; }
+  pose(k = null, at = null, lvl = 0) { const u = this.spawn(), v = this.spawn(), free = this.g.map((e, i) => e ? -1 : i).filter(i => i >= 0); if (at === null) { if (!free.length) return null; at = free[Math.floor(v * free.length)]; } const w = [.36, .31, .17, .16]; let a = 0, s = u; while (a < 3 && s > w[a]) s -= w[a++]; this.vu[k ?? this.kinds[a]] ??= this.t; return this.g[at] = { id: ++this.no, k: k ?? this.kinds[a], lvl, at, cd: .3, born: this.t, kick: -9, a: -Math.PI / 2 }; }
   acheter() { const p = prix(this.bought); if (this.gold < p || this.g.every(Boolean)) { this.dry = this.t; this.ev.push(['sfx', 'tick', { vol: .4, rate: .6 }]); return false; } this.gold -= p; this.bought++; const e = this.pose(), [x, y] = caseDe(e.at); this.ev.push(['sfx', 'place', { vol: .6 }, 'click'], ['burst', SORTES[e.k].col, x, y, 6, 180, 7]); return true; }
-  appeler() { if (this.t < 2 || this.nextAt - this.t < .4 || this.fin) return false; const v = 2 + (this.wave >> 1); this.nextAt = this.t; this.add(v, APPEL.x + APPEL.w / 2, APPEL.y); this.called = this.t; this.ev.push(['sfx', 'go', { vol: .5 }, 'heavy']); return true; }
+  /** Appeler la vague : le bouton n'arrive qu'après deux vagues et un premier canon posé. */
+  get appel() { return !this.fin && (this.wave > 1 && this.bought > 0 || this.wave > 3); }
+  /** Deux canons pareils, prêts à fusionner. */
+  get paire() { for (let i = 0; i < this.g.length; i++) for (let j = i + 1; j < this.g.length; j++) { const a = this.g[i], b = this.g[j]; if (a && b && a.k === b.k && a.lvl === b.lvl && a.lvl < 5) return [i, j]; } return null; }
+  appeler() { if (!this.appel || this.nextAt - this.t < .4 || this.fin) return false; const v = 2 + (this.wave >> 1); this.nextAt = this.t; this.add(v, APPEL.x + APPEL.w / 2, APPEL.y); this.called = this.t; this.ev.push(['sfx', 'go', { vol: .5 }, 'heavy']); return true; }
   vague(k, red) { const b = BETES[k], w = this.wave, pv = vie(this.t) * b.hp, n = red ? Math.min(4, b.n) : b.n; for (let i = 0; i < n; i++) this.m.push({ id: ++this.no, k, z: b.z, d: -i * (b.z + 2.2) - (red ? 0 : 1), way: this.ways[(i + (red ? 1 : 0)) % this.ways.length], hp: pv, max: pv, v: b.v, pts: (b.pts + (b.pts > 2 ? w >> 2 : w > 5 ? 1 : 0)) * (red ? 2 : 1), or: b.or, gel: 0, hit: -9, red, x: -20, y: -20 }); }
   recv() { this.vague('foule', true); this.ev.push(['say', 'Des intrus', 50, 34]); }
   caseA(x, y) { const i = Math.floor((x - X0) / Q0), j = Math.floor((y - Y0) / Q0); return i < 0 || j < 0 || i >= C || j >= N ? -1 : j * C + i; }
-  down(x, y, id) { if (dans(CANON, x, y)) { this.acheter(); return; } if (dans(APPEL, x, y)) { this.appeler(); return; } const i = this.caseA(x, y); if (i < 0 || !this.g[i] || this.drag) return; const [X, Y] = caseDe(i); this.drag = { id, e: this.g[i], x, y, dx: X - x, dy: Y - y }; this.ev.push(['sfx', 'pick', { vol: .5 }, 'tick']); }
+  down(x, y, id) { if (dans(CANON, x, y)) { this.acheter(); return; } if (this.appel && dans(APPEL, x, y)) { this.appeler(); return; } const i = this.caseA(x, y); if (i < 0 || !this.g[i] || this.drag) return; const [X, Y] = caseDe(i); this.drag = { id, e: this.g[i], x, y, dx: X - x, dy: Y - y }; this.ev.push(['sfx', 'pick', { vol: .5 }, 'tick']); }
   move(x, y, id) { const d = this.drag; if (d?.id === id) { d.x = x; d.y = y; } }
   up(x, y, id, cut) { const d = this.drag; if (!d || !cut && d.id !== id) return; this.drag = null; if (cut || !this.g.includes(d.e)) return; const i = this.caseA(x + d.dx * .6, y + d.dy * .6); if (i >= 0 && i !== d.e.at) this.glisse(d.e.at, i); }
   /** D'une case à l'autre : pareils, ils fusionnent ; sinon ils échangent leurs places. */
@@ -96,22 +101,26 @@ class GardeView extends Stand {
     // En bas : les pièces, le bouton pour poser, le bouton pour appeler la vague
     const p = prix(s.bought), full = s.g.every(Boolean), can = s.gold >= p && !full, no = clamp(1 - (t - (s.dry ?? -9)) * 4, 0, 1), sh = Math.sin(no * 20) * no * 1.2, B = CANON, A = APPEL; dot(c, 9.5, 123, 4.2, shade(COL[3], -.22)); dot(c, 9.5, 122.4, 4.2, COL[3]); dot(c, 9.5, 122.4, 2.6, shade(COL[3], -.12));
     box(c, B.x + sh, B.y, B.w, B.h, 6, can ? shade(me, -.28) : D ? '#2A2E36' : '#C9CDD3'); box(c, B.x + sh, B.y, B.w, B.h - 2.4, 6, can ? me : D ? '#363B44' : '#DADDE2'); const u = clamp(s.gold / p, 0, 1); if (!can && !full) { c.save(); c.beginPath(); c.roundRect(B.x + sh, B.y, B.w, B.h - 2.4, 6); c.clip(); c.globalAlpha = .35; c.fillStyle = me; c.fillRect(B.x + sh, B.y, B.w * u, B.h); c.restore(); }
-    const wait = clamp((s.nextAt - t) / WAVE, 0, 1), ok = !s.fin && t > 2; if (!s.fin) box(c, A.x, A.y, A.w, A.h, 6, T.cell); if (ok) { c.save(); c.beginPath(); c.roundRect(A.x, A.y, A.w, A.h, 6); c.clip(); c.fillStyle = D ? '#4A515E' : '#B9BFC9'; c.fillRect(A.x, A.y + A.h * wait, A.w, A.h); c.restore(); }
+    const wait = clamp((s.nextAt - t) / WAVE, 0, 1); if (s.appel) { const k = ease.back(clamp((t - (s.la ??= t)) / .35, 0, 1)); c.save(); c.translate(A.x + A.w / 2, A.y + A.h / 2); c.scale(k, k); c.translate(-A.x - A.w / 2, -A.y - A.h / 2); box(c, A.x, A.y, A.w, A.h, 6, T.cell); c.save(); c.beginPath(); c.roundRect(A.x, A.y, A.w, A.h, 6); c.clip(); c.fillStyle = D ? '#4A515E' : '#B9BFC9'; c.fillRect(A.x, A.y + A.h * wait, A.w, A.h); c.restore();
+      // Une bestiole qui presse le pas : la vague, plus tôt
+      const X = A.x + A.w / 2 - 3 + Math.sin(t * 5) * .7, Y = A.y + 16, z = 8.4; box(c, X - z / 2, Y - z / 2, z, z, z * .26, '#2B303A'); box(c, X - z / 2, Y - z / 2, z, z * .9, z * .26, '#4A515E'); eyes(c, X, Y - z * .1, z * .2, .8, 0); for (const d of [0, 3.4]) line(c, T.ink, 1.3, [X + 6 + d, Y - 2.6], [X + 8.4 + d, Y], [X + 6 + d, Y + 2.6]); c.restore(); }
   }
   after(c, t) {
     const g = this.g, s = this.s, { u } = this, B = CANON, A = APPEL, D = T.dark, p = prix(s.bought), full = s.g.every(Boolean), can = s.gold >= p && !full, at = (x, y) => { const q = this.px(x, y); return [q.x, q.y]; }, me = g.id;
     const [gx, gy] = at(15.2, 122.6); text(c, String(s.gold), gx, gy, Math.min(20, 5.4 * u), T.ink, { w: 800, al: 'left', max: 13.4 * u }); const [bx, by] = at(B.x + B.w / 2, B.y + B.h / 2 - 1.2), ink = can ? onColor(me) : T.sub; if (full) text(c, 'Fusionne', bx, by, Math.min(20, 5.2 * u), T.sub, { w: 700 }); else { text(c, 'Canon', bx, by - 4.6 * u, Math.min(22, 5.6 * u), ink, { w: 800 }); text(c, String(p), bx + 1.6 * u, by + 5.4 * u, Math.min(19, 5 * u), ink, { w: 700 }); dot(c, bx - 6.2 * u, by + 5.2 * u, 2.3 * u, COL[3]); dot(c, bx - 6.2 * u, by + 5.2 * u, 1.3 * u, shade(COL[3], -.2)); }
-    if (!s.fin) { const [ax, ay] = at(A.x + A.w / 2, A.y + A.h / 2), v = 2 + (s.wave >> 1); text(c, 'Vague', ax, ay - 7 * u, clamp(4.1 * u, 12, 16), T.ink, { w: 700 }); text(c, '+' + v, ax, ay + 1.4 * u, Math.min(24, 6.2 * u), T.ink, { w: 800 }); c.fillStyle = T.ink; c.beginPath(); for (const [q, r] of [[-3, 7.4], [3, 7.4], [0, 11]]) c.lineTo(ax + q * u, ay + r * u); c.fill(); }
-    // Ce que fait chaque couleur
-    const w = 100 / 4 * .98; s.kinds.forEach((k, i) => { const [x, y] = at(1.4 + w * i + 2.9, 98.5); c.save(); canon2(c, k, x, y, 5 * u); c.restore(); text(c, SORTES[k].nom, x + 3.3 * u, y + .3 * u, clamp(3.7 * u, 12, 15), T.sub, { w: 600, al: 'left', max: (w - 8) * u }); });
-    if (g.live() && t < 9 && !s.mixed && s.bought > 1) { const q = at(50, 87); text(c, 'Glisse un canon sur son pareil', q[0], q[1], clamp(4.6 * u, 12, 17), T.ink, { w: 700 }); } else if (g.live() && t < 6 && !s.bought) { const q = at(50, 87); text(c, 'Pose des canons', q[0], q[1], clamp(4.6 * u, 12, 17), T.ink, { w: 700 }); }
+    if (s.appel && s.t > (s.la ?? 1e9) + .15) { const [ax, ay] = at(A.x + A.w / 2, A.y + A.h / 2), v = 2 + (s.wave >> 1); text(c, 'Plus tôt', ax, ay - 10.2 * u, clamp(4.1 * u, 12, 16), T.ink, { w: 700, max: A.w * u - 6 }); text(c, '+' + v, ax, ay + 9.4 * u, Math.min(24, 6.2 * u), T.ink, { w: 800 }); }
+    // Ce que fait chaque couleur, dès qu'elle est sur le plateau
+    const w = 100 / 4 * .98; s.kinds.filter(k => s.vu[k] !== undefined).sort((a, b) => s.vu[a] - s.vu[b]).forEach((k, i) => { const [x, y] = at(1.4 + w * i + 2.9, 98.5), z = ease.back(clamp((s.t - s.vu[k]) / .3, 0, 1)); canon2(c, k, x, y, 5 * u * z); text(c, SORTES[k].fait, x + 3.3 * u, y + .3 * u, clamp(3.7 * u, 12, 15), T.sub, { w: 600, al: 'left', max: (w - 8) * u }); });
+    // Le doigt montre : poser un canon, puis glisser un canon sur son pareil
+    const q = at(50, 87), dit = m => text(c, m, q[0], q[1], clamp(4.8 * u, 13, 18), T.ink, { w: 700 }); if (!g.live()) return; if (!s.bought && t < 12 && t > .6) { dit('Pose des canons'); const f = at(B.x + B.w - 6, B.y + B.h - 7); doigt(c, f[0], f[1], t, 4.4 * u); }
+    const p2 = s.mixed || s.bought < 2 || s.drag || t > 40 ? null : s.paire; if (p2) { this.pt ??= t; dit('Fusionne les pareils'); const [i, j] = p2, a = at(...caseDe(i)), b = at(...caseDe(j)), z = Q0 * u * .98; c.strokeStyle = T.ink; c.lineWidth = 3; for (const [x, y] of [a, b]) { c.beginPath(); c.roundRect(x - z / 2, y - z / 2, z, z, z * .22); c.stroke(); } glisse(c, a[0], a[1], b[0], b[1], t - this.pt, 4.4 * u); }
   }
 }
 const canon2 = (c, k, x, y, z) => { const { col } = SORTES[k]; box(c, x - z / 2, y - z / 2, z, z, z * .22, COL[col]); signe(c, k, x, y, z * .46, encre(col)); };
 
 export const tourelles = stand({
   id: 'tourelles', name: 'Tourelles', secs: 90, trio: true, aim: true, cat: 'tete', rule: 'Pose des canons, fusionne les pareils, et arrête les bestioles avant la porte.',
-  how: 'Chaque bestiole tuée donne des points et des pièces, et chaque canon coûte un peu plus cher que le précédent. Glisse un canon sur son pareil, même couleur et mêmes points : il n\'en reste qu\'un, plus de deux fois plus fort, mais sa couleur est tirée au sort. Le fanion accélère les canons qui le touchent, la banque rapporte des pièces. Douze bestioles tuées en envoient quatre chez un autre, et il gagne double s\'il les arrête. Appelle la vague suivante en avance pour des points de plus, si tu l\'oses. Un gros chef arrive à la fin.',
+  how: 'Chaque bestiole tuée donne des points et des pièces, et chaque canon coûte un peu plus cher que le précédent. Glisse un canon sur son pareil, même couleur et mêmes points : il n\'en reste qu\'un, plus de deux fois plus fort, mais sa couleur est tirée au sort. Le drapeau accélère les canons qui le touchent, la pièce fabrique des pièces. Douze bestioles tuées en envoient quatre chez un autre, et il gagne double s\'il les arrête. Après deux vagues, un bouton fait venir la suivante plus tôt, pour des points de plus. Un gros chef arrive à la fin.',
   art: Q(7, 7, 10, 'B', 2.2) + O(12, 10.6, 2, 'W') + O(10.4, 14.6, .9, 'W') + O(13.6, 14.6, .9, 'W') + L('M3 21V4H21V21', 'G', 2.4) + Q(.6, 15, 4.8, 'R', 1.2) + Q(18.6, 9, 4.8, 'R', 1.2) + Q(9.4, 1.6, 4.8, 'R', 1.2),
   demo: booth(Garde, GardeView, { seed: 5, from: 57, secs: 7, top: 0, zoom: 1, left: 0 }),
 }, Garde, GardeView);

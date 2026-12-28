@@ -335,7 +335,7 @@ class Vines extends Vue {
 }
 const WOODY = '#B98A5E';
 export const liane = epreuve({
-  id: 'liane', geste: 'Appuie pour t\'accrocher', name: 'Liane', rule: 'Reste appuyé pour t\'accrocher et te balancer, lâche pour sauter.', calm: 1.4, trio: true,
+  id: 'liane', geste: 'Reste appuyé, puis lâche', name: 'Liane', rule: 'Reste appuyé pour t\'accrocher et te balancer, lâche pour sauter.', calm: 1.4, trio: true,
   how: 'Lâche en remontant pour aller loin. En bas, des pointes. Tous les huit crochets, un autre passage tiré au sort : crochets qui bougent, crochets fragiles qui cèdent, tremplins au sol, scies, cerceaux qui te lancent. Cinq étoiles font bondir l\'ombre derrière celui qui mène. La bulle encaisse un choc, le cœur rend une vie. Trois vies, le dernier debout gagne.',
   art: O(6, 4, 2.600, 'O') + O(19, 6, 2.600, 'G') + L('M6 4L13.500 14', 'K', 1.800) + Q(10.700, 11.500, 7, 'R', 1.500) + P('M1 23L4.500 18.500L8 23L11.500 18.500L15 23L18.500 18.500L22 23Z', 'V'), demo: clip(Swing, Vines, { seed: 6, from: 2 }),
 }, Swing, Vines);

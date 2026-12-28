@@ -105,7 +105,7 @@ class Pareil extends Table {
   static auto = true;
   fresh() { this.o = rng(mix(this.g.seed, 700 + this.r * 9 + this.g.id)).shuffle([0, 1, 2, 3, 4, 5]); }
   tiles() { return this.grid(6, this.zone, 1.5, 170).map((b, i) => ({ ...b, i: this.o[i] })); }
-  title(c, Z) { const A = this.g.area; this.phrase(c, PAREIL[this.q][0], A.x + A.w / 2, A.y + Z.head / 2 - 2, A.w - 36, Z.head - 30, 34); }
+  title(c, Z) { const A = this.g.area, but = this.r < 2 && !this.rev && !this.tw; this.phrase(c, PAREIL[this.q][0], A.x + A.w / 2, A.y + Z.head / 2 - (but ? 9 : 2), A.w - 36, Z.head - (but ? 38 : 30), 34); if (but) text(c, 'Réponds comme les autres', A.x + A.w / 2, A.y + Z.head - 10, 16, T.sub, { w: 700 }); }
   tile(c, b, on, e) { const n = this.who(b.i).length, hit = e > 800 && n > 1; this.back(c, b, on && !this.rev, hit ? COL[5] : undefined); if (this.rev && !n) c.globalAlpha *= .45; this.phrase(c, PAREIL[this.q][1][b.i], b.x + b.w / 2, b.y + b.h * (this.rev && n ? .3 : .52), b.w - 18, b.h * (this.rev && n ? .5 : .8), Math.min(25, b.h * .27), hit ? '#fff' : on && !this.rev ? T.bg : T.ink); }
 }
 export const telepathie = mode({
