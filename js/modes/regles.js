@@ -1,6 +1,7 @@
 // Les règles de manche : tirées au sort, annoncées en grand, puis rappelées tout en haut. Une même table n'a jamais deux soirées pareilles.
 import { T, COL, SLOT, onColor, block, rrect, text } from '../core/theme.js';
 import { rng, mix, clamp, lerp, ease, sac } from '../core/util.js';
+import { de, que } from './aide.js';
 
 /** Le temps de lire l'annonce, en millisecondes. */
 export const READ = 2300;
@@ -44,7 +45,7 @@ export const RULES = {
   contre: { n: 'Tout seul', t: () => 'À l\'envers : trois points si personne d\'autre n\'a choisi comme toi.', col: 6, i: lonely },
   couronne: { n: 'La couronne paie', t: () => 'L\'élu marque un point par vote reçu. Faites campagne.', col: 3, i: crown },
   duel: { n: 'Le duel', t: (g, w) => `Entre ${names(g, w.d)}, il faut choisir.`, col: 1, i: versus },
-  tete: { n: (g, w) => w.id === g.id ? 'Dans ta tête' : `Dans la tête de ${g.name(w.id)}`, t: (g, w) => w.id === g.id ? 'Réponds vraiment pour toi. Les autres cherchent ton choix.' : `Trouve ce que ${g.name(w.id)} va choisir : trois points.`, col: 5, i: mind },
+  tete: { n: (g, w) => w.id === g.id ? 'Dans ta tête' : `Dans la tête ${de(g.name(w.id))}`, t: (g, w) => w.id === g.id ? 'Réponds vraiment pour toi. Les autres cherchent ton choix.' : `Trouve ce ${que(g.name(w.id))} va choisir : trois points.`, col: 5, i: mind },
   ouvert: { n: 'À découvert', t: () => 'Les choix se voient aussitôt. Le premier à se lancer gagne deux points.', col: 7, i: eye },
   jumeaux: { n: (g, w) => { const l = w.j.find(l => l.includes(g.id)).filter(i => i !== g.id); return `Avec ${l.map(i => g.name(i)).join(' et ')}`; }, t: () => 'Seul ton jumeau compte : quatre points si vous répondez pareil.', col: 2, i: pals },
   eclair: { n: 'Éclair', t: () => 'Quatre secondes pour répondre, et des points doublés.', col: 7, i: bolt },

@@ -83,7 +83,7 @@ class AstresView extends Stand {
       for (const [a, b, eq] of s.signs) { const [x, y] = s.at(a), [X, Y] = s.at(b), mx = (x + X) / 2, my = (y + Y) / 2, z = q * .075, ink = dark ? '#F1F3F6' : '#16181D'; dot(c, mx, my, q * .155, dark ? '#16181D' : '#fff'); if (eq) { line(c, ink, q * .042, [mx - z, my - z * .55], [mx + z, my - z * .55]); line(c, ink, q * .042, [mx - z, my + z * .55], [mx + z, my + z * .55]); } else { line(c, ink, q * .042, [mx - z, my - z], [mx + z, my + z]); line(c, ink, q * .042, [mx + z, my - z], [mx - z, my + z]); } }
     }); const l = s.v.filter(e => e).length / s.v.length; box(c, 26, 135.4, 48, 3.2, 1.6, T.cell); if (l > .02) box(c, 26, 135.4, 48 * l, 3.2, 1.6, COL[SLOT[this.g.id]]);
   }
-  after(c, t) { const g = this.g; if (g.live() && t > .2 && t < 9 && !this.s.first) text(c, 'Touche une case : soleil, puis lune', g.W / 2, this.F.y + this.u * 16, 16, T.ink, { w: 700, max: g.W - 40 }); }
+  after(c, t) { const g = this.g; if (g.live() && t > .2 && t < 9 && !this.s.first) text(c, 'Touche une case : soleil, puis lune', g.W / 2, this.F.y + this.u * 16, 16, T.ink, { w: 700, max: g.W - 40 }); else if (g.plays && !this.demo && t > .2 && t < 24 && !this.s.no) text(c, '= pareil, × contraire', g.W / 2, this.F.y + this.u * 16, 16, T.ink, { w: 700, max: g.W - 40 }); }
 }
 export const astres = stand({
   id: 'astres', name: 'Soleil et lune', secs: 100, cat: 'tete', trio: true, rule: 'Autant de soleils que de lunes par ligne et par colonne, jamais trois pareils à la suite.',

@@ -112,7 +112,7 @@ export const accord = vif({
   ...table, take: 3, cat: 'tests', id: 'accord', name: 'L\'accord', rule: 'Trois cartes où forme, couleur et nombre sont tous pareils ou tous différents.', max: 40, secs: 100,
   how: 'Prends trois cartes. Pour la forme, la couleur et le nombre, il faut que ce soit chaque fois trois fois pareil, ou trois fois différent. Deux pareils et un différent : raté.',
   art: Q(1, 6, 6.6, 'R', 1.4) + Q(8.7, 6, 6.6, 'B', 1.4) + Q(16.4, 6, 6.6, 'Y', 1.4) + L('M4 18.500H20', 'K', 2.6),
-  make(r, k) { for (; ;) { const l = cards(r, k).all.slice(0, 12); if (oneSet(l)) return { l }; } }, title: () => 'Tout pareil ou tout différent', good: (q, a) => Array.isArray(a) && a.length === 3 && new Set(a).size === 3 && a.every(i => q.l[i]) && isSet(...a.map(i => q.l[i])), solve: q => oneSet(q.l), slow: 24, fast: 8,
+  make(r, k) { for (; ;) { const l = cards(r, k).all.slice(0, 12); if (oneSet(l)) return { l }; } }, title: () => 'Trois cartes qui s\'accordent', good: (q, a) => Array.isArray(a) && a.length === 3 && new Set(a).size === 3 && a.every(i => q.l[i]) && isSet(...a.map(i => q.l[i])), solve: q => oneSet(q.l), slow: 24, fast: 8,
   demo: [3.8, (c, t) => { const l = [[1, 1, 1], [3, 2, 2], [1, 2, 3], [1, 2, 2], [5, 3, 2], [1, 3, 3]], S = [0, 3, 5]; l.forEach((e, i) => { const x = 18 + i % 3 * 32, y = 32 + (i / 3 | 0) * 37, j = S.indexOf(i); if (j >= 0 && t > .8 + j * .6) box(c, x - 15.5, y - 17, 31, 34, 4, t > 2.2 ? COL[2] : T.ink); box(c, x - 13.5, y - 15, 27, 30, 3, T.cell); for (let j = 0; j < e[2]; j++) sign(c, e[0], x + (j - (e[2] - 1) / 2) * 8.4, y, 3.7, e[1]); }); }],
 });
 

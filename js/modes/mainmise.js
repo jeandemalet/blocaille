@@ -45,7 +45,7 @@ export class Pit {
 }
 
 export const mainmise = {
-  id: 'mainmise', name: 'Mainmise', cat: 'blocs', secs: SECS, referee: true, trio: true, rule: 'Pose ton nombre contre le même : il double, et il est à toi.',
+  id: 'mainmise', name: 'Mainmise', cat: 'blocs', secs: SECS, referee: true, trio: true, rule: 'Touche une colonne pour lâcher ton nombre. Contre le même, il double et il est à toi.',
   how: 'Un seul puits pour tout le monde. Quand un nombre en touche un pareil, à côté ou dessous, ils n\'en font plus qu\'un, deux fois plus grand, et il prend ta couleur, même s\'il était à un autre. Tu vois ce que chacun a en main : couvre tes gros blocs avant qu\'on te les prenne. La rangée du bas est encaissée à chaque marée, elle ne risque plus rien, et de nouveaux blocs gris tombent. L\'étoile double et prend n\'importe quel bloc, la masse l\'écrase. Les nombres grossissent avec le temps, tout se joue à la fin.',
   art: Q(2.500, 13, 8.500, 'B', 2) + Q(13, 13, 8.500, 'R', 2) + Q(7.750, 2, 8.500, 'B', 2) + L('M16.500 9.500L19 6.500M19 6.500H16M19 6.500V9.500', 'K', 1.7),
   server(s) {

@@ -5,6 +5,7 @@ import { rng, mix, clamp, lerp } from '../core/util.js';
 import { q, p, l } from '../core/art.js';
 import { box, k01, io, dot } from '../core/mini.js';
 import { PAL, fine } from './arena.js';
+import { aide } from './aide.js';
 
 /* ---------- Surf ----------
  * Trois voies, des trains, des barrières. Tout le monde court sur la même voie, au même instant, de plus en plus vite.
@@ -155,7 +156,7 @@ class Surf {
     if (t > 0) for (const [id, x, h, z] of tags) { const q = sc.spot(x, h, z); c.lineWidth = 4; c.strokeStyle = T.bg; c.font = '700 13px Lexend, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round'; c.strokeText(g.name(id), q.x, q.y); text(c, g.name(id), q.x, q.y, 13, g.color(id), { w: 700 }); }
     if (!m.dead) Object.keys(LAST).filter(k => m.has(k)).forEach((k, i) => { const x = g.sl + 16, y = A.y + A.h - 40 - i * 46; c.fillStyle = T.panel; rrect(c, x, y, 122, 38, 10); c.fill(); gift(c, k, x + 19, y + 19, 12); c.fillStyle = T.cell; rrect(c, x + 40, y + 16, 72, 6, 3); c.fill(); c.fillStyle = COL[TINT[k]]; rrect(c, x + 40, y + 16, 72 * clamp((m.on[k] - m.t) / LAST[k], 0, 1), 6, 3); c.fill(); });
     if (g.plays) { const x = W - g.sr - 16, y = A.y + 20; c.fillStyle = COL[3]; c.beginPath(); c.arc(x - 9, y, 9, 0, 7); c.fill(); text(c, String(m.coins), x - 25, y + 1, 19, T.ink, { w: 800, al: 'right' }); }
-    if (t > .2 && t < 3 && g.plays) text(c, 'Glisse pour bouger', W / 2, A.y + A.h * .88, 18, T.ink, { w: 700 });
+    if (t > .2 && t < 3 && g.plays) aide(c, 'Glisse pour bouger', W / 2, A.y + A.h * .88);
   }
   past(id, t) { const l = this.gh[id].l; for (let i = l.length - 1; i > 0; i--) if (l[i - 1][0] <= t) { const a = l[i - 1], b = l[i], k = clamp((t - a[0]) / (b[0] - a[0] || 1), 0, 1.4); return [t, lerp(a[1], b[1], k), Math.max(0, lerp(a[2], b[2], k)), a[3], b[4]]; } return l[0]; }
   world(s, t, m) {

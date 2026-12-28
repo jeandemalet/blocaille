@@ -6,6 +6,7 @@ import { q as Q, l as L, p as P } from '../core/art.js';
 import { box, dot, line } from '../core/mini.js';
 import { PLAN, trace, show } from './croquis.js';
 import { PHRASES as MORE } from '../core/paroles.js';
+import { de } from './aide.js';
 
 const CHOOSE = 15, DRAW = 48, WRITE = 28, LIKE = 7, MAXL = 34, MAXP = 1400, INKS = [0, 1, 7, 3, 5, 2, 6], ROWS = ['AZERTYUIOP', 'QSDFGHJKLM', 'WXCVBN\''];
 const PHRASES = [...MORE,
@@ -131,7 +132,7 @@ class Book {
     for (const b of o.keys) { const hot = now - (this.hits.get(b.k) ?? -999) < 110, X = b.x + b.w / 2, Y = b.y + b.h / 2; if (b.k === '>') { this.okay(c, b, now); continue; } c.globalAlpha = this.fin ? .3 : 1; box(c, b.x, b.y + (hot ? 2 : 0), b.w, b.h, 9, hot ? T.line : T.panel); if (b.k === '<') line(c, T.ink, 3, [X + 12, Y], [X - 12, Y], [X - 4, Y - 7], [X - 12, Y], [X - 4, Y + 7]); else if (b.k === ' ') line(c, T.sub, 3, [X - 20, Y + 1], [X - 20, Y + 6], [X + 20, Y + 6], [X + 20, Y + 1]); else text(c, b.k, X, Y + 1 + (hot ? 2 : 0), Math.min(21, b.h * .46), T.ink, { w: 700 }); c.globalAlpha = 1; }
   }
   read(c, now, left) {
-    const g = this.g, A = g.area, R = this.slots(), x = A.x + A.w / 2, own = this.pages[0]?.a; if (own !== undefined) { const y = (R[0]?.y ?? A.y + 40) - 21; if (this.go && g.plays) { text(c, 'Touche ta page préférée', x, y, 19, T.ink, { w: 800, max: A.w - 30 }); this.bar(c, x - 70, y + 13, 140, left, LIKE); } else text(c, own === g.id && g.plays ? 'Ton carnet' : `Le carnet de ${g.name(own)}`, x, y, 19, g.color(own), { w: 800, max: A.w - 30 }); }
+    const g = this.g, A = g.area, R = this.slots(), x = A.x + A.w / 2, own = this.pages[0]?.a; if (own !== undefined) { const y = (R[0]?.y ?? A.y + 40) - 21; if (this.go && g.plays) { text(c, 'Touche ta page préférée', x, y, 19, T.ink, { w: 800, max: A.w - 30 }); this.bar(c, x - 70, y + 13, 140, left, LIKE); } else text(c, own === g.id && g.plays ? 'Ton carnet' : `Le carnet ${de(g.name(own))}`, x, y, 19, g.color(own), { w: 800, max: A.w - 30 }); }
     for (const b of R) {
       const e = this.pages[b.i], draw = b.i % 2 === 1; if (!e) { c.globalAlpha = .5; box(c, b.x, b.y, b.w, b.h, 16, T.cell); c.globalAlpha = 1; continue; } const u = ease.back(clamp((now - e.at) / 340, 0, 1)), n = this.z?.[b.i] ?? 0, top = this.z && n && n === Math.max(...this.z), mine = e.a === g.id && g.plays, sh = mine && this.nope && now - this.nope < 260 ? Math.sin(now / 18) * 5 : 0; c.save(); c.translate(b.x + b.w / 2 + sh, b.y + b.h / 2); c.scale(lerp(.6, 1, u), lerp(.6, 1, u)); c.globalAlpha = Math.min(1, u * 1.5); const X = -b.w / 2, Y = -b.h / 2;
       if (top) box(c, X - 5, Y - 5, b.w + 10, b.h + 10, 20, g.color(e.a)); if (draw) { box(c, X, Y, b.w, b.h, 16, T.panel); c.save(); rrect(c, X, Y, b.w, b.h, 16); c.clip(); const q = Math.min(b.w, b.h), k = clamp((now - e.at - 200) / 1500, 0, 1), all = [...e.m.values()].reduce((s, l) => s + l.p.length, 0); let left = k * all; const m = new Map(); for (const [i, l] of e.m) { if (left <= 0) break; m.set(i, { col: l.col, p: l.p.slice(0, Math.max(1, Math.ceil(left))) }); left -= l.p.length; } show(c, k < 1 ? m : e.m, X + (b.w - q) / 2, Y + (b.h - q) / 2, q); c.restore(); }

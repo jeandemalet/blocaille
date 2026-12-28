@@ -4,6 +4,7 @@ import { rng, mix, clamp, lerp } from '../core/util.js';
 import { o as O, p as P, l as L } from '../core/art.js';
 import { chord } from '../core/audio.js';
 import { PAL, fine, turn } from './arena.js';
+import { aide } from './aide.js';
 
 /* ---------- Toboggan ----------
  * Un long toboggan qui tourne en l'air. On y glisse tout seul, on dirige du pouce, et l'on peut sauter
@@ -133,7 +134,7 @@ class Bath {
     const A = g.area, y = A.y - (g.land ? 8 : 12), gr = c.createLinearGradient(0, y, 0, y + 26); gr.addColorStop(0, T.bg); gr.addColorStop(1, T.bg + '00'); c.fillStyle = T.bg; c.fillRect(-20, -20, gw + 40, y + 20.5); c.fillStyle = gr; c.fillRect(-20, y, gw + 40, 26);
     for (const [id, x, h, z] of tags) { const p = sc.spot(x, h, z); if (p.y < A.y) continue; c.lineWidth = 4; c.strokeStyle = T.bg; c.font = '700 13px Lexend, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round'; c.strokeText(g.name(id), p.x, p.y); text(c, g.name(id), p.x, p.y, 13, g.color(id), { w: 700 }); }
     this.line(c); if (this.p && !m.air) { c.globalAlpha = .16; c.fillStyle = T.ink; c.beginPath(); c.arc(this.p.x, A.y + A.h * .86, 40, 0, 7); c.fill(); c.globalAlpha = .45; c.beginPath(); c.arc(this.p.x + m.to * 40, A.y + A.h * .86, 17, 0, 7); c.fill(); c.globalAlpha = 1; }
-    if (t > .2 && t < 4 && g.plays && !this.p) text(c, 'Glisse ton pouce pour diriger', gw / 2, A.y + A.h * .82, 18, T.ink, { w: 700 });
+    if (t > .2 && t < 4 && g.plays && !this.p) aide(c, 'Glisse pour diriger', gw / 2, A.y + A.h * .82);
   }
   /** Le bloc dans sa bouée. */
   guy(x, y, z, a, col, air, t, lean = 0) {

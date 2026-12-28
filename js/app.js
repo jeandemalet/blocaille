@@ -19,6 +19,7 @@ import { native } from './net/native.js';
 import { WebHost, canWeb } from './net/web.js';
 import { hub } from './net/mqtt.js';
 import { Finder, reach } from './net/finder.js';
+import { de } from './modes/aide.js';
 
 const ui = document.getElementById('ui');
 /** Petit fabricant d'éléments : h('div.classe', { onclick }, enfants…) */
@@ -255,7 +256,7 @@ class App {
   /** La fin du grand test : la figure de chacun, et toucher un nom montre la sienne. */
   portrait(el, exam, name) {
     const me = this.client.id, all = new Map([...el.querySelectorAll('.rank > div')].map(e => +e.id.slice(1)).filter(i => exam[i]).map(i => [i, exam[i]])), box = el.querySelector('.portrait');
-    const put = i => { box.innerHTML = radar(all, i, colorOf); const l = all.get(i); el.querySelector('h3').textContent = Math.max(...l) ? (i === me ? 'Ton point fort : ' : `Point fort de ${name(i)} : `) + APTS[best(l)][2] : 'Pas un point cette fois'; for (const e of el.querySelectorAll('.rank > div')) e.classList.toggle('seen', all.size > 1 && e.id === 'r' + i); };
+    const put = i => { box.innerHTML = radar(all, i, colorOf); const l = all.get(i); el.querySelector('h3').textContent = Math.max(...l) ? (i === me ? 'Ton point fort : ' : `Point fort ${de(name(i))} : `) + APTS[best(l)][2] : 'Pas un point cette fois'; for (const e of el.querySelectorAll('.rank > div')) e.classList.toggle('seen', all.size > 1 && e.id === 'r' + i); };
     for (const i of all.keys()) { const e = el.querySelector('#r' + i); e.onclick = () => { sfx('tap'); buzz('tick'); put(i); }; } if (all.size) put(all.has(me) ? me : [...all.keys()][0]);
   }
   /** Pluie de formes pour le gagnant. */

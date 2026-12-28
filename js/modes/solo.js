@@ -101,6 +101,7 @@ class Memory {
       else if (h) block(c, x, y, b.q, on ? col : 8, ease.back(clamp((now - h) / 170, 0, 1)) * (this.st === 'won' ? 1 + Math.sin(clamp(d / 420, 0, 1) * 3.14) * .07 : 1));
       else if (this.st === 'lost' && on) block(c, x, y, b.q, col, 1, .4 + .3 * Math.sin(d / 90));
     }
+    if (this.g.plays && this.n + this.tries < 3 && (this.st === 'show' || this.st === 'play')) text(c, this.st === 'show' ? 'Retiens ces cases' : 'Touche les mêmes', b.x + b.s / 2, b.y - 32, 20, T.ink, { w: 700 });
     this.g.side = this.st === 'play' ? `${this.hit.size} sur ${this.p.k}` : '';
   }
 }

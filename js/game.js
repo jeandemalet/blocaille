@@ -130,7 +130,7 @@ export class Game {
       const yy = one ? top + 17 : y + 28, s = 24, X = one ? this.sl + 58 : l; block(c, X, yy - s / 2, s, SLOT[this.id]);
       if (this.lives !== null) for (let i = 0; i < this.lives.max; i++) { c.globalAlpha = i < this.lives.n ? 1 : .22; c.fillStyle = COL[1]; heart(c, X + 44 + i * 27, yy, 11); c.globalAlpha = 1; }
       if (this.lives === null) text(c, say(this.mode, this.shown[this.id]), X + 32, yy + 1, 28 + this.bump * 6, T.ink, { w: 800, al: 'left', max: one ? 104 : undefined });
-      const hint = this.aims && t < 7 && this.lock == null ? this.mode.mini ? 'Touche une grille pour viser' : 'Touche un joueur pour viser' : this.side; if (hint && !one) bar ? text(c, hint, l, yy + 27, 14, T.sub, { w: 600, al: 'left', max: bar.w }) : text(c, hint, end, yy + 1, 15, T.sub, { w: 600, al: 'right' });
+      const hint = this.aims && t < 7 && this.lock == null ? (bar ? 'Attaquer : touche à gauche' : 'Attaquer : touche en haut') : this.side; if (hint && !one) bar ? text(c, hint, l, yy + 27, 14, T.sub, { w: 600, al: 'left', max: bar.w }) : text(c, hint, end, yy + 1, 15, T.sub, { w: 600, al: 'right' });
     }
   }
 }

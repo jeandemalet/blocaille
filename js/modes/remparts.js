@@ -1,6 +1,7 @@
 import { T, COL, SLOT, rrect, text, shade } from '../core/theme.js';
 import { clamp, ease, lerp } from '../core/util.js';
 import { chord } from '../core/audio.js';
+import { aide } from './aide.js';
 
 /* ---------- Remparts ----------
  * Le trajet d'une balle est calculé d'avance jusqu'au prochain rempart défendu : tous les téléphones voient la même chose.
@@ -154,7 +155,7 @@ class Walls {
     this.R = Math.min((A.w - 12) / (x1 - x0), (A.h - 52) / (y1 - y0)); this.cx = A.w / 2 - (x0 + x1) / 2 * this.R; this.cy = A.y + 26 - y0 * this.R + Math.max(0, A.h - 52 - (y1 - y0) * this.R) * .4;
   }
   at(x, y) { const k = Math.cos(this.rot), s = Math.sin(this.rot); return { x: this.cx + (x * k - y * s) * this.R, y: this.cy + (x * s + y * k) * this.R }; }
-  down(p) { this.want = (p.x - this.cx) / this.R; } move(p) { this.down(p); }
+  down(p) { this.moved = true; this.want = (p.x - this.cx) / this.R; } move(p) { this.down(p); }
   key(e) { const me = this.pad[this.g.id].x; if (e.key === 'ArrowLeft') this.want = me - .35; if (e.key === 'ArrowRight') this.want = me + .35; }
   standing() { return this.g.ids.map((_, i) => i).filter(i => !this.g.outs.includes(this.g.ids[i])); }
   on(f, d) {
@@ -220,5 +221,6 @@ class Walls {
       if (b.u) { const k = clamp((b.u - now) / POWER.triple.ms, 0, 1); c.strokeStyle = COL[1]; c.lineWidth = 2; c.beginPath(); c.arc(p.x, p.y, r + 3.5, -Math.PI / 2, -Math.PI / 2 + k * TAU); c.stroke(); }
       c.fillStyle = col; c.beginPath(); c.arc(p.x, p.y, r + 1.6, 0, 7); c.fill(); c.fillStyle = T.ink; c.beginPath(); c.arc(p.x, p.y, r * (b.w0 === undefined ? 1 : .78), 0, 7); c.fill();
     }
+    if (g.plays && !this.moved && !this.demo && g.t() > .2 && g.t() < 8) aide(c, 'Glisse pour bouger', this.cx, this.cy + R * .55);
   }
 }

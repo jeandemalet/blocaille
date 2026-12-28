@@ -102,7 +102,7 @@ class Reflex {
 const MW = 10, MH = 14, MINES = 26;
 const around = i => { const x = i % MW, y = i / MW | 0, l = []; for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) if ((a || b) && x + b >= 0 && x + b < MW && y + a >= 0 && y + a < MH) l.push((y + a) * MW + x + b); return l; };
 export const demineur = {
-  id: 'demineur', name: 'Démineur', rule: 'Un champ pour tous. Appui long : drapeau, +3. Mine : \u22125.', secs: 110, referee: true,
+  id: 'demineur', name: 'Démineur', rule: 'Un champ pour tous : touche les cases sans mine. Appui long sur une mine : un drapeau, +3. Mine touchée : \u22125.', secs: 110, referee: true,
   server(s) {
     const mid = (MH >> 1) * MW + (MW >> 1), safe = new Set([mid, ...around(mid)]), mine = new Set();
     while (mine.size < MINES) { const i = s.rng.int(MW * MH); if (!safe.has(i)) mine.add(i); }

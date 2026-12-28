@@ -3,6 +3,7 @@ import { Scene, rgb, tint } from '../core/gl.js';
 import { rng, mix, clamp, lerp } from '../core/util.js';
 import { q as Q, p as P } from '../core/art.js';
 import { PAL, fine } from './arena.js';
+import { aide } from './aide.js';
 
 /* ---------- Assaut ----------
  * Un canon à bonshommes, des portes qui les multiplient, et le mur d'un autre au bout.
@@ -99,6 +100,6 @@ class Assaut {
     if (!sc.render(c, this.q ?? fine.q)) text(c, 'Ce téléphone n\'affiche pas la 3D', W / 2, H / 2, 18, T.ink, { max: W - 40 }); const unit = .5 / Math.tan(fov / 2); for (const [s, x, z, h] of signs) { const p = sc.spot(x, .92, -z); sign(c, s, p.x, p.y, p.k * unit * (1.15 + h * .2), '#FFFFFF'); } if (g.demo) return;
     if (foe !== undefined) { const p = sc.spot(0, .8, -LONG - .1), w = 120, k = clamp((g.scores?.[foe] ?? LIFE) / LIFE, 0, 1), y = Math.max(p.y, g.area.y + 16), h = COL[SLOT[foe]]; c.fillStyle = T.bg; rrect(c, W / 2 - w / 2 - 4, y - 14, w + 8, 28, 9); c.fill(); c.fillStyle = T.cell; rrect(c, W / 2 - w / 2, y - 10, w, 20, 6); c.fill(); if (k > 0) { c.fillStyle = h; rrect(c, W / 2 - w / 2, y - 10, Math.max(12, w * k), 20, 6); c.fill(); } text(c, g.name(foe), W / 2, y + 1, 13, k > .6 && h !== COL[3] && h !== COL[4] ? '#FFFFFF' : T.ink, { w: 800, max: w - 10 }); }
     if (!this.dead) { const p = sc.spot(f.x, .5, 1.05), k = f.full / FULL, w = 64, y = p.y + 4; c.fillStyle = T.bg; rrect(c, p.x - w / 2 - 3, y - 8, w + 6, 16, 8); c.fill(); c.fillStyle = T.cell; rrect(c, p.x - w / 2, y - 5, w, 10, 5); c.fill(); if (k > 0) { c.fillStyle = COL[3]; rrect(c, p.x - w / 2, y - 5, Math.max(10, w * k), 10, 5); c.fill(); } if (k >= 1 && this.p) { const q = sc.spot(f.x, 1.5, -2.6); c.font = '800 18px Lexend, sans-serif'; c.lineWidth = 5; c.lineJoin = 'round'; c.strokeStyle = T.bg; c.strokeText('Lâche', q.x, q.y); text(c, 'Lâche', q.x, q.y, 18, T.ink, { w: 800 }); }; }
-    if (t > .2 && !this.p && !f.fire && g.plays && !this.dead && f.t < 6) text(c, 'Reste appuyé et glisse', W / 2, g.area.y + g.area.h * .62, 18, T.ink, { w: 700 });
+    if (t > .2 && !this.p && !f.fire && g.plays && !this.dead && f.t < 6) aide(c, 'Reste appuyé et glisse', W / 2, g.area.y + g.area.h * .62);
   }
 }

@@ -67,7 +67,7 @@ class Flappy extends Vue {
   }
 }
 export const battement = epreuve({
-  id: 'battement', calm: 1.7, name: 'Battement', rule: 'Touche pour battre des ailes. Passe dans les trous, ils rétrécissent.',
+  id: 'battement', geste: 'Touche pour voler', calm: 1.7, name: 'Battement', rule: 'Touche pour battre des ailes. Passe dans les trous, ils rétrécissent.',
   how: 'Chaque toucher donne un coup d\'aile, et le bloc retombe tout seul. Toutes les neuf colonnes, un autre passage tiré au sort : ascenseurs, mâchoires, coups de vent, boulets, tunnels, ou deux trous dont le petit cache une étoile. Cinq étoiles serrent les trois prochains trous de celui qui mène. La bulle encaisse un choc, le cœur rend une vie. Le dernier en l\'air gagne.',
   art: Q(17, 1.5, 5.5, 'B') + Q(17, 17, 5.5, 'B') + Q(3.5, 8, 8, 'R', 1.6) + O(9.2, 10.8, 1.2, 'K') + P('M11.5 11.500L15 13L11.500 14.500Z', 'O'), demo: film(Flap, Flappy, { from: 3 }),
 }, Flap, Flappy);
@@ -126,7 +126,7 @@ class Wavy extends Vue {
   path(id, s, t) { const m = (this.trs ??= {})[id] ??= []; if (m.length && m.at(-1)[0] > t) m.length = 0; if (!m.length || t - m.at(-1)[0] > .03) m.push([t, s[0]]); while (m.length > 60) m.shift(); return m; }
 }
 export const vague = epreuve({
-  id: 'vague', name: 'Vague', rule: 'Appuie pour monter, relâche pour descendre. Reste dans le couloir.',
+  id: 'vague', geste: 'Appuie pour monter', name: 'Vague', rule: 'Appuie pour monter, relâche pour descendre. Reste dans le couloir.',
   how: 'Ton trait monte tant que tu appuies et plonge dès que tu lâches. Le couloir est le même pour tous, il accélère, et il change de forme sans cesse : scies, fourches, marches, grandes pentes, ou zone rose où les commandes s\'inversent. Dans une fourche, le côté étroit cache une étoile. Cinq étoiles inversent un instant les commandes de celui qui mène. La bulle encaisse un choc, le cœur rend une vie. Le dernier trait gagne.',
   art: L('M1.500 16L7 9.500L12 15.500L17.500 8', 'R', 2.6) + P('M22.500 3L20.500 11L14.500 6Z', 'R') + L('M1.500 22.500H22.500M1.500 1.500H11', 'B', 2.6), demo: film(Wave, Wavy, { from: 6, zoom: 1.5 }),
 }, Wave, Wavy);
@@ -249,7 +249,7 @@ class Cubic extends Suivi {
   }
 }
 export const cube = epreuve({
-  id: 'cube', calm: 1.15, name: 'Cube', rule: 'Touche pour sauter. Les pointes tuent, les blocs te portent.',
+  id: 'cube', geste: 'Touche pour sauter', calm: 1.15, name: 'Cube', rule: 'Touche pour sauter. Les pointes tuent, les blocs te portent.',
   how: 'Ton cube court tout seul. Un toucher, un saut ; doigt posé, il saute dès qu\'il retombe. Toutes les sept secondes, un autre terrain tiré au sort : ressorts, scies, anneaux où l\'on saute encore en plein vol, cube tout petit, ou fusée qui monte tant que tu appuies. Les étoiles sont sur le chemin risqué : trois points chacune, et cinq font tomber la nuit chez celui qui mène. À ta dernière vie, une bulle t\'est offerte. Le dernier cube entier gagne.',
   art: Q(4, 3.500, 9, 'R', 1.6) + P('M13 21.500L17.500 13L22 21.500Z', 'K') + L('M2 22.500H22', 'G', 2), demo: film(Cube, Cubic, { from: 8.4, zoom: 1.3, at: .62 }),
 }, Cube, Cubic);
@@ -327,7 +327,7 @@ class Flipped extends Suivi {
   hero(c, s, id, a, n, t = n) { const [x, y] = this.place(s, t, n); c.save(); c.translate(x, y); if (s[1] < 0) c.scale(1, -1); guy(this, c, 0, 0, GS, id, a); if (id === this.g.id) this.halo(c, 0, 0, 5.8); c.restore(); }
 }
 export const envers = epreuve({
-  id: 'envers', calm: .75, name: 'À l\'envers', rule: 'Touche pour renverser la gravité. Évite les blocs, ne tombe pas dans les trous.',
+  id: 'envers', geste: 'Touche pour te retourner', calm: .75, name: 'À l\'envers', rule: 'Touche pour renverser la gravité. Évite les blocs, ne tombe pas dans les trous.',
   how: 'Tu cours au sol, un toucher et tu cours au plafond. Toutes les sept secondes, le décor change : trous et passerelles, couloir bas, îles où l\'on choisit l\'étage, pistons, portes qui glissent, ou zone bleue où l\'on se renverse en plein vol. On peut courir sur le dessus d\'un bloc. Chaque étoile vaut trois points, et cinq étoiles retournent l\'écran de celui qui mène. À ta dernière vie, une bulle t\'est offerte. Le dernier debout gagne.',
   art: Q(2, 1.5, 7, 'B', 1.4) + Q(15, 15.500, 7, 'R', 1.4) + L('M12 7V17M9 14L12 17.500L15 14M9 10L12 6.500L15 10', 'K', 2), demo: film(Flip, Flipped, { from: 5, zoom: 1.25 }),
 }, Flip, Flipped);
@@ -396,7 +396,7 @@ class Twins extends Suivi {
   hero(c, s, id, a) { for (const e of [0, 1]) if (a < 1) guy(this, c, s[e], DY + 11, 5, id, .6, 0, 0); else { guy(this, c, s[e], DY, 8.4, id, 1, id === this.g.id ? clamp((DX[e * 2 + this.s.w[e]] - s[e]) * .05, -.4, .4) : 0); if (id === this.g.id) this.halo(c, s[e], DY, 6.8); } }
 }
 export const voies = epreuve({
-  id: 'voies', calm: .5, name: 'Deux voies', rule: 'Un pouce par côté. Prends tous les ronds, évite les carrés.',
+  id: 'voies', geste: 'Un pouce par côté', calm: .5, name: 'Deux voies', rule: 'Un pouce par côté. Prends tous les ronds, évite les carrés.',
   how: 'Tu conduis deux blocs à la fois : toucher un côté fait changer de voie le bloc de ce côté. Un rond manqué ou un carré touché coûte une vie. Toutes les sept secondes, autre chose descend : rafales, longs murs, ronds qui changent de voie, boîtes qui ne s\'ouvrent qu\'au dernier moment. Les étoiles sont facultatives : trois points, et cinq croisent les pouces de celui qui mène. À ta dernière vie, une bulle t\'est offerte. Le dernier entier gagne.',
   art: Q(2.5, 14.500, 7, 'R', 1.4) + Q(14.500, 14.5, 7, 'B', 1.4) + O(6, 5, 3.2, 'R') + Q(15.200, 2, 5.6, 'K') + L('M12 2V22', 'G', 1.6), demo: film(Twin, Twins, { from: 4, wide: DW, secs: 4, at: .8 }),
 }, Twin, Twins);
@@ -464,7 +464,7 @@ class Hexed extends Suivi {
   hero(c, s, id, a, n, t = n) { const [x, y] = this.place(s, t, n), z = a < 1 ? 2.2 : 3; c.save(); c.globalAlpha *= a; c.translate(x, y); if (id === this.g.id) this.halo(c, 0, 0, 4.4); c.rotate(s[0] + this.tourne(n)); c.fillStyle = COL[SLOT[id]]; c.beginPath(); c.moveTo(z, 0); c.lineTo(-z * .8, -z * .95); c.lineTo(-z * .8, z * .95); c.fill(); if (a === 1) { c.strokeStyle = T.ink; c.lineWidth = .6; c.stroke(); } c.restore(); }
 }
 export const tunnel = epreuve({
-  id: 'tunnel', calm: .7, name: 'Tunnel', rule: 'Tiens à gauche ou à droite pour tourner. Glisse-toi par l\'ouverture.',
+  id: 'tunnel', geste: 'Appuie sur un côté', calm: .7, name: 'Tunnel', rule: 'Tiens à gauche ou à droite pour tourner. Glisse-toi par l\'ouverture.',
   how: 'Les murs se referment sur le centre, l\'un après l\'autre, et tout tourne. Le doigt à gauche tourne d\'un côté, à droite de l\'autre. Toutes les sept secondes, une autre figure : colimaçon, carré, longs couloirs, murs qui tournent, portes qui se ferment. Une étoile oblige à un détour : trois points, et cinq étoiles affolent le tunnel de celui qui mène. À ta dernière vie, une bulle t\'est offerte.',
   art: L('M12 1.500L21 6.800V17.200L12 22.500L3 17.200V11', 'V', 2.8) + P('M12 8.500L15.200 10.300V13.700L12 15.500L8.800 13.700V10.300Z', 'K') + P('M5.500 5L9.500 5.500L7 9Z', 'R'), demo: film(Hexa, Hexed, { from: 9, zoom: 1 }),
 }, Hexa, Hexed);
@@ -542,7 +542,7 @@ class Rainy extends Suivi {
   hero(c, s, id, a) { guy(this, c, s[0], s[1], 6.6, id, a); if (id === this.g.id) this.halo(c, s[0], s[1], 5.6); }
 }
 export const averse = epreuve({
-  id: 'averse', calm: 1.9, name: 'Averse', rule: 'Glisse le doigt n\'importe où pour bouger. Ne touche rien de ce qui tombe.',
+  id: 'averse', geste: 'Glisse pour bouger', calm: 1.9, name: 'Averse', rule: 'Glisse le doigt n\'importe où pour bouger. Ne touche rien de ce qui tombe.',
   how: 'La même averse pour tous, et le temps change toutes les sept secondes : barres à trou, rideau, balles qui rebondissent, étau, éclairs annoncés par une bande jaune. Les étoiles restent trois secondes, souvent mal placées : trois points chacune, et cinq lâchent trois blocs droit sur celui qui mène. La bulle encaisse un choc, le cœur rend une vie, et une bulle t\'est offerte à ta dernière vie. Le dernier au sec gagne.',
   art: Q(2, 2, 6, 'B') + Q(13, 5, 7, 'Y') + Q(6.500, 10.5, 4.5, 'L') + Q(9, 17, 5.6, 'R', 1.4) + L('M4.500 11V14M16.500 15V18', 'G', 1.6),
   demo: [4, (c, t) => {
@@ -624,7 +624,7 @@ class Hopper extends Suivi {
   hero(c, s, id, a, n, t = n) { const [x, y] = this.place(s, t, n), k = clamp(1 - s[2] / 500, .8, 1.14), me = id === this.g.id, fly = s[2] > 112; for (const w of [0, -RW, RW]) if (x + w > -6 && x + w < RW + 6) { c.save(); c.translate(x + w, y); if (fly) { c.globalAlpha *= a; c.fillStyle = COL[3]; c.beginPath(); c.moveTo(-2, 3); c.lineTo(0, 9 + Math.sin(n * 60) * 1.6); c.lineTo(2, 3); c.fill(); c.globalAlpha /= a; } c.scale(k, 2 - k); guy(this, c, 0, 0, 6.6, id, a, 0, (me && this.face) || 1); if (me) this.halo(c, 0, 0, 5.6); c.restore(); } }
 }
 export const rebond = epreuve({
-  id: 'rebond', calm: .5, name: 'Rebond', rule: 'Glisse le doigt pour viser la plateforme suivante. Le rouge monte.',
+  id: 'rebond', geste: 'Glisse pour viser', calm: .5, name: 'Rebond', rule: 'Glisse le doigt pour viser la plateforme suivante. Le rouge monte.',
   how: 'Ton bloc rebondit tout seul, tu le diriges en glissant. Sors par un côté, tu reviens par l\'autre. Chaque étage change : verre qui casse, vent de côté, miettes, ressorts, hérissons sur lesquels il faut retomber. Les étoiles valent trois points, une fusée t\'envoie très haut. Cinq étoiles rétrécissent les plateformes de celui qui mène. À ta dernière vie, une bulle t\'est offerte. Le rouge monte de plus en plus vite.',
   art: Q(8.5, 3, 7.5, 'R', 1.5) + L('M12 14V16M8 13.500L7 15.500M16 13.500L17 15.500', 'G', 1.6) + L('M3 21H10M14 18.500H21', 'K', 2.8), demo: film(Hop, Hopper, { from: 3, wide: RW, secs: 4 }),
 }, Hop, Hopper);

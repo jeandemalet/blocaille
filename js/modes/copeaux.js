@@ -5,6 +5,7 @@ import { q as Q, l as L } from '../core/art.js';
 import { hero } from '../core/ring.js';
 import { PAL, fine } from './arena.js';
 import { settled } from './surf.js';
+import { aide } from './aide.js';
 
 /* ---------- Copeaux ----------
  * On rabote une longue planche. Doigt posé, le copeau s'enroule et grossit ; doigt levé, il part rouler et casse les caisses. */
@@ -87,7 +88,7 @@ class Shave {
     const A = g.area; for (const [n, x, y, z, k, own] of nums) { const p = sc.spot(x, y, z); if (!g.demo && p.y < A.y + 6) continue; const S = p.k * unit * k; if (own) { const w = S * (n.length * .62 + .6); c.fillStyle = T.ink; c.beginPath(); c.roundRect(p.x - w / 2, p.y - S * .68, w, S * 1.3, S * .4); c.fill(); sign(c, n, p.x, p.y, S, T.bg); } else sign(c, n, p.x, p.y, S, '#FFFFFF'); } if (g.demo) return;
     const y = A.y - (g.land ? 8 : 12), e = g.land ? 18 : 34, gr = c.createLinearGradient(0, y, 0, y + e); gr.addColorStop(0, T.bg); gr.addColorStop(1, T.bg + '00'); c.fillStyle = T.bg; c.fillRect(-20, -20, W + 40, y + 20.5); c.fillStyle = gr; c.fillRect(-20, y, W + 40, e);
     for (const [id, x, h, z] of tags) { const q = sc.spot(x, h, z); c.lineWidth = 4; c.strokeStyle = T.bg; c.font = '700 13px Lexend, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round'; const X = clamp(q.x, 34, W - 34); c.strokeText(g.name(id), X, q.y); text(c, g.name(id), X, q.y, 13, g.color(id), { w: 700 }); }
-    if (g.plays) text(c, String(m.pts), W - g.sr - 16, A.y + 20, 22, T.ink, { w: 800, al: 'right' }); if (t > .2 && t < 5 && g.plays && !this.moved) text(c, 'Appuie pour raboter', W / 2, A.y + A.h * .93, 18, T.ink, { w: 700 });
+    if (g.plays) text(c, `${m.pts} point${m.pts > 1 ? 's' : ''}`, W - g.sr - 16, A.y + 20, 19, T.ink, { w: 800, al: 'right' }); if (t > .2 && t < 5 && g.plays && !this.moved) aide(c, 'Appuie pour raboter', W / 2, A.y + A.h * .93);
   }
   world(s, m, D, nums, away) {
     const sc = this.sc, far = 76, put = (...a) => sc.put(...a), wood = D ? tint(WOOD, -.22) : WOOD, pale = D ? tint(PALE, -.24) : PALE, bark = D ? tint(BARK, -.2) : BARK, steel = rgb(D ? '#7C8798' : '#AEB8C6'), leg = rgb(D ? '#262A32' : '#C9CED7'), rail = rgb(D ? '#30353F' : '#E6D3B5');

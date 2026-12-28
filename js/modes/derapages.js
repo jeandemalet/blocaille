@@ -5,6 +5,7 @@ import { rng, mix, clamp, lerp } from '../core/util.js';
 import { Scene, rgb, tint, tilt } from '../core/gl.js';
 import { PAL, fine } from './arena.js';
 import { q as Q, o as O, l as L } from '../core/art.js';
+import { de } from './aide.js';
 
 const HW = 2.5, PI = Math.PI, wrap = a => { while (a > PI) a -= 2 * PI; while (a < -PI) a += 2 * PI; return a; }, FLAG = 8, LANE = 1.35, LAST = 60;
 /** Les quartiers : ce qui change la route et ce qu'on y trouve. */
@@ -113,7 +114,7 @@ class Track {
   key(e) { if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { this.me.side(Math.round(this.me.lane) + (e.key === 'ArrowLeft' ? -1 : 1)); return; } if (e.key === ' ' || e.key === 'ArrowUp') { if (!this.me.hold) this.down(); clearTimeout(this.kt); this.kt = setTimeout(() => this.up(), e.repeat ? 90 : 520); } }
   on(f, d) {
     const g = this.g; if (Array.isArray(d)) { const l = this.gh[f] ??= []; l.push(d); if (l.length > 20) l.shift(); if (this.late) { this.late = false; this.me.k = Math.max(0, d[4]); this.me.back(); } return; }
-    if (d?.h) { this.me.spill(f); g.sfx('warn', { vol: .6 }); g.buzz('twice'); g.fx.text(g.W / 2, g.area.y + 92, `Huile de ${g.name(f)}`, { size: 21, dur: 1.4, color: g.color(f) }); return; }
+    if (d?.h) { this.me.spill(f); g.sfx('warn', { vol: .6 }); g.buzz('twice'); g.fx.text(g.W / 2, g.area.y + 92, `Huile ${de(g.name(f))}`, { size: 21, dur: 1.4, color: g.color(f) }); return; }
     if (d?.f) { this.taken[d.f] = d.id; if (d.id === g.id) { this.plus += d.v; g.gain(d.v, g.W / 2, g.H * .42, { size: 40 }); g.sfx('flag', { vol: .8 }); g.buzz('heavy'); } else if (Math.abs(d.f * FLAG - this.me.k) < 12) g.sfx('pass', { vol: .4 }); }
   }
   bit(x, z, col, n, v, s) { for (let i = 0; i < n; i++) this.bits.push({ x, y: .4, z, vx: (Math.random() - .5) * v, vy: Math.random() * v * .5 + 1, vz: (Math.random() - .5) * v, t: 0, col, s: s * (.6 + Math.random() * .7) }); if (this.bits.length > 150) this.bits.splice(0, 40); }

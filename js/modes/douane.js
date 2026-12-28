@@ -5,6 +5,7 @@ import { rng, mix, sac, clamp, lerp, ease, inRect } from '../core/util.js';
 import { q as Q, p as P, l as L, o as O } from '../core/art.js';
 import { box, dot, line, k01 } from '../core/mini.js';
 import { RULES, plan, announce, chip, READ } from './regles.js';
+import { de } from './aide.js';
 
 const W = 150, H = 104, PACK = 20, BAD = 2, KINDS = ['vieux', 'presse', 'chien', 'avis', 'plomb'], LOOK = k => k === 'presse' ? 2.4 : 4.1, SHOW = 2.7, r1 = v => Math.round(v * 10) / 10;
 /* ---------- Les objets, vus aux rayons X ----------
@@ -39,7 +40,7 @@ const BAN = {
   herisson: ['un hérisson', 2, [['p', 'o', -20, 10, -23, 1, -17, 0, -18, -9, -10, -8, -8, -17, -1, -11, 5, -17, 8, -8, 15, -9, 14, 0, 21, 5, 25, 10], ['c', 25, 7, 2.500, 'm'], ['c', -11, 11, 3.500, 'o'], ['c', 9, 11, 3.500, 'o']]],
   fromage: ['un fromage qui pue', 2, [['p', 'o', -24, 12, -24, -4, 20, -16, 24, -4, 24, 12], ['l', 1.500, 'o', -24, -3, 24, -3], ['a', -10, 5, 4, 1.500, 'o'], ['a', 8, 4, 5, 1.500, 'o'], ['a', 13, -9, 2.500, 1.500, 'o']]],
   lingot: ['un lingot', 2, [['p', 'm', -23, 11, -16, -10, 16, -10, 23, 11], ['r', -12, -6, 24, 9, 1, 'm']]],
-  os: ['un os de dinosaure', 2, [['l', 9, 'o', -20, 0, 20, 0], ['c', -23, -6, 7, 'o'], ['c', -23, 6, 7, 'o'], ['c', 23, -6, 7, 'o'], ['c', 23, 6, 7, 'o']]],
+  os: ['un os géant', 2, [['l', 9, 'o', -20, 0, 20, 0], ['c', -23, -6, 7, 'o'], ['c', -23, 6, 7, 'o'], ['c', 23, -6, 7, 'o'], ['c', 23, 6, 7, 'o']]],
   homard: ['un homard', 3, [['e', 0, 0, 9, 14, 'o'], ['r', -7, 12, 14, 6, 3, 'o'], ['r', -6, 18, 12, 6, 3, 'o'], ['p', 'o', -11, 32, 0, 23, 11, 32], ['l', 4, 'o', -6, -8, -17, -16], ['l', 4, 'o', 6, -8, 17, -16], ['e', -19, -25, 6, 10, 'o'], ['e', 19, -25, 6, 10, 'o'], ['l', 2, 'o', -8, 2, -18, 5], ['l', 2, 'o', 8, 2, 18, 5], ['l', 2, 'o', -8, 7, -17, 12], ['l', 2, 'o', 8, 7, 17, 12]]],
   canard: ['un canard vivant', 3, [['e', -4, 9, 24, 14, 'o'], ['c', 15, -13, 11, 'o'], ['r', 8, -10, 11, 16, 4, 'o'], ['p', 'v', 24, -16, 37, -12, 24, -8], ['p', 'o', -26, 5, -34, -8, -16, 0], ['c', 18, -16, 1.800, 'm']]],
   couronne: ['une couronne', 3, [['p', 'm', -24, 14, -27, -14, -12, -1, 0, -19, 12, -1, 27, -14, 24, 14], ['r', -24, 14, 48, 6, 2, 'm'], ['c', 0, -21, 4, 'v'], ['c', -27, -16, 3.500, 'v'], ['c', 27, -16, 3.500, 'v']]],
@@ -199,7 +200,7 @@ class Belt {
       const z = this.said ? 1 : 1 + Math.sin(t / 200) * .008; c.save(); c.translate(B.x + B.w / 2, B.y + B.h / 2); c.scale(z, z); box(c, -B.w / 2, -B.h / 2, B.w, B.h, 20, this.said ? T.panel : COL[1]); text(c, this.said ? 'Tu la fais ouvrir' : 'Ouvrez-moi ça !', 0, this.said ? 0 : -9, this.land ? 21 : 26, this.said ? T.ink : '#fff', { w: 800, max: B.w - 20 }); if (!this.said) text(c, `${this.land ? 'Honnête :' : 'Si elle est honnête,'} ${BAD * (this.k_ === 'double' ? 2 : 1)} points de moins`, 0, 21, 14, '#fff', { w: 600, max: B.w - 20 }); c.restore(); return;
     }
     // Le verdict
-    const caught = R.who.length > 0, hid = R.hid, name = R.rv < 0 ? 'un inconnu' : R.rv === g.id ? 'toi' : g.name(R.rv), what = hid.map(i => BAN[i][0]).join(' et '); this.title(c, hid.length ? cap(what) + (caught ? ', saisi !' : ' !').replace('saisi', hid.length > 1 ? 'saisis' : /^une/.test(what) ? 'saisie' : 'saisi') : 'Rien à déclarer', hid.length ? caught ? `La valise était à ${name}` : R.rv < 0 ? 'Et personne n\'a rien vu' : `Et c'est à ${name}, personne n'a rien vu` : caught ? `La valise de ${name} était honnête` : `La valise était à ${name}`, hid.length ? caught ? COL[1] : T.ink : T.ink);
+    const caught = R.who.length > 0, hid = R.hid, name = R.rv < 0 ? 'un inconnu' : R.rv === g.id ? 'toi' : g.name(R.rv), what = hid.map(i => BAN[i][0]).join(' et '); this.title(c, hid.length ? cap(what) + (caught ? ', saisi !' : ' !').replace('saisi', hid.length > 1 ? 'saisis' : /^une/.test(what) ? 'saisie' : 'saisi') : 'Rien à déclarer', hid.length ? caught ? `La valise était à ${name}` : R.rv < 0 ? 'Et personne n\'a rien vu' : `Et c'est à ${name}, personne n'a rien vu` : caught ? `La valise ${de(name)} était honnête` : `La valise était à ${name}`, hid.length ? caught ? COL[1] : T.ink : T.ink);
     const l = Object.entries(R.pts).map(([i, v]) => [+i, v]).sort((a, b) => b[1] - a[1]), h = 40, cols = l.length > 3 ? 2 : 1, wd = (B.w - (cols - 1) * 8) / cols; l.forEach(([id, v], i) => { const k = ease.back(clamp((t - R.t - 250 - i * 90) / 260, 0, 1)), X = B.x + i % cols * (wd + 8), rows = Math.ceil(l.length / cols), Y = (this.land ? B.y + B.h / 2 : B.y + B.h) - rows * (h + 6) * (this.land ? .5 : 1) + Math.floor(i / cols) * (h + 6); if (k <= 0) return; c.save(); c.translate(X + wd / 2, Y + h / 2); c.scale(k, k); box(c, -wd / 2, -h / 2, wd, h, 12, g.color(id)); text(c, id === g.id ? 'Toi' : g.name(id), -wd / 2 + 14, 1, 16, onColor(id), { w: 700, al: 'left', max: wd - 80 }); text(c, `${v < 0 ? '\u2212' : '+'}${Math.abs(v)}`, wd / 2 - 14, 1, 21, onColor(id), { w: 800, al: 'right' }); c.restore(); }); if (!l.length) text(c, 'Rien pour personne', B.x + B.w / 2, this.land ? B.y + B.h / 2 : B.y + B.h - 34, 16, T.sub, { w: 600 });
   }
   draw(c) {

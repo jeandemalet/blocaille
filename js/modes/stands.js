@@ -7,6 +7,7 @@ import { q as Q, o as O, p as P, l as L } from '../core/art.js';
 import { drawn } from '../core/util.js';
 import { Theatre } from './theatre.js';
 import { Rush } from './coups.js';
+import { aide } from './aide.js';
 
 const TAU = Math.PI * 2, H = 150, near = (px, py, ax, ay, bx, by) => { const dx = bx - ax, dy = by - ay, l = dx * dx + dy * dy, k = l ? clamp(((px - ax) * dx + (py - ay) * dy) / l, 0, 1) : 0; return Math.hypot(px - ax - dx * k, py - ay - dy * k); };
 
@@ -190,6 +191,7 @@ class Paniers extends Play {
 }
 const ballon = (c, x, y, r, a, hot, t, or) => { if (hot) for (let i = 0; i < 5; i++) dot(c, x + Math.sin(t * 30 + i * 2) * r * .4, y + r * (.5 + i * .32), r * (.7 - i * .11), i % 2 ? COL[3] : COL[1]); dot(c, x, y, r, or ? '#A87B16' : '#B85F22'); dot(c, x, y - r * .05, r * .93, COL[or ? 3 : 7]); c.save(); c.translate(x, y); c.rotate(a); c.strokeStyle = '#4A2A16'; c.lineWidth = r * .1; c.beginPath(); c.moveTo(-r * .93, 0); c.lineTo(r * .93, 0); c.moveTo(0, -r * .93); c.lineTo(0, r * .93); c.stroke(); for (const s of [-1, 1]) { c.beginPath(); c.arc(s * r * 1.25, 0, r * .85, s > 0 ? 2.2 : -.94, s > 0 ? 4.08 : .94); c.stroke(); } c.restore(); };
 class PaniersView extends Stand {
+  after(c, t) { if (this.s.shots || this.s.S.length) this.gestu = true; if (this.g.plays && !this.gestu && t > .2 && t < 7) aide(c, 'Pousse le ballon vers le cercle', this.F.x + this.F.w / 2, this.F.y + this.F.h - 24, 15); }
   /** Le poteau, la planche et le cadre d'un panier. */
   board(c, s, b) { const { x, y } = b, k = b.r / RIM, D = T.dark; c.fillStyle = T.sub; c.fillRect(x - 1.5 * k, y - 4, 3 * k, 112 - y); box(c, x - 19 * k, y - 30 * k, 38 * k, 28 * k, 3, D ? '#2B2F37' : '#C9CFD8'); box(c, x - 17.500 * k, y - 28.500 * k, 35 * k, 25 * k, 2, b.g ? COL[3] : D ? '#D5DAE2' : '#fff'); c.strokeStyle = b.g ? '#16181D' : COL[1]; c.lineWidth = 1.4 * k; c.strokeRect(x - 7 * k, y - 17 * k, 14 * k, 11 * k); }
   hoop(c, s, b) { const { x, y, r } = b, k = r / RIM, sh = b.rim && s.t - b.rim < .25 ? Math.sin(s.t * 90) * .8 : 0, n = Math.max(0, 1 - (s.t - (b.net ?? -9)) / .35), q = Math.sin(n * 9) * 2 * n + s.air * .18; c.strokeStyle = T.dark ? '#C3C9D2' : '#8C95A3'; c.lineWidth = .7; for (let i = 0; i <= 5; i++) { const a = -1 + i * .4; c.beginPath(); c.moveTo(x + a * r, y + sh); c.quadraticCurveTo(x + a * r * .8 + q, y + 7 * k, x + a * r * .58 + q, y + 14 * k + n * 3); c.stroke(); } for (const j of [4.500, 9.500]) { const w = r * (1 - j * .032); c.beginPath(); c.moveTo(x - w + q * j / 12, y + j * k); c.lineTo(x + w + q * j / 12, y + j * k); c.stroke(); } box(c, x - r - 1, y - 1.3 + sh, r * 2 + 2, 2.6, 1.3, b.g ? '#C58F16' : COL[1]); }

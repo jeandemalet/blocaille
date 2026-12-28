@@ -4,6 +4,7 @@ import { T, COL, SLOT, heart, text } from '../core/theme.js';
 import { rng, mix, clamp, lerp } from '../core/util.js';
 import { Trial, Run, LIVES, DT } from '../core/trial.js';
 import { dot } from '../core/kit.js';
+import { aide } from './aide.js';
 
 export const NEED = 5;
 /** Étoile à cinq branches. */
@@ -36,7 +37,8 @@ const robot = (b, s, calm) => {
     },
   };
 };
-export const epreuve = (m, Sim, View) => ({ secs: 90, last: true, cat: 'courses', ...m, client: g => new View(g, new Sim(g.seed, g.ids.length)), bot: b => robot(b, new Sim(b.seed, b.ids.length), m.calm ?? 1) });
+/** geste : le mouvement à faire, écrit en bas tant qu'on n'a pas touché l'écran. */
+export const epreuve = (m, Sim, View) => ({ secs: 90, last: true, cat: 'courses', ...m, client: g => { const v = new View(g, new Sim(g.seed, g.ids.length)), d = v.down; v.down = function (p) { this.gestu = true; return d.call(this, p); }; return v; }, bot: b => robot(b, new Sim(b.seed, b.ids.length), m.calm ?? 1) });
 
 /** La vue : celle de core/trial.js, plus les cadeaux, les étoiles amassées et les mauvais tours. TOUR : ce que reçoit la victime. */
 export class Vue extends Trial {
@@ -52,7 +54,7 @@ export class Vue extends Trial {
     else if (k === 'bulle') { this.runs = -1; g.sfx('pop', { rate: .7 }); g.sfx('hit', { vol: .4 }); g.buzz('fall'); g.fx.shake(9); g.fx.burst(p.x, p.y, 5, 18, 320, 9); g.fx.ring(p.x, p.y, 90, 5); } else this.fait?.(e, p);
   }
   /** Mes étoiles : à côté des vies, ou dans le coin du terrain en largeur. */
-  after(c) { const g = this.g, s = this.s; if (!g.plays || s.dead) return; const n = s.stars % NEED, z = 8, x = g.bar ? this.F.x + this.F.w - 18 : g.W - 26, y = g.bar ? this.F.y + 20 : g.area.y - 20, w = NEED * 21 + 10; if (g.bar) { c.globalAlpha = .82; c.fillStyle = T.panel; c.beginPath(); c.roundRect(x - w + 16, y - 14, w, 28, 14); c.fill(); c.globalAlpha = 1; } for (let i = 0; i < NEED; i++) { const on = i < n, k = on && i === n - 1 ? 1 + .5 * clamp(1 - (s.t - (this.shine ?? -9)) * 4, 0, 1) : 1; star(c, x - (NEED - 1 - i) * 21, y, z * k, on ? COL[3] : T.line); } }
+  after(c, t) { const g = this.g, s = this.s; if (!g.plays || s.dead) return; if (g.mode?.geste && !this.gestu && t > .2 && t < 6) aide(c, g.mode.geste, this.F.x + this.F.w / 2, this.F.y + this.F.h - 46); const n = s.stars % NEED, z = 8, x = g.bar ? this.F.x + this.F.w - 18 : g.W - 26, y = g.bar ? this.F.y + 20 : g.area.y - 20, w = NEED * 21 + 10; if (g.bar) { c.globalAlpha = .82; c.fillStyle = T.panel; c.beginPath(); c.roundRect(x - w + 16, y - 14, w, 28, 14); c.fill(); c.globalAlpha = 1; } for (let i = 0; i < NEED; i++) { const on = i < n, k = on && i === n - 1 ? 1 + .5 * clamp(1 - (s.t - (this.shine ?? -9)) * 4, 0, 1) : 1; star(c, x - (NEED - 1 - i) * 21, y, z * k, on ? COL[3] : T.line); } }
   /** La bulle autour d'un joueur. */
   halo(c, x, y, r) { if (this.s.bulle) bubble(c, x, y, r); }
   /** Annonce d'un nouveau passage du parcours. */

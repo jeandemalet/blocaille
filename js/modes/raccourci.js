@@ -4,6 +4,7 @@ import { rng, mix, clamp, lerp } from '../core/util.js';
 import { q as Q, l as L } from '../core/art.js';
 import { chord } from '../core/audio.js';
 import { PAL, fine, turn } from './arena.js';
+import { aide } from './aide.js';
 
 /* ---------- Raccourci ----------
  * Une route sur l'eau, pleine de méandres. On ramasse des planches ; dès qu'on quitte la route, elles se posent toutes seules sous les pieds.
@@ -113,7 +114,7 @@ class Dash {
     for (const [id, x, h, z] of tags) { const p = sc.spot(x, h, z); if (p.y < A.y) continue; c.lineWidth = 4; c.strokeStyle = T.bg; c.font = '700 13px Lexend, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round'; c.strokeText(g.name(id), p.x, p.y); text(c, g.name(id), p.x, p.y, 13, g.color(id), { w: 700 }); }
     if (g.plays && !m.wet && !m.done) { const p = sc.spot(X(m.x, m.z), UP, Z(m.x, m.z)), k = now - (this.ate ?? -999) < 160 ? 1.2 : 1, col = m.n ? COL[SLOT[g.id]] : T.ink, x = p.x + 56, Y = p.y - 20; c.fillStyle = col; c.beginPath(); c.roundRect(x - 21 * k, Y - 15 * k, 42 * k, 30 * k, 9); c.fill(); sign(c, String(m.n), x, Y + 1, 19 * k, m.n && [3, 4].includes(SLOT[g.id]) ? '#16181D' : m.n ? '#FFFFFF' : T.bg); }
     this.map(c, w, C.h); if (this.p) { const Y = A.y + A.h * .88; c.globalAlpha = .16; c.fillStyle = T.ink; c.beginPath(); c.arc(this.p.x, Y, 38, 0, 7); c.fill(); c.globalAlpha = .45; c.beginPath(); c.arc(this.p.x + m.to * 38, Y, 16, 0, 7); c.fill(); c.globalAlpha = 1; }
-    if (t > .2 && t < 4 && g.plays && !this.p) text(c, 'Glisse ton pouce pour quitter la route', gw / 2, A.y + A.h * .82, 17, T.ink, { w: 700, max: gw - 30 });
+    if (t > .2 && t < 4 && g.plays && !this.p) aide(c, 'Glisse, quitte la route', gw / 2, A.y + A.h * .82);
   }
   /** La route autour de soi, le cap vers le haut. */
   map(c, w, h) {

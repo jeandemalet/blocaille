@@ -42,7 +42,7 @@ class Avant {
   arc(c, a, b, w, y = 0) { const Y = y + w * .72, m = (a + b) / 2; c.strokeStyle = c.fillStyle = T.sub; c.lineWidth = 2.6; c.lineCap = 'round'; c.beginPath(); c.moveTo(a, Y); c.quadraticCurveTo(m, Y + w * .42, b + 4, Y + 5); c.stroke(); c.beginPath(); c.moveTo(b, Y - 4); c.lineTo(b - 3, Y + 9); c.lineTo(b + 11, Y + 7); c.fill(); }
 }
 export const deuxavant = {
-  id: 'deuxavant', name: 'Deux avant', cat: 'tests', apt: 'memoire', par: (seed, secs) => { let n = 0, run = 0; for (const e of flow(seed)) if (e.hit && e.ask && e.t + .6 < secs) n += ++run > 4 ? 2 : 1; return Math.max(3, n * .92); }, secs: 75, rule: 'Touche quand la carte est la même que juste avant. Puis que deux avant.',
+  id: 'deuxavant', name: 'Deux avant', cat: 'tests', apt: 'memoire', par: (seed, secs) => { let n = 0, run = 0; for (const e of flow(seed)) if (e.hit && e.ask && e.t + .6 < secs) n += ++run > 4 ? 2 : 1; return Math.max(3, n * .92); }, secs: 75, rule: 'Touche quand la carte est la même que juste avant. Plus tard, la même que deux avant.',
   how: 'Les cartes se retournent l\'une après l\'autre, il faut garder les dernières en tête. Au bout de vingt secondes, on ne compare plus avec la précédente mais avec celle d\'avant. Se tromper coûte un point, et cinq bonnes de suite comptent double.',
   art: Q(1.5, 6, 6.4, 'R', 1.4) + Q(8.8, 6, 6.4, 'G', 1.4) + Q(16.1, 6, 6.4, 'R', 1.4) + L('M19 15.500C17 20 7.500 20 5 16M5 16L4.600 19M5 16L8 16.600', 'K', 1.7), client: g => new Avant(g),
   bot(b) { const l = flow(b.seed), p = lerp(.66, .96, b.level); let i = 0, n = 0, run = 0; return still(t => { while (i < l.length && l[i].t + .9 < t) { const e = l[i++]; if (!e.ask) continue; const q = e.part === 1 ? p + (1 - p) * .5 : p; if (e.hit) { if (b.rng() < q) n += ++run > 4 ? 2 : 1; else run = 0; } else if (b.rng() > q + (1 - q) * .55) { n = Math.max(0, n - 1); run = 0; } b.score(n); } }); },
@@ -161,7 +161,7 @@ const holds = ([k, a, b], l) => { const i = l.indexOf(a), j = l.indexOf(b), n = 
 const plot = q => { const n = q.w.length, s = Math.min(1.5, 7.6 / n); return { s, x: (8 - n * s) / 2, y: q.c.length * 1.12 + .7 }; };
 export const voisins = casse({
   id: 'voisins', keep: ['l'], crop: q => { const p = plot(q); return [p.x - .2, p.y - .2, q.w.length * p.s + .4, p.s + .4]; }, flip: true, name: 'Les voisins', cat: 'tests', apt: 'logique', par: 6, secs: 90, slow: 19, fast: 9, goal: 7, title: 'Range-les', max: 60, level: 2, seed: 22,
-  rule: 'Lis les indices et range les blocs dans le seul ordre possible.', how: 'Glisse un bloc pour le mettre à sa place, les autres se poussent. Chaque indice est vrai, et ensemble ils ne laissent qu\'un seul rangement possible.',
+  rule: 'Lis les indices, puis glisse les blocs dans le seul ordre possible.', how: 'Glisse un bloc pour le mettre à sa place, les autres se poussent. Chaque indice est vrai, et ensemble ils ne laissent qu\'un seul rangement possible.',
   art: Q(1.5, 11, 6.4, 'R') + Q(8.8, 11, 6.4, 'B') + Q(16.1, 11, 6.4, 'Y') + L('M4.700 7.500C7 3 17 3 19.300 7.500M19.300 7.500L19.700 4.200M19.300 7.500L16.200 6.600', 'K', 1.8),
   make(r, i) {
     const n = i < 2 ? 3 : i < 6 ? 4 : 5, w = r.shuffle([...HUES]).slice(0, n), all = perms([...w]), C = []; for (const a of w) { C.push(['E', a], ['M', a]); for (const b of w) if (a !== b) { C.push(['L', a, b], ['J', a, b]); if (a < b) { const [x, y] = r() < .5 ? [a, b] : [b, a]; C.push(['N', x, y], ['X', x, y]); } } }

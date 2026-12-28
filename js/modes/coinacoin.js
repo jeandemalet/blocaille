@@ -40,7 +40,7 @@ export function land(seed, no, ids, me = 0) {
 const make = (r, ok, rare = .1) => { const s = anyShape(r, ok), x = r() < rare ? { k: 'or', at: r.int(s.n) } : null; return x ? { s: s.i, col: 1, x } : { s: s.i, col: 1 }; };
 
 export const coinacoin = {
-  id: 'coinacoin', name: 'Coin à coin', cat: 'tete', secs: SECS, referee: true, trio: true, rule: 'Tes pièces ne se touchent que par les coins.',
+  id: 'coinacoin', name: 'Coin à coin', cat: 'tete', secs: SECS, referee: true, trio: true, rule: 'Pose tes pièces sur la grille de tous. Elles ne se touchent que par les coins.',
   how: 'Tout le monde pose en même temps sur la même grille. Une nouvelle pièce doit toucher un de tes coins, et jamais un de tes côtés. Les ronds à ta couleur montrent où t\'accrocher. Un point par case, et une étoile en vaut quatre de plus. Une pièce marquée d\'une étoile se pose n\'importe où : garde-la pour ouvrir un nouveau front, ou pour couper la route d\'un autre. Trois terrains, dix points au plus grand territoire de chacun, et le dernier compte double.',
   art: Q(1.8, 1.8, 6.8, 'B', 1.6) + Q(8.6, 8.6, 6.8, 'B', 1.6) + Q(15.4, 15.4, 6.8, 'B', 1.6) + Q(15.4, 1.8, 6.8, 'R', 1.6) + Q(1.8, 15.4, 6.8, 'Y', 1.6),
   server(s) {
